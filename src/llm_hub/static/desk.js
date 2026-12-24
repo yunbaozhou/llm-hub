@@ -108,7 +108,7 @@
     if (decision.alternatives.cheaper) side.push(entryLine(decision.alternatives.cheaper, "更便宜"));
     if (decision.alternatives.stronger) side.push(entryLine(decision.alternatives.stronger, "证据更强"));
     const fallbacks = decision.fallbacks.map((entry, order) => entryLine(entry, `备用 ${order + 1}`));
-    const ranked = E.rank(doc.models, state.wanted, state.constraints).slice(0, 8);
+    const ranked = decision.ranking.slice(0, 8);
     output.innerHTML = `
       <header class="section-head"><h2>${esc(title)}</h2><p>${esc(priority.label.zh)}：${esc(priority.rule.zh)}在 ${decision.considered} 个有证据的模型里选出。</p></header>
       <div class="answer">
@@ -131,7 +131,7 @@
         </aside>
       </div>
       <h3 class="list-title">全部候选</h3>
-      <ol class="ledger">${ranked.map((entry, order) => rowHtml(entry.model, entry.matched, order + 1, state.workload)).join("")}</ol>`;
+      <ol class="ledger">${ranked.map((entry, order) => rowHtml(bySlug(entry.slug), entry.matched, order + 1, state.workload)).join("")}</ol>`;
     window.dispatchEvent(new Event("llmhub:rendered"));
   }
 

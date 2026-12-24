@@ -2,8 +2,7 @@
   "provider": {"slug": "zhipu-ai", "name": "Zhipu AI", "headquarters": "China", "website": "https://www.zhipuai.cn"},
   "verified_at": "2026-12-24",
   "sources": {
-    "docs": {"name": "Alibaba Cloud Model Studio: glm-5.4", "url": "https://help.aliyun.com/en/model-studio/glm-5-4", "kind": "official_channel"},
-    "aa": {"name": "Artificial Analysis Intelligence Index v5.1", "url": "https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v5-1", "kind": "independent"}
+    "docs": {"name": "Alibaba Cloud Model Studio: glm-5.4", "url": "https://help.aliyun.com/en/model-studio/glm-5-4", "kind": "official_channel"}
   },
   "extra_channels": {
     "alibaba-model-studio": {"name": "Alibaba Cloud Model Studio", "type": "cloud", "provider": "alibaba", "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1"}
@@ -23,9 +22,6 @@
       "strengths": [
         {"dimension": "coding", "en": "Positioned for 'generalized coding' that extends programming to video production, game development and 3D modeling.", "zh": "定位于「泛 Coding」：把编程延伸到视频制作、游戏开发与 3D 建模。"},
         {"dimension": "agentic", "en": "Described as excelling at long-horizon, complex tasks.", "zh": "说明其擅长长程复杂任务。"}
-      ],
-      "benchmarks": [
-        {"benchmark": "aa-intelligence-index-v5.1", "score": 37, "setting": "max", "reported_by": "independent", "source": "aa", "published_at": "2026-12-18"}
       ]
     }
   ]

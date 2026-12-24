@@ -224,17 +224,50 @@ class Benchmark:
         return self.description_zh if lang == "zh" else self.description_en
 
 
+# The benchmark whose score breaks ties between equally evidenced models.
+GENERAL_INDEX = "epoch-capabilities-index"
+
 _BENCHMARKS = [
     Benchmark(
-        "aa-intelligence-index-v5.1",
-        "Artificial Analysis Intelligence Index v5.1",
+        GENERAL_INDEX,
+        "Epoch Capabilities Index",
         "overall_intelligence",
         "index",
-        "Artificial Analysis",
-        "https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v5-1",
-        "Independent composite of nine evaluations covering agentic work, coding, "
-        "science and factual knowledge.",
-        "独立机构发布的综合指数，由智能体、代码、科学与事实知识等九项评测合成。",
+        "Epoch AI",
+        "https://epoch.ai/eci",
+        "Independent composite that places models on one capability scale by combining "
+        "results from dozens of benchmarks of different difficulty. Open data, CC BY 4.0.",
+        "独立机构 Epoch AI 把数十项难度不同的基准合成到同一把能力标尺上。数据开放，CC BY 4.0。",
+    ),
+    Benchmark(
+        "swe-bench-verified",
+        "SWE-bench Verified (Epoch AI run)",
+        "coding",
+        "%",
+        "Epoch AI",
+        "https://epoch.ai/benchmarks",
+        "Share of real GitHub issues resolved, run by Epoch AI under one harness.",
+        "在统一环境下由 Epoch AI 实测的真实 GitHub 问题解决率。",
+    ),
+    Benchmark(
+        "gpqa-diamond",
+        "GPQA Diamond (Epoch AI run)",
+        "reasoning",
+        "%",
+        "Epoch AI",
+        "https://epoch.ai/benchmarks",
+        "Accuracy on graduate-level science questions written to resist lookup.",
+        "研究生水平、难以靠检索作答的科学题正确率。",
+    ),
+    Benchmark(
+        "simpleqa-verified",
+        "SimpleQA Verified (Epoch AI run)",
+        "factuality",
+        "%",
+        "Epoch AI",
+        "https://epoch.ai/benchmarks",
+        "Share of short fact questions answered correctly without tools.",
+        "不借助工具时，简短事实题答对的比例。",
     ),
     Benchmark(
         "browsecomp",
@@ -476,9 +509,24 @@ REASON_TEXT: dict[str, dict[str, str]] = {
         "zh": "在符合条件的模型里，它的证据最强。",
     },
     "highest_index": {
-        "en": "Among equally evidenced models it has the highest independent general index "
-        "({index}).",
-        "zh": "证据同样强的模型中，它的独立综合指数最高（{index}）。",
+        "en": "{tied} models have equally strong evidence; it has the highest independent "
+        "capability index among them ({index}).",
+        "zh": "证据同样强的有 {tied} 个，其中它的独立能力指数最高（{index}）。",
+    },
+    "tied_recent": {
+        "en": "{tied} models have equally strong evidence and none has an independent "
+        "capability index, so the most recently released or verified one was taken.",
+        "zh": "证据同样强的有 {tied} 个，都没有独立能力指数，取最近发布或核验的一个。",
+    },
+    "cheapest_in_top_tier": {
+        "en": "{measured} candidates have an independent capability index; among the top "
+        "{tier} of them it is the cheapest for this workload.",
+        "zh": "{measured} 个候选有独立能力指数，在指数最高的 {tier} 个里，按这份用量它最便宜。",
+    },
+    "top_tier": {
+        "en": "{measured} candidates have an independent capability index; it leads the top "
+        "{tier}, none of which has a price on record.",
+        "zh": "{measured} 个候选有独立能力指数，它在指数最高的 {tier} 个里领先，这几个都没有价格记录。",
     },
     "cheapest_meeting_all": {
         "en": "It is the cheapest model that meets the requirements for this workload.",

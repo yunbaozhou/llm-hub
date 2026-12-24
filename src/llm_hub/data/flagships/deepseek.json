@@ -24,10 +24,7 @@
         {"name": "off_peak", "conditions": {"window": "All hours outside the peak window."}, "input": 0.15, "cached_input": 0.003, "output": 0.6},
         {"name": "peak", "conditions": {"window": "01:00-04:00 and 06:00-10:00 UTC, Monday to Friday."}, "input": 0.3, "cached_input": 0.006, "output": 1.2}
       ]},
-      "strengths": [],
-      "benchmarks": [
-        {"benchmark": "aa-intelligence-index-v5.1", "score": 38, "setting": "max", "reported_by": "independent", "source": "aa", "published_at": "2026-12-18"}
-      ]
+      "strengths": []
     },
     {
       "id": "deepseek-v4-pro", "name": "DeepSeek V4 Pro", "family": "DeepSeek V4",

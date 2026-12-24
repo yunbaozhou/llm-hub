@@ -1,0 +1,119 @@
+{
+ "source": {
+  "name": "Epoch AI Benchmarking Hub",
+  "url": "https://epoch.ai/benchmarks",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "citation": "Epoch AI, 'Capabilities & benchmarking'. Published online at epoch.ai."
+ },
+ "retrieved_at": "2026-12-24",
+ "note": "Test fixture with made-up scores.",
+ "coverage": {},
+ "results": [
+  {
+   "model": "openai-gpt-6-3-astra",
+   "benchmark": "epoch-capabilities-index",
+   "score": 174.0,
+   "setting": "max",
+   "epoch_model": "openai-gpt-6-3-astra",
+   "released": null
+  },
+  {
+   "model": "anthropic-claude-fable-5-2",
+   "benchmark": "epoch-capabilities-index",
+   "score": 172.0,
+   "setting": "max",
+   "epoch_model": "anthropic-claude-fable-5-2",
+   "released": null
+  },
+  {
+   "model": "google-gemini-4-neon",
+   "benchmark": "epoch-capabilities-index",
+   "score": 171.0,
+   "setting": "xhigh",
+   "epoch_model": "google-gemini-4-neon",
+   "released": null
+  },
+  {
+   "model": "anthropic-claude-opus-5-6",
+   "benchmark": "epoch-capabilities-index",
+   "score": 170.0,
+   "setting": "max",
+   "epoch_model": "anthropic-claude-opus-5-6",
+   "released": null
+  },
+  {
+   "model": "openai-gpt-6-2-sol",
+   "benchmark": "epoch-capabilities-index",
+   "score": 166.0,
+   "setting": "max",
+   "epoch_model": "openai-gpt-6-2-sol",
+   "released": null
+  },
+  {
+   "model": "google-gemini-4-carbon",
+   "benchmark": "epoch-capabilities-index",
+   "score": 165.0,
+   "setting": "high",
+   "epoch_model": "google-gemini-4-carbon",
+   "released": null
+  },
+  {
+   "model": "anthropic-claude-sonnet-5-6",
+   "benchmark": "epoch-capabilities-index",
+   "score": 164.0,
+   "setting": "max",
+   "epoch_model": "anthropic-claude-sonnet-5-6",
+   "released": null
+  },
+  {
+   "model": "mistral-ai-mistral-large-4-0",
+   "benchmark": "epoch-capabilities-index",
+   "score": 150.0,
+   "setting": "",
+   "epoch_model": "mistral-ai-mistral-large-4-0",
+   "released": null
+  },
+  {
+   "model": "deepseek-deepseek-flash",
+   "benchmark": "epoch-capabilities-index",
+   "score": 152.0,
+   "setting": "max",
+   "epoch_model": "deepseek-deepseek-flash",
+   "released": null
+  },
+  {
+   "model": "anthropic-claude-opus-5-6",
+   "benchmark": "swe-bench-verified",
+   "score": 81.0,
+   "setting": "max",
+   "epoch_model": "anthropic-claude-opus-5-6",
+   "released": null
+  },
+  {
+   "model": "openai-gpt-6-3-astra",
+   "benchmark": "swe-bench-verified",
+   "score": 80.0,
+   "setting": "max",
+   "epoch_model": "openai-gpt-6-3-astra",
+   "released": null
+  },
+  {
+   "model": "google-gemini-4-neon",
+   "benchmark": "swe-bench-verified",
+   "score": 78.0,
+   "setting": "xhigh",
+   "epoch_model": "google-gemini-4-neon",
+   "released": null
+  },
+  {
+   "model": "openai-gpt-6-2-sol",
+   "benchmark": "swe-bench-verified",
+   "score": 74.0,
+   "setting": "max",
+   "epoch_model": "openai-gpt-6-2-sol",
+   "released": null
+  }
+ ],
+ "leads": []
+}

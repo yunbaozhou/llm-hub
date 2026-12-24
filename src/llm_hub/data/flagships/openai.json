@@ -3,8 +3,7 @@
   "verified_at": "2026-12-24",
   "sources": {
     "docs": {"name": "OpenAI API model pages", "url": "https://developers.openai.com/api/docs/models", "kind": "official"},
-    "release_notes": {"name": "OpenAI model release notes", "url": "https://help.openai.com/en/articles/9624314", "kind": "official"},
-    "aa": {"name": "Artificial Analysis Intelligence Index v5.1", "url": "https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v5-1", "kind": "independent"}
+    "release_notes": {"name": "OpenAI model release notes", "url": "https://help.openai.com/en/articles/9624314", "kind": "official"}
   },
   "defaults": {
     "weight_access": "closed",
@@ -30,10 +29,6 @@
       "strengths": [
         {"dimension": "coding", "en": "Positioned by OpenAI for complex coding; follows project conventions, checks its own work and retries when a check fails.", "zh": "官方定位于复杂编码：遵循项目约定、自查结果，并在检查失败时换方案重试。"},
         {"dimension": "knowledge_work", "en": "Named by OpenAI as its model for research and visual design work.", "zh": "官方点名用于研究与视觉设计类工作。"}
-      ],
-      "benchmarks": [
-        {"benchmark": "aa-intelligence-index-v5.1", "score": 61, "setting": "max", "reported_by": "independent", "source": "aa", "published_at": "2026-12-18"},
-        {"benchmark": "aa-intelligence-index-v5.1", "score": 54, "setting": "medium", "reported_by": "independent", "source": "aa", "published_at": "2026-12-18"}
       ]
     },
     {
@@ -53,9 +48,6 @@
       "strengths": [
         {"dimension": "coding", "en": "Described by OpenAI as its go-to model for everyday coding.", "zh": "官方称其为日常编码的首选模型。"},
         {"dimension": "agentic", "en": "Built for agents at scale; a multi-agent beta lets it delegate work to subagents.", "zh": "面向大规模智能体场景；多智能体测试功能支持把任务分派给子智能体。"}
-      ],
-      "benchmarks": [
-        {"benchmark": "aa-intelligence-index-v5.1", "score": 54, "setting": "max", "reported_by": "independent", "source": "aa", "published_at": "2026-12-18"}
       ]
     },
     {

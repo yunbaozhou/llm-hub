@@ -13,6 +13,7 @@
   const CALLABLE = ["active", "preview", "legacy", "deprecated"];
   const PRIORITIES = ["quality", "balanced", "budget"];
   const REFERENCE_WORKLOAD = { input_tokens: 3000, output_tokens: 1000, requests: 1000, cached_fraction: 0 };
+  const MIN_MEASURED = 3;
   const REFERENCE_RATES = { USD: 1.0, CNY: 7.0 };
 
   function normalize(identifier) {
@@ -186,6 +187,7 @@
       reasons: [],
       alternatives: {},
       fallbacks: [],
+      ranking: [],
       considered: ranked.length,
     };
     if (!ranked.length) {
@@ -193,38 +195,55 @@
       return result;
     }
     const top = ranked[0].matched.length;
-    const pool = ranked.filter((entry) => entry.matched.length === top);
     for (const entry of ranked) entry.cost = estimateCost(entry.model, load, today);
-    pool.sort(
-      (a, b) =>
-        b.weight - a.weight ||
-        (b.model.index || 0) - (a.model.index || 0) ||
-        descending(recency(a.model), recency(b.model)) ||
-        ascending(a.model.name, b.model.name)
-    );
+    // Evidence strength, then the independent index, then recency.
+    const byQuality = (a, b) =>
+      b.weight - a.weight ||
+      (b.model.index || 0) - (a.model.index || 0) ||
+      descending(recency(a.model), recency(b.model)) ||
+      ascending(a.model.name, b.model.name);
+    const byCost = (a, b) => {
+      const left = usd(a);
+      const right = usd(b);
+      if (left == null || right == null) return (left == null) - (right == null);
+      return left - right;
+    };
+    const cheapestFirst = (a, b) => byCost(a, b) || byQuality(a, b);
+    const pool = ranked.filter((entry) => entry.matched.length === top).sort(byQuality);
     result.coverage = !wanted.length ? "unrequested" : top === wanted.length ? "full" : "partial";
     if (result.coverage === "partial") result.reasons.push({ code: "partial_coverage", matched: top, wanted: wanted.length });
 
-    const strongest = pool[0].weight;
     const priced = pool.filter((entry) => usd(entry) != null);
-    let pick;
+    const tied = pool.filter((entry) => entry.weight === pool[0].weight);
+    const measured = pool.filter((entry) => entry.model.index != null);
+    let ordered;
     if (priority === "quality") {
-      pick = pool[0];
+      ordered = pool;
       result.reasons.push({ code: "strongest_evidence" });
-      if (pick.model.index != null && pool.length > 1) result.reasons.push({ code: "highest_index", index: pick.model.index });
+      if (tied.length > 1) {
+        const index = pool[0].model.index;
+        result.reasons.push(index != null ? { code: "highest_index", index, tied: tied.length } : { code: "tied_recent", tied: tied.length });
+      }
     } else if (priority === "budget") {
-      pick = priced.length ? minBy(priced, usd) : pool[0];
+      ordered = pool.slice().sort(cheapestFirst);
       result.reasons.push({ code: priced.length ? "cheapest_meeting_all" : "no_prices" });
+    } else if (measured.length >= MIN_MEASURED) {
+      // Balanced: the cheapest of the top third by evidence and independent index.
+      const size = Math.ceil(measured.length / 3);
+      const tier = measured.slice(0, size).sort(cheapestFirst);
+      ordered = tier.concat(pool.filter((entry) => !tier.includes(entry)));
+      result.reasons.push({ code: usd(tier[0]) != null ? "cheapest_in_top_tier" : "top_tier", tier: size, measured: measured.length });
     } else {
-      const group = pool.filter((entry) => entry.weight === strongest);
-      const groupPriced = group.filter((entry) => usd(entry) != null);
-      pick = groupPriced.length ? minBy(groupPriced, usd) : group[0];
-      result.reasons.push({ code: groupPriced.length ? "cheapest_among_strongest" : "strongest_evidence" });
+      ordered = tied.slice().sort(cheapestFirst).concat(pool.filter((entry) => !tied.includes(entry)));
+      result.reasons.push({ code: usd(ordered[0]) != null ? "cheapest_among_strongest" : "strongest_evidence" });
     }
+    const pick = ordered[0];
     const unpriced = pool.length - priced.length;
     if (unpriced && priority !== "quality") result.reasons.push({ code: "unpriced_skipped", count: unpriced });
+    const lower = ranked.filter((entry) => entry.matched.length < top).sort(byQuality);
+    result.ranking = ordered.concat(lower).map(toEntry);
 
-    const rest = pool.filter((entry) => entry !== pick);
+    const rest = ordered.filter((entry) => entry !== pick);
     const pickCost = usd(pick);
     const cheaper = rest.filter((entry) => pickCost != null && usd(entry) != null && usd(entry) < pickCost);
     const stronger = rest.filter(
@@ -235,7 +254,7 @@
     if (cheaper.length) result.alternatives.cheaper = toEntry(minBy(cheaper, usd));
     if (stronger.length) result.alternatives.stronger = toEntry(stronger[0]);
     const providers = new Set([pick.model.provider]);
-    for (const entry of rest.concat(ranked.filter((item) => item.matched.length < top))) {
+    for (const entry of rest.concat(lower)) {
       if (providers.has(entry.model.provider)) continue;
       providers.add(entry.model.provider);
       result.fallbacks.push(toEntry(entry));

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from llm_hub.api.security import hash_api_key
 from llm_hub.catalog.flagships import seed_flagships
 from llm_hub.catalog.lifecycle import apply_lifecycle_notices, apply_lifecycle_policy
+from llm_hub.catalog.measurements import apply_measurements
 from llm_hub.catalog.provider_metadata import provider_description
 from llm_hub.catalog.strength_rules import refresh_derived_strengths
 from llm_hub.config import get_settings
@@ -1230,6 +1231,7 @@ def seed_catalog(session: Session) -> None:
     seed_flagships(session)
     apply_lifecycle_notices(session)
     apply_lifecycle_policy(session)
+    apply_measurements(session)
     refresh_derived_strengths(session)
     _seed_api_key(session)
     session.commit()

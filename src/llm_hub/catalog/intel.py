@@ -695,6 +695,7 @@ def catalog_vocabulary() -> dict[str, Any]:
 
 def explain(reasons: list[dict[str, Any]], lang: str) -> list[str]:
     """Render reason codes as sentences."""
+
     def tidy(value: Any) -> Any:
         return int(value) if isinstance(value, float) and value.is_integer() else value
 
@@ -706,8 +707,11 @@ def explain(reasons: list[dict[str, Any]], lang: str) -> list[str]:
     ]
 
 
-def localize_decision(decision: dict[str, Any], lang: str) -> dict[str, Any]:
-    """Add readable text to an engine decision and trim claim summaries to one language."""
+def localize_decision(decision: dict[str, Any], lang: str, ranking: int = 5) -> dict[str, Any]:
+    """Add readable text to an engine decision and trim claim summaries to one language.
+
+    ``ranking`` caps the ordered candidate list so agent-facing payloads stay small.
+    """
 
     def entry(item: dict[str, Any] | None) -> dict[str, Any] | None:
         if not item:
@@ -742,6 +746,14 @@ def localize_decision(decision: dict[str, Any], lang: str) -> dict[str, Any]:
         "pick": entry(decision["pick"]),
         "alternatives": {key: entry(value) for key, value in decision["alternatives"].items()},
         "fallbacks": [entry(item) for item in decision["fallbacks"]],
+        "ranking": [
+            {
+                key: item[key]
+                for key in ("id", "slug", "name", "provider", "evidence_weight", "index")
+            }
+            | {"monthly_usd": item["cost"]["monthly_usd"] if item["cost"] else None}
+            for item in decision["ranking"][:ranking]
+        ],
     }
 
 

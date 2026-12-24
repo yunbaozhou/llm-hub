@@ -2,8 +2,7 @@
   "provider": {"slug": "anthropic", "name": "Anthropic", "headquarters": "United States", "website": "https://www.anthropic.com"},
   "verified_at": "2026-12-24",
   "sources": {
-    "docs": {"name": "Claude models overview", "url": "https://platform.claude.com/docs/en/about-claude/models/overview", "kind": "official"},
-    "aa": {"name": "Artificial Analysis Intelligence Index v5.1", "url": "https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v5-1", "kind": "independent"}
+    "docs": {"name": "Claude models overview", "url": "https://platform.claude.com/docs/en/about-claude/models/overview", "kind": "official"}
   },
   "defaults": {
     "weight_access": "closed",
@@ -27,10 +26,6 @@
       "strengths": [
         {"dimension": "reasoning", "en": "Anthropic recommends it for demanding reasoning, when Claude Opus 5.6 at higher effort still falls short.", "zh": "官方建议用于高难度推理：当 Claude Opus 5.6 提高推理强度仍不够时改用它。"},
         {"dimension": "agentic", "en": "Positioned by Anthropic for long-horizon agentic work.", "zh": "官方定位于长程智能体工作。"}
-      ],
-      "benchmarks": [
-        {"benchmark": "aa-intelligence-index-v5.1", "score": 62, "setting": "max", "reported_by": "independent", "source": "aa", "published_at": "2026-12-18"},
-        {"benchmark": "aa-intelligence-index-v5.1", "score": 54, "setting": "medium", "reported_by": "independent", "source": "aa", "published_at": "2026-12-18"}
       ]
     },
     {

@@ -102,8 +102,8 @@ def test_recommendations_rank_by_evidence_and_respect_constraints(client: TestCl
         "/v1/recommendations", params={"strength": "overall_intelligence", "limit": 3}
     ).json()
     assert [item["name"] for item in payload["data"]] == [
-        "Claude Fable 5.2",
         "GPT-6.3 Astra",
+        "Claude Fable 5.2",
         "Gemini 4 Neon",
     ]
     assert "No proprietary score" in payload["method"]
@@ -112,8 +112,8 @@ def test_recommendations_rank_by_evidence_and_respect_constraints(client: TestCl
     # vendor-run score on a different benchmark must not lift a model to the top.
     default = client.get("/v1/recommendations", params={"limit": 3}).json()
     assert [item["name"] for item in default["data"]] == [
-        "Claude Fable 5.2",
         "GPT-6.3 Astra",
+        "Claude Fable 5.2",
         "Gemini 4 Neon",
     ]
 

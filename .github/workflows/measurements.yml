@@ -1,0 +1,74 @@
+name: Measurements sync
+
+# Once a day: refresh independent measurements from Epoch AI's open benchmark
+# data (CC BY 4.0), commit the matched results when they changed, and redeploy
+# the site. Only src/llm_hub/data/measurements/epoch.json is ever committed.
+
+on:
+  schedule:
+    - cron: "41 0 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - src/llm_hub/pipeline/measurements.py
+      - .github/workflows/measurements.yml
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency: measurements-sync
+
+jobs:
+  sync:
+    if: github.repository == 'yunbaozhou/llm-hub'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.28"
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --locked --extra dev
+      - name: Sync measurements
+        id: sync
+        env:
+          LLM_HUB_DATABASE_URL: sqlite:///measurements.db
+        run: |
+          uv run --locked llm-hub sync-measurements --describe | tee report.txt
+          {
+            echo '```'
+            cat report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if git diff --quiet -- src/llm_hub/data/measurements && [ -z "$(git status --porcelain -- src/llm_hub/data/measurements)" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check the catalog still loads and decides
+        if: steps.sync.outputs.changed == 'true'
+        run: uv run --locked pytest -q tests/test_measurements.py tests/test_engine.py tests/test_strengths.py
+      - name: Check the real data loads
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          LLM_HUB_DATABASE_URL: sqlite:///verify.db
+        run: uv run --locked llm-hub init-db
+      - name: Commit the refreshed measurements
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/llm_hub/data/measurements/epoch.json
+          git commit -m "Refresh independent measurements from Epoch AI"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run ci.yml --ref main

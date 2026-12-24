@@ -1,9 +1,11 @@
 import argparse
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlalchemy import select
 
+from llm_hub.catalog.intel import IntelService
 from llm_hub.catalog.lifecycle import apply_lifecycle_notices, apply_lifecycle_policy
 from llm_hub.catalog.strength_rules import refresh_derived_strengths
 from llm_hub.database import SessionLocal, create_schema
@@ -11,6 +13,14 @@ from llm_hub.mcp_server import build_mcp
 from llm_hub.models import ModelVersion, Source
 from llm_hub.pipeline.airelease_import import import_snapshot
 from llm_hub.pipeline.api_code_import import import_api_codes
+from llm_hub.pipeline.measurements import (
+    build_document,
+    describe,
+    fetch_archive,
+    read_archive,
+    write_document,
+)
+from llm_hub.pipeline.measurements import report as measurement_report
 from llm_hub.pipeline.release_watch import run_watch
 from llm_hub.seed import seed_catalog
 
@@ -43,8 +53,31 @@ def main() -> None:
     watch_parser.add_argument("--offline", action="store_true", help="Skip the discovery index")
     watch_parser.add_argument("--markdown", type=Path, help="Write the report as Markdown")
     watch_parser.add_argument("--json", type=Path, help="Write the report as JSON")
+    measure_parser = subparsers.add_parser(
+        "sync-measurements",
+        help="Refresh independent measurements from Epoch AI's open benchmark data",
+    )
+    measure_parser.add_argument("--archive", type=Path, help="Read a downloaded ZIP instead")
+    measure_parser.add_argument("--describe", action="store_true", help="List archive files")
+    measure_parser.add_argument("--check", action="store_true", help="Report without writing")
     args = parser.parse_args()
     create_schema()
+    if args.command == "sync-measurements":
+        data = args.archive.read_bytes() if args.archive else fetch_archive()
+        tables = read_archive(data)
+        if args.describe:
+            print(describe(tables))
+        with SessionLocal() as session:
+            if not session.scalar(select(ModelVersion.id).limit(1)):
+                seed_catalog(session)
+            models = IntelService(session).catalog()["models"]
+        document = build_document(tables, models, datetime.now(UTC).date())
+        print(measurement_report(document))
+        if not document["results"]:
+            raise SystemExit("No catalog model matched the archive; nothing written.")
+        changed = False if args.check else write_document(document)
+        print(f"changed={'true' if changed else 'false'}")
+        return
     if args.command == "mcp":
         # stdout carries the protocol, so this branch must not print.
         with SessionLocal() as session:
@@ -107,4 +140,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

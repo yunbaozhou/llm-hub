@@ -26,6 +26,8 @@ REFERENCE_WORKLOAD = {
     "requests": 1000,
     "cached_fraction": 0,
 }
+# The balanced rule needs at least this many candidates with an independent index.
+MIN_MEASURED = 3
 # Fixed reference rates for putting prices side by side; not live exchange rates.
 REFERENCE_RATES = {"USD": 1.0, "CNY": 7.0}
 _VARIANT = re.compile(r":[a-z0-9-]+$")
@@ -222,6 +224,7 @@ def decide(
         "reasons": [],
         "alternatives": {},
         "fallbacks": [],
+        "ranking": [],
         "considered": len(ranked),
     }
     if not ranked:
@@ -229,18 +232,24 @@ def decide(
         return result
 
     top = len(ranked[0]["matched"])
-    pool = [entry for entry in ranked if len(entry["matched"]) == top]
     for entry in ranked:
         entry["cost"] = estimate_cost(entry["model"], load, today)
-    # Within the pool, order by evidence strength, then the independent index, then recency.
-    pool.sort(
-        key=lambda entry: (
+
+    def by_quality(entry: dict[str, Any]) -> tuple[Any, ...]:
+        # Evidence strength, then the independent index, then recency.
+        model = entry["model"]
+        return (
             -entry["weight"],
-            -(entry["model"].get("index") or 0),
-            _descending(recency(entry["model"])),
-            entry["model"]["name"],
+            -(model.get("index") or 0),
+            _descending(recency(model)),
+            model["name"],
         )
-    )
+
+    def by_cost(entry: dict[str, Any]) -> tuple[Any, ...]:
+        usd = _usd(entry)
+        return (0, usd) if usd is not None else (1, 0)
+
+    pool = sorted((entry for entry in ranked if len(entry["matched"]) == top), key=by_quality)
     result["coverage"] = (
         "unrequested" if not wanted else "full" if top == len(wanted) else "partial"
     )
@@ -249,28 +258,52 @@ def decide(
             {"code": "partial_coverage", "matched": top, "wanted": len(wanted)}
         )
 
-    strongest = pool[0]["weight"]
     priced = [entry for entry in pool if _usd(entry) is not None]
+    tied = [entry for entry in pool if entry["weight"] == pool[0]["weight"]]
+    measured = [entry for entry in pool if entry["model"].get("index") is not None]
     if priority == "quality":
-        pick = pool[0]
+        ordered = pool
         result["reasons"].append({"code": "strongest_evidence"})
-        if pick["model"].get("index") is not None and len(pool) > 1:
-            result["reasons"].append({"code": "highest_index", "index": pick["model"]["index"]})
+        if len(tied) > 1:
+            index = pool[0]["model"].get("index")
+            result["reasons"].append(
+                {"code": "highest_index", "index": index, "tied": len(tied)}
+                if index is not None
+                else {"code": "tied_recent", "tied": len(tied)}
+            )
     elif priority == "budget":
-        pick = min(priced, key=_usd) if priced else pool[0]
+        ordered = sorted(pool, key=lambda entry: (*by_cost(entry), *by_quality(entry)))
         result["reasons"].append({"code": "cheapest_meeting_all" if priced else "no_prices"})
-    else:
-        group = [entry for entry in pool if entry["weight"] == strongest]
-        group_priced = [entry for entry in group if _usd(entry) is not None]
-        pick = min(group_priced, key=_usd) if group_priced else group[0]
+    elif len(measured) >= MIN_MEASURED:
+        # Balanced: the cheapest of the top third by evidence and independent index.
+        size = -(-len(measured) // 3)
+        tier = sorted(measured[:size], key=lambda entry: (*by_cost(entry), *by_quality(entry)))
+        ordered = tier + _without(pool, tier)
         result["reasons"].append(
-            {"code": "cheapest_among_strongest" if group_priced else "strongest_evidence"}
+            {
+                "code": "cheapest_in_top_tier" if _usd(tier[0]) is not None else "top_tier",
+                "tier": size,
+                "measured": len(measured),
+            }
         )
+    else:
+        ordered = sorted(tied, key=lambda entry: (*by_cost(entry), *by_quality(entry)))
+        ordered += _without(pool, tied)
+        result["reasons"].append(
+            {
+                "code": "cheapest_among_strongest"
+                if _usd(ordered[0]) is not None
+                else "strongest_evidence"
+            }
+        )
+    pick = ordered[0]
     unpriced = len(pool) - len(priced)
     if unpriced and priority != "quality":
         result["reasons"].append({"code": "unpriced_skipped", "count": unpriced})
+    lower = sorted((entry for entry in ranked if len(entry["matched"]) < top), key=by_quality)
+    result["ranking"] = [_entry(entry) for entry in ordered + lower]
 
-    rest = [entry for entry in pool if entry is not pick]
+    rest = [entry for entry in ordered if entry is not pick]
     pick_cost = _usd(pick)
     cheaper = [
         entry
@@ -293,7 +326,7 @@ def decide(
     # Fallbacks come from other providers: first models with the same coverage, then,
     # if those run out, the next best coverage, so an outage never leaves the role empty.
     providers = {pick["model"]["provider"]}
-    for entry in rest + [item for item in ranked if len(item["matched"]) < top]:
+    for entry in rest + lower:
         if entry["model"]["provider"] in providers:
             continue
         providers.add(entry["model"]["provider"])
@@ -441,6 +474,11 @@ def _entry(entry: dict[str, Any]) -> dict[str, Any]:
         "cost": entry.get("cost"),
         "context": entry["model"].get("context"),
     }
+
+
+def _without(entries: list[dict[str, Any]], taken: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    seen = {id(entry) for entry in taken}
+    return [entry for entry in entries if id(entry) not in seen]
 
 
 def _usd(entry: dict[str, Any]) -> float | None:
