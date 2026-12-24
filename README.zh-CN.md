@@ -132,6 +132,7 @@ curl "http://127.0.0.1:8000/v1/comparisons?models=gpt-6.2-sol,grok-4.7&lang=zh"
 ## 数据来源与维护
 
 - **旗舰画像**放在 `src/llm_hub/data/flagships/`，每家厂商一个 JSON 文件，写明核验日期和来源。新增或修正模型见[数据指南](docs/flagship-data.md)。
+- **每日巡检与下架标准**：GitHub Actions 每天查找新发布的模型、到期需要复核的记录和临近下线的型号，汇总成一个 Issue；废弃和下线日期一到自动生效。规则见[数据运营](docs/data-operations.md)。
 - **自动采集**：调度器定期检查已登记的官方来源，流水线在发布前校验变更；空批次或数量异常减少的批次进入隔离区，单次抓取缺失不会让模型下线。按厂商标识设置 JSON 格式的 `LLM_HUB_PROVIDER_API_KEYS` 可接入受支持的模型列表接口。
 - **可选导入**：[AI Release Tracker 导入](docs/aireleasetracker/README.md)、[原生 API 标识](docs/api-model-codes/README.md)、[数据审计记录](docs/data-completeness/README.md)。
 

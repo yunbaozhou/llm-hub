@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Rebuild the Pages site daily so date-based retirements and freshness stay current.
+  schedule:
+    - cron: "47 1 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -54,13 +58,13 @@ jobs:
       - name: Build the read-only catalog
         run: uv run --locked python scripts/build_pages_demo.py
       - name: Upload the demo for GitHub Pages
-        if: github.event_name == 'push' && github.repository == 'yunbaozhou/llm-hub'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'yunbaozhou/llm-hub'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist/pages
 
   deploy:
-    if: github.event_name == 'push' && github.repository == 'yunbaozhou/llm-hub'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'yunbaozhou/llm-hub'
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 10

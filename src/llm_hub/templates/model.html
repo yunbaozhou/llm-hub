@@ -19,7 +19,13 @@
     <span>{% if model.release_date %}发布于 {{ model.release_date|day }}{% else %}发布日期未收录{% endif %}</span>
     <span class="{{ 'stale' if model.freshness.state == 'stale' else '' }}">{{ FRESHNESS_LABELS[model.freshness.state] }}：{{ model.freshness.verified_at|day }}</span>
   </p>
-  {% if model.freshness.state == 'stale' %}
+  {% if model.lifecycle.status in ('retired', 'deprecated') %}
+  <p class="notice">
+    {% if model.lifecycle.status == 'retired' %}厂商已停止提供这个模型{% if model.lifecycle.retirement_at %}（{{ model.lifecycle.retirement_at|day }} 下线）{% endif %}。
+    {% else %}厂商已宣布废弃这个模型{% if model.lifecycle.retirement_at %}，将于 {{ model.lifecycle.retirement_at|day }} 下线{% endif %}。新项目不要再选它。{% endif %}
+    {% if model.lifecycle.replaced_by %}官方建议改用 {% if replacement %}<a href="{{ base }}/models/{{ replacement.slug }}">{{ replacement.name }}</a>{% else %}<code>{{ model.lifecycle.replaced_by }}</code>{% endif %}。{% endif %}
+  </p>
+  {% elif model.freshness.state == 'stale' %}
   <p class="notice">这条记录超过一年没有重新核验，价格、可用性和生命周期可能已经变化。请以厂商当前文档为准。</p>
   {% endif %}
 </header>

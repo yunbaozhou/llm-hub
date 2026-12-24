@@ -1,14 +1,17 @@
 import argparse
+import json
 from pathlib import Path
 
 from sqlalchemy import select
 
+from llm_hub.catalog.lifecycle import apply_lifecycle_notices, apply_lifecycle_policy
 from llm_hub.catalog.strength_rules import refresh_derived_strengths
 from llm_hub.database import SessionLocal, create_schema
 from llm_hub.mcp_server import build_mcp
 from llm_hub.models import ModelVersion, Source
 from llm_hub.pipeline.airelease_import import import_snapshot
 from llm_hub.pipeline.api_code_import import import_api_codes
+from llm_hub.pipeline.release_watch import run_watch
 from llm_hub.seed import seed_catalog
 
 
@@ -31,6 +34,15 @@ def main() -> None:
         "derive-strengths", help="Rebuild rule-derived and benchmark-ranked strengths"
     )
     subparsers.add_parser("mcp", help="Serve the catalog to an MCP client over stdio")
+    subparsers.add_parser(
+        "lifecycle", help="Apply deprecation notices and retire models whose date has passed"
+    )
+    watch_parser = subparsers.add_parser(
+        "watch", help="Report new releases, records due for re-verification and retirements"
+    )
+    watch_parser.add_argument("--offline", action="store_true", help="Skip the discovery index")
+    watch_parser.add_argument("--markdown", type=Path, help="Write the report as Markdown")
+    watch_parser.add_argument("--json", type=Path, help="Write the report as JSON")
     args = parser.parse_args()
     create_schema()
     if args.command == "mcp":
@@ -39,6 +51,27 @@ def main() -> None:
             if not session.scalar(select(ModelVersion.id).limit(1)):
                 seed_catalog(session)
         build_mcp().run("stdio")
+        return
+    if args.command in {"lifecycle", "watch"}:
+        with SessionLocal() as session:
+            if not session.scalar(select(ModelVersion.id).limit(1)):
+                seed_catalog(session)
+            if args.command == "lifecycle":
+                changes = apply_lifecycle_notices(session) + apply_lifecycle_policy(session)
+                refresh_derived_strengths(session)
+                session.commit()
+                for item in changes:
+                    print(f"{item.provider}\t{item.model}\t{item.previous} -> {item.current}")
+                print(f"{len(changes)} lifecycle change(s) applied.")
+                return
+            report = run_watch(session, offline=args.offline)
+            session.commit()
+        if args.markdown:
+            args.markdown.write_text(report.as_markdown(), encoding="utf-8")
+        if args.json:
+            args.json.write_text(json.dumps(report.as_dict(), indent=1), encoding="utf-8")
+        print(report.as_markdown())
+        print(f"has_findings={'true' if report.has_findings else 'false'}")
         return
     with SessionLocal() as session:
         if args.command == "derive-strengths":

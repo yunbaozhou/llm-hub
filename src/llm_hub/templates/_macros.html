@@ -37,7 +37,7 @@
   {% if rank %}<span class="row-rank">{{ rank }}</span>{% endif %}
   <div class="row-main">
     <p class="row-provider">{{ logo(card.provider, base) }}{{ card.provider.name }}</p>
-    <h3><a href="{{ base }}/models/{{ card.slug }}">{{ card.name }}</a></h3>
+    <h3><a href="{{ base }}/models/{{ card.slug }}">{{ card.name }}</a>{% if card.status in ('retired', 'deprecated') %}<span class="status status-{{ card.status }}">{{ STATUS_LABELS[card.status] }}</span>{% endif %}</h3>
     {% if card.summary %}<p class="row-summary">{{ card.summary }}</p>{% endif %}
     {% if card.api_model_id %}<code class="api-id">{{ card.api_model_id }}</code>{% endif %}
   </div>

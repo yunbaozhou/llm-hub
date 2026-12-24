@@ -1,0 +1,9 @@
+{
+  "provider": "google",
+  "verified_at": "2026-12-24",
+  "source": {"name": "Gemini API models", "url": "https://ai.google.dev/gemini-api/docs/models"},
+  "notices": [
+    {"model": "gemini-2.0-flash", "status": "retired"},
+    {"model": "gemini-2.0-flash-lite", "status": "retired"}
+  ]
+}

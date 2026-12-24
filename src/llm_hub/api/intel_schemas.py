@@ -93,6 +93,11 @@ class ModelCard(ApiModel):
     api_model_id: str | None
     summary: str | None
     status: str
+    retirement_at: datetime | None = None
+    replaced_by: str | None = None
+    archived: bool = Field(
+        default=False, description="Retired, or not verified for over a year. Hidden by default."
+    )
     release_date: date | None
     strengths: list[StrengthBrief]
     limits: LimitsRead

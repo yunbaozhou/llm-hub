@@ -105,6 +105,7 @@ class ModelVersion(TimestampMixin, Base):
     lifecycle_status: Mapped[str] = mapped_column(String(24), index=True)
     deprecated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     retirement_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    replaced_by: Mapped[str | None] = mapped_column(String(240))
     model_type: Mapped[str] = mapped_column(String(32), default="unknown", index=True)
     context_window: Mapped[int | None] = mapped_column(Integer)
     max_output_tokens: Mapped[int | None] = mapped_column(Integer)

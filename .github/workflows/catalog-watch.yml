@@ -1,0 +1,61 @@
+name: Catalog watch
+
+# Once a day: look for new releases, records due for re-verification and
+# retirements ahead, and keep one issue up to date with what needs attention.
+
+on:
+  schedule:
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: catalog-watch
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.28"
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Run the watch
+        id: watch
+        env:
+          LLM_HUB_DATABASE_URL: sqlite:///watch.db
+        run: |
+          uv run --locked llm-hub watch --markdown report.md --json report.json
+          echo "findings=$(python3 -c "import json; print(str(json.load(open('report.json'))['has_findings']).lower())")" >> "$GITHUB_OUTPUT"
+      - name: Open or update the watch issue
+        if: steps.watch.outputs.findings == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create catalog-watch --color 2438C7 --description "Daily catalog watch findings" --force
+          number="$(gh issue list --label catalog-watch --state open --json number --jq '.[0].number')"
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file report.md
+          else
+            gh issue create --title "Catalog watch: models to add, re-verify or retire" --label catalog-watch --body-file report.md
+          fi
+      - name: Close the watch issue when nothing is pending
+        if: steps.watch.outputs.findings == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number="$(gh issue list --label catalog-watch --state open --json number --jq '.[0].number')"
+          if [ -n "$number" ]; then
+            gh issue close "$number" --comment "Nothing pending in today's watch."
+          fi

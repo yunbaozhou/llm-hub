@@ -287,7 +287,12 @@ def test_changes_endpoint_is_incremental(client: TestClient) -> None:
     response = client.get("/v1/changes", params={"limit": 5})
     assert response.status_code == 200
     assert response.json()["data"]
-    assert all(item["event_type"] == "model_discovered" for item in response.json()["data"])
+    assert {item["event_type"] for item in response.json()["data"]} <= {
+        "model_discovered",
+        "lifecycle_changed",
+    }
+    discovered = client.get("/v1/changes", params={"event_type": "model_discovered", "limit": 5})
+    assert all(item["event_type"] == "model_discovered" for item in discovered.json()["data"])
 
 
 def test_successful_api_responses_support_conditional_etags(client: TestClient) -> None:

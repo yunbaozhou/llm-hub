@@ -234,10 +234,18 @@ def model_profile(
         for card in service.search(provider=profile["provider"]["slug"], limit=6, lang="zh")
         if card["slug"] != slug
     ][:4]
+    replacement = (
+        service.find(profile["lifecycle"]["replaced_by"])
+        if profile["lifecycle"]["replaced_by"]
+        else None
+    )
     return render(
         request,
         "model.html",
         model=profile,
+        replacement={"slug": replacement.slug, "name": replacement.display_name}
+        if replacement
+        else None,
         evidence=detail.get("evidence", []),
         siblings=siblings,
     )
@@ -277,8 +285,8 @@ def provider_detail(
         request,
         "provider.html",
         provider=detail,
-        current=[card for card in cards if card["freshness"]["state"] != "stale"],
-        archived=[card for card in cards if card["freshness"]["state"] == "stale"],
+        current=[card for card in cards if not card["archived"]],
+        archived=[card for card in cards if card["archived"]],
     )
 
 

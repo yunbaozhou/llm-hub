@@ -71,6 +71,7 @@ class LifecycleRead(ApiModel):
     status: str
     deprecated_at: datetime | None
     retirement_at: datetime | None
+    replaced_by: str | None = None
 
 
 class AssessmentRead(ApiModel):

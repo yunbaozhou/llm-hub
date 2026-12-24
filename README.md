@@ -152,6 +152,10 @@ and types, and `/llms.txt` for an index written for agents.
 - **Flagship profiles** live in `src/llm_hub/data/flagships/`, one JSON file per provider, each
   naming its verification date and sources. To add or correct a model, follow the
   [data guide](docs/flagship-data.md).
+- **Daily watch and retirement rules**: a GitHub Actions job looks for new releases, records
+  due for re-verification and retirements ahead, and keeps one issue up to date. Deprecation
+  and retirement dates take effect on their own. See [data operations](docs/data-operations.md)
+  (Chinese).
 - **Automated collection**: the scheduler checks registered official sources and the pipeline
   validates changes before publishing. Empty or sharply reduced batches are quarantined, and a
   single missed fetch never retires a model. Set `LLM_HUB_PROVIDER_API_KEYS` (JSON keyed by

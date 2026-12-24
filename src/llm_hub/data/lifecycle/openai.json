@@ -1,0 +1,14 @@
+{
+  "provider": "openai",
+  "verified_at": "2026-12-24",
+  "source": {"name": "OpenAI API deprecations", "url": "https://developers.openai.com/api/docs/deprecations"},
+  "notices": [
+    {"model": "gpt-4.1", "status": "deprecated", "deprecated_at": "2026-10-14", "retirement_at": "2027-01-14", "replaced_by": "gpt-6-luna"},
+    {"model": "gpt-4.1-mini", "status": "deprecated", "deprecated_at": "2026-10-14", "retirement_at": "2027-01-14", "replaced_by": "gpt-6-luna"},
+    {"model": "gpt-4o-2024-08-06", "status": "deprecated", "deprecated_at": "2026-10-14", "retirement_at": "2027-01-14", "replaced_by": "gpt-6-luna"},
+    {"model": "gpt-4o-mini-2024-07-18", "status": "deprecated", "deprecated_at": "2026-10-14", "retirement_at": "2027-01-14", "replaced_by": "gpt-6-luna"},
+    {"model": "gpt-4.1-nano", "status": "retired", "deprecated_at": "2026-04-22", "retirement_at": "2026-10-23", "replaced_by": "gpt-5.6-luna"},
+    {"model": "o4-mini", "status": "retired", "deprecated_at": "2026-04-22", "retirement_at": "2026-10-23", "replaced_by": "gpt-5.6-terra"},
+    {"model": "o3", "status": "retired", "deprecated_at": "2026-06-11", "retirement_at": "2026-12-11", "replaced_by": "gpt-6.2-sol"}
+  ]
+}

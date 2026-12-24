@@ -4,6 +4,8 @@ from celery import Celery
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
+from llm_hub.catalog.lifecycle import apply_lifecycle_policy
+from llm_hub.catalog.strength_rules import refresh_derived_strengths
 from llm_hub.config import get_settings
 from llm_hub.connectors.registry import ConnectorNotConfigured, connector_for
 from llm_hub.database import SessionLocal
@@ -23,7 +25,11 @@ celery_app.conf.update(
         "catalog-source-scan": {
             "task": "llm_hub.tasks.scan_due_sources",
             "schedule": 900.0,
-        }
+        },
+        "catalog-lifecycle-policy": {
+            "task": "llm_hub.tasks.apply_lifecycle",
+            "schedule": 86400.0,
+        },
     },
 )
 
@@ -71,3 +77,14 @@ def collect_source(source_id: str) -> dict[str, str | int]:
         run = PipelineRunner(session).run(source, connector)
         return {"status": run.status, "records": run.records_seen}
 
+
+
+@celery_app.task(name="llm_hub.tasks.apply_lifecycle")
+def apply_lifecycle() -> dict[str, int]:
+    """Retire or deprecate models whose recorded date has passed, once a day."""
+    with SessionLocal() as session:
+        changes = apply_lifecycle_policy(session)
+        if changes:
+            refresh_derived_strengths(session)
+        session.commit()
+        return {"changed": len(changes)}

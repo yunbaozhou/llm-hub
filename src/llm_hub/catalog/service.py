@@ -121,6 +121,7 @@ def serialize_version(version: ModelVersion) -> dict[str, Any]:
             "status": version.lifecycle_status,
             "deprecated_at": version.deprecated_at,
             "retirement_at": version.retirement_at,
+            "replaced_by": version.replaced_by,
         },
         "model_type": version.model_type,
         "offerings": [serialize_offering(item) for item in version.offerings],

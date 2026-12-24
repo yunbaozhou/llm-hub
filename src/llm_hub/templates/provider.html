@@ -14,14 +14,14 @@
 </header>
 
 <section>
-  <header class="section-head"><h2>当前模型</h2><p>近一年内核验过。</p></header>
+  <header class="section-head"><h2>当前模型</h2><p>近一年内核验过，且没有下线。</p></header>
   {% if current %}<ol class="ledger">{% for card in current %}{{ model_row(card, base) }}{% endfor %}</ol>
   {% else %}<div class="empty"><h3>没有近期核验的模型</h3><p>这家厂商的记录都来自一年前，见下方历史记录。</p></div>{% endif %}
 </section>
 
 {% if archived %}
 <section>
-  <header class="section-head"><h2>历史记录</h2><p>超过一年未重新核验，可用性和价格可能已变化。</p></header>
+  <header class="section-head"><h2>历史记录</h2><p>已下线，或超过一年未重新核验。可用性和价格可能已变化。</p></header>
   <ol class="ledger ledger-archive">{% for card in archived %}{{ model_row(card, base) }}{% endfor %}</ol>
 </section>
 {% endif %}

@@ -1,0 +1,8 @@
+{
+  "provider": "mistral-ai",
+  "verified_at": "2026-12-24",
+  "source": {"name": "Mistral models overview", "url": "https://docs.mistral.ai/models/overview"},
+  "notices": [
+    {"model": "pixtral-large-2411", "status": "retired", "deprecated_at": "2026-02-27", "retirement_at": "2026-05-31"}
+  ]
+}

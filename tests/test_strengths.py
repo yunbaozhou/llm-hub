@@ -204,7 +204,7 @@ def test_model_pages_render_profiles_and_comparisons(client: TestClient) -> None
     assert by_api_id.status_code == 307
     assert by_api_id.headers["location"] == "/models/anthropic-claude-opus-5-6"
 
-    stale = client.get("/models/openai-gpt-4-1")
+    stale = client.get("/models/cohere-command-a-03-2025")
     assert "超过一年没有重新核验" in stale.text
 
     compare = client.get("/compare", params={"models": "gpt-6.2-sol,grok-4.7"})

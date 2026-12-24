@@ -31,7 +31,7 @@ from llm_hub.models import (
 
 FRESH_DAYS = 180
 STALE_DAYS = 365
-DEFAULT_STATUSES = ("active", "preview")
+DEFAULT_STATUSES = ("active", "preview")  # deprecated and retired models are never suggested
 MAX_COMPARE = 4
 
 
@@ -174,6 +174,7 @@ def serialize_profile(version: ModelVersion, lang: str = "en") -> dict[str, Any]
             "status": version.lifecycle_status,
             "deprecated_at": version.deprecated_at,
             "retirement_at": version.retirement_at,
+            "replaced_by": version.replaced_by,
         },
         "call": [
             {
@@ -525,12 +526,20 @@ class IntelService:
                 continue
             if strength and strength not in {item.dimension_id for item in version.strengths}:
                 continue
-            if not include_stale and freshness(version.verified_at)["state"] == "stale":
+            if not include_stale and is_archived(version):
                 continue
             rows.append(card(version, lang))
             if len(rows) >= limit:
                 break
         return rows
+
+
+def is_archived(version: ModelVersion) -> bool:
+    """Retired, or unverified for a year: still reachable, but left out of default lists."""
+    return (
+        version.lifecycle_status == "retired"
+        or freshness(version.verified_at)["state"] in {"stale", "unverified"}
+    )
 
 
 def card(version: ModelVersion, lang: str = "en") -> dict[str, Any]:
@@ -552,6 +561,9 @@ def card(version: ModelVersion, lang: str = "en") -> dict[str, Any]:
         "api_model_id": native.api_model_id if native else None,
         "summary": _text(version.description, version.summary_zh, lang),
         "status": version.lifecycle_status,
+        "retirement_at": version.retirement_at,
+        "replaced_by": version.replaced_by,
+        "archived": is_archived(version),
         "release_date": version.release_date,
         "strengths": strength_briefs(version, lang),
         "limits": {

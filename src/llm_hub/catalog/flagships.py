@@ -246,6 +246,9 @@ class _FlagshipLoader:
         version.release_date = release_date
         version.verified_at = self.verified_at
         version.lifecycle_status = item.get("status", "active")
+        version.deprecated_at = _moment(item.get("deprecated_at"))
+        version.retirement_at = _moment(item.get("retirement_at"))
+        version.replaced_by = item.get("replaced_by")
         version.model_type = item.get("model_type", "generative")
         version.context_window = item.get("context_window")
         version.max_output_tokens = item.get("max_output_tokens")
@@ -493,6 +496,12 @@ class _FlagshipLoader:
                 source_url=doc_url,
             )
         )
+
+
+def _moment(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    return datetime.combine(date.fromisoformat(value), datetime.min.time(), tzinfo=UTC)
 
 
 def _decimal(value: object | None) -> Decimal | None:
