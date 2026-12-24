@@ -25,6 +25,7 @@ import httpx
 
 from llm_hub.catalog.engine import normalize
 from llm_hub.config import PACKAGE_ROOT
+from llm_hub.domain.strengths import GENERAL_INDEX
 
 ARCHIVE_URL = "https://epoch.ai/data/benchmark_data.zip"
 ALLOWED_HOST = "epoch.ai"
@@ -49,15 +50,13 @@ class Measure:
 
 
 MEASURES = (
-    Measure("epoch-capabilities-index", "epoch_capabilities_index.csv", ("ECI Score",), False),
+    Measure("epoch-capabilities-index", "eci_scores.csv", ("eci", "ECI Score"), False),
+    Measure("mirrorcode", "mirrorcode.csv", ("mean_score", "Best score (across scorers)"), True),
     Measure(
-        "swe-bench-verified",
-        "swe_bench_verified.csv",
+        "frontiermath",
+        "frontiermath_tiers_1_3_v2.csv",
         ("mean_score", "Best score (across scorers)"),
         True,
-    ),
-    Measure(
-        "gpqa-diamond", "gpqa_diamond.csv", ("mean_score", "Best score (across scorers)"), True
     ),
     Measure(
         "simpleqa-verified",
@@ -66,9 +65,11 @@ MEASURES = (
         True,
     ),
 )
-MODEL_COLUMNS = ("Model version", "Model", "Model name", "Display name")
-NAME_COLUMNS = ("Display name", "Model name")
-DATE_COLUMNS = ("Release date", "Publication date")
+# Columns that may name the model, most specific first. ``model_versions`` holds several.
+MODEL_COLUMNS = ("Model version", "model_versions", "Model", "Display name", "Model name")
+DATE_COLUMNS = ("Release date", "date", "Publication date")
+_DATE_SUFFIX = re.compile(r"-(20\d{6}|\d{4}-\d{2}-\d{2}|\d{4})$")
+_LIST_SEPARATOR = re.compile(r"[,;|]")
 _SETTING = re.compile(
     r"^(\d+k|\d+|none|off|minimal|low|medium|high|xhigh|max|default|"
     r"thinking|nothinking|no-thinking|adaptive|dynamic|standard|pro)$",
@@ -101,17 +102,54 @@ def split_setting(version: str) -> tuple[str, str]:
     return version, ""
 
 
-def catalog_keys(models: list[dict[str, Any]]) -> dict[str, str]:
-    """Comparable key -> catalog slug, preferring current records on a clash."""
-    keys: dict[str, str] = {}
+def date_suffix(identifier: str) -> str:
+    """The snapshot date at the end of a model id, digits only, or an empty string."""
+    matched = _DATE_SUFFIX.search(identifier.strip().lower().split("/")[-1])
+    return matched.group(1).replace("-", "") if matched else ""
+
+
+def catalog_keys(models: list[dict[str, Any]]) -> dict[str, tuple[str, set[str]]]:
+    """Comparable key -> (catalog slug, snapshot dates seen), preferring current records."""
+    keys: dict[str, tuple[str, set[str]]] = {}
     ordered = sorted(models, key=lambda model: (model["archived"], model["slug"]))
     for model in ordered:
         names = [model["slug"], model["name"], *[item["id"] for item in model["call"]]]
         for name in names:
             key = normalize(name)
-            if key:
-                keys.setdefault(key, model["slug"])
+            if not key:
+                continue
+            slug, dates = keys.setdefault(key, (model["slug"], set()))
+            if slug == model["slug"]:
+                dates.add(date_suffix(name))
     return keys
+
+
+def find_model(
+    row: dict[str, str], keys: dict[str, tuple[str, set[str]]]
+) -> tuple[str | None, str, str]:
+    """The catalog slug a row refers to, the run setting, and the name Epoch uses.
+
+    A dated snapshot only matches a catalog record that carries the same date or no
+    date at all, so results for one snapshot are never credited to another.
+    """
+    names: list[str] = []
+    for column in MODEL_COLUMNS:
+        value = (row.get(column) or "").strip()
+        if value:
+            parts = _LIST_SEPARATOR.split(value) if column == "model_versions" else [value]
+            names += [part.strip() for part in parts if part.strip()]
+    setting = next((split_setting(name)[1] for name in names if split_setting(name)[1]), "")
+    for name in names:
+        base, own_setting = split_setting(name)
+        found = keys.get(normalize(base))
+        if not found:
+            continue
+        slug, dates = found
+        snapshot = date_suffix(base)
+        if snapshot and "" not in dates and snapshot not in dates:
+            continue
+        return slug, own_setting or setting, name
+    return None, setting, names[0] if names else ""
 
 
 def _first(row: dict[str, str], columns: tuple[str, ...]) -> str:
@@ -146,19 +184,17 @@ def build_document(
         matched_rows = 0
         for row in rows:
             score = _score(row, measure)
-            version = _first(row, MODEL_COLUMNS)
-            if score is None or not version:
+            if score is None:
                 continue
-            base, setting = split_setting(version)
-            display, display_setting = split_setting(_first(row, NAME_COLUMNS))
-            slug = keys.get(normalize(base)) or keys.get(normalize(display))
+            slug, setting, epoch_name = find_model(row, keys)
             released = _first(row, DATE_COLUMNS)[:10]
             if not slug:
-                if measure.benchmark == "epoch-capabilities-index":
+                if measure.benchmark == GENERAL_INDEX and epoch_name:
+                    display = (row.get("Display name") or "").strip() or epoch_name
                     lead = unmatched.setdefault(
-                        normalize(base),
+                        normalize(split_setting(display)[0]),
                         {
-                            "model": display or base,
+                            "model": split_setting(display)[0],
                             "organization": (row.get("Organization") or "").strip(),
                             "released": released,
                             "score": score,
@@ -173,8 +209,8 @@ def build_document(
                     "model": slug,
                     "benchmark": measure.benchmark,
                     "score": score,
-                    "setting": setting or display_setting,
-                    "epoch_model": version,
+                    "setting": setting,
+                    "epoch_model": epoch_name,
                     "released": released or None,
                 }
         coverage[measure.benchmark] = {"rows": len(rows), "matched_rows": matched_rows}
@@ -229,6 +265,8 @@ def describe(tables: dict[str, list[dict[str, str]]]) -> str:
         rows = tables[name]
         header = ", ".join(rows[0].keys()) if rows else ""
         lines.append(f"{name} [{len(rows)}]: {header}")
+        if rows and any(name == measure.file for measure in MEASURES):
+            lines.append(f"  first row: {json.dumps(rows[0], ensure_ascii=False)[:600]}")
     return "\n".join(lines)
 
 

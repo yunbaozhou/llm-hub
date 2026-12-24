@@ -16,16 +16,17 @@ def archive(files: dict[str, str]) -> bytes:
     return buffer.getvalue()
 
 
-ECI = """Model version,ECI Score,Release date,Organization,Display name
-claude-fable-5-2_max,172.1,2026-11-20,Anthropic,Claude Fable 5.2 (max)
-claude-fable-5-2_high,169.0,2026-11-20,Anthropic,Claude Fable 5.2 (high)
-gpt-6.3-astra-2026-12-11_xhigh,174.8,2026-12-11,OpenAI,GPT-6.3 Astra (xhigh)
-brand-new-model_high,160.0,2026-12-01,Newcomer,Brand New Model (high)
-ancient-model,90.0,2023-01-01,Oldco,Ancient Model
-no-score,,2026-12-01,OpenAI,No Score
+ECI = """Model,Display name,eci,date,Organization,model_versions
+claude-fable-5-2,Claude Fable 5.2,172.1,2026-11-20,Anthropic,"claude-fable-5-2_max, claude-fable-5-2_high"
+gpt-6.3-astra,GPT-6.3 Astra,174.8,2026-12-11,OpenAI,gpt-6.3-astra-2026-12-11_xhigh
+gpt-4o-2024-11-20,GPT-4o (Nov 2024),120.0,2024-11-20,OpenAI,gpt-4o-2024-11-20
+brand-new-model,Brand New Model,160.0,2026-12-01,Newcomer,brand-new-model_high
+ancient-model,Ancient Model,90.0,2023-01-01,Oldco,ancient-model
+no-score,No Score,,2026-12-01,OpenAI,no-score
 """
-SWE = """Model version,mean_score,stderr,Release date,Organization
+CODE = """Model version,mean_score,stderr,Release date,Organization
 claude-fable-5-2_max,0.812,0.01,2026-11-20,Anthropic
+claude-fable-5-2_high,0.700,0.01,2026-11-20,Anthropic
 """
 
 
@@ -38,9 +39,7 @@ def test_split_setting_understands_both_spellings() -> None:
 
 def test_archive_is_matched_to_the_catalog(client: TestClient) -> None:
     models = client.get("/v1/catalog").json()["models"]
-    tables = sync.read_archive(
-        archive({"data/epoch_capabilities_index.csv": ECI, "swe_bench_verified.csv": SWE})
-    )
+    tables = sync.read_archive(archive({"data/eci_scores.csv": ECI, "mirrorcode.csv": CODE}))
     document = sync.build_document(tables, models, date(2026, 12, 24))
     found = {(item["model"], item["benchmark"]): item for item in document["results"]}
 
@@ -48,17 +47,20 @@ def test_archive_is_matched_to_the_catalog(client: TestClient) -> None:
     assert fable["score"] == 172.1 and fable["setting"] == "max"  # best setting wins
     assert found[("openai-gpt-6-3-astra", "epoch-capabilities-index")]["score"] == 174.8
     # Fractions become percentages.
-    assert found[("anthropic-claude-fable-5-2", "swe-bench-verified")]["score"] == 81.2
+    code = found[("anthropic-claude-fable-5-2", "mirrorcode")]
+    assert code["score"] == 81.2 and code["setting"] == "max"
+    # A result for one dated snapshot is not credited to a different snapshot.
+    assert not any(item["epoch_model"].startswith("gpt-4o-2024-11-20") for item in found.values())
     # Recent models the catalog lacks are reported as leads; old ones are not.
     assert [lead["model"] for lead in document["leads"]] == ["Brand New Model"]
     assert document["source"]["license"] == "CC BY 4.0"
     assert "Brand New Model (Newcomer)" in sync.report(document)
-    assert "epoch_capabilities_index.csv [6]" in sync.describe(tables)
+    assert "eci_scores.csv [6]" in sync.describe(tables)
 
 
 def test_write_skips_when_only_the_date_changed(client: TestClient, tmp_path) -> None:
     models = client.get("/v1/catalog").json()["models"]
-    tables = sync.read_archive(archive({"epoch_capabilities_index.csv": ECI}))
+    tables = sync.read_archive(archive({"eci_scores.csv": ECI}))
     path = tmp_path / "epoch.json"
     assert sync.write_document(sync.build_document(tables, models, date(2026, 12, 24)), path)
     assert not sync.write_document(sync.build_document(tables, models, date(2026, 12, 25)), path)

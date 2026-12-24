@@ -84,7 +84,7 @@
   },
   {
    "model": "anthropic-claude-opus-5-6",
-   "benchmark": "swe-bench-verified",
+   "benchmark": "mirrorcode",
    "score": 81.0,
    "setting": "max",
    "epoch_model": "anthropic-claude-opus-5-6",
@@ -92,7 +92,7 @@
   },
   {
    "model": "openai-gpt-6-3-astra",
-   "benchmark": "swe-bench-verified",
+   "benchmark": "mirrorcode",
    "score": 80.0,
    "setting": "max",
    "epoch_model": "openai-gpt-6-3-astra",
@@ -100,7 +100,7 @@
   },
   {
    "model": "google-gemini-4-neon",
-   "benchmark": "swe-bench-verified",
+   "benchmark": "mirrorcode",
    "score": 78.0,
    "setting": "xhigh",
    "epoch_model": "google-gemini-4-neon",
@@ -108,7 +108,7 @@
   },
   {
    "model": "openai-gpt-6-2-sol",
-   "benchmark": "swe-bench-verified",
+   "benchmark": "mirrorcode",
    "score": 74.0,
    "setting": "max",
    "epoch_model": "openai-gpt-6-2-sol",
