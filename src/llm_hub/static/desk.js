@@ -48,6 +48,31 @@
     model.logo && model.logo.startsWith("/static/")
       ? `<img class="logo" src="${base}${esc(model.logo)}" alt="" width="20" height="20">`
       : `<span class="logo logo-initial" aria-hidden="true">${esc(model.provider_name[0])}</span>`;
+  const fixed = (value) => Number(value.toFixed(1)).toString();
+  const condition = (conditions, names) => names.map((name) => conditions[name]).find((value) => value != null);
+  function tierLabel(model, cost) {
+    const tier = model.price.tiers.find((item) => item.name === cost.tier) || {};
+    const rules = tier.conditions || {};
+    const parts = [];
+    const low = condition(rules, ["min_input_tokens", "min_prompt_tokens", "min_tokens"]);
+    const high = condition(rules, ["max_input_tokens", "max_prompt_tokens", "max_tokens"]);
+    if (low) parts.push(`单次输入超过 ${tokens(low)} 的档位`);
+    if (high) parts.push(`单次输入不超过 ${tokens(high)} 的档位`);
+    if (rules.effective_until) parts.push(`${rules.effective_until} 前有效的价格`);
+    if (rules.effective_from) parts.push(`${rules.effective_from} 起的价格`);
+    if (rules.window) parts.push("非高峰时段");
+    return parts.join("，") || (model.price.tiers.length > 1 ? "标准档" : "统一价");
+  }
+  function measured(model) {
+    return model.benchmarks.filter((item) => item.reported_by === "independent" && item.id !== doc.general_index);
+  }
+  function indexFact(model) {
+    if (model.index == null) return '<div><dt>独立能力指数</dt><dd><span class="muted">还没有实测</span></dd></div>';
+    const board = doc.models.filter((item) => !item.archived && item.index != null).sort((a, b) => b.index - a.index);
+    const place = board.findIndex((item) => item.slug === model.slug) + 1;
+    const extra = measured(model).map((item) => `${esc(item.name.replace(/ \(.*\)$/, ""))} ${fixed(item.score)}%`).join(" · ");
+    return `<div><dt>独立能力指数</dt><dd><b>${fixed(model.index)}</b>${place ? `<small>在 ${board.length} 个有实测的在售模型中排第 ${place}。<a href="https://epoch.ai/eci" target="_blank" rel="noopener noreferrer">Epoch Capabilities Index</a></small>` : ""}${extra ? `<small>${extra}</small>` : ""}</dd></div>`;
+  }
   const reasons = (list) => list.map((reason) => doc.texts.reasons[reason.code].zh.replace(/\{(\w+)\}/g, (_, key) => reason[key]));
   const notes = (cost) => (cost ? cost.notes.map((note) => doc.texts.cost_notes[note].zh) : []);
 
@@ -123,6 +148,7 @@
         <aside class="answer-side">
           <dl class="answer-facts">
             <div><dt>成本</dt><dd>${costText(pick.cost, decision.workload_is_reference)}${notes(pick.cost).map((line) => `<small>${esc(line)}</small>`).join("")}</dd></div>
+            ${indexFact(model)}
             <div><dt>上下文</dt><dd>${tokens(model.context)}${model.context ? " tokens" : ""}</dd></div>
             <div><dt>单价</dt><dd>${model.price ? `${rate(model.price.tiers[0].input, model.price.currency)} 入 · ${rate(model.price.tiers[0].output, model.price.currency)} 出<small>每百万 tokens，首档</small>` : "未收录"}</dd></div>
           </dl>
@@ -141,7 +167,7 @@
     return `<li class="row">${order ? `<span class="row-rank">${order}</span>` : ""}
       <div class="row-main"><p class="row-provider">${logo(model)}${esc(model.provider_name)}</p><h3><a href="${href(`/models/${model.slug}`)}">${esc(model.name)}</a></h3><p class="row-summary">${esc(model.summary.zh)}</p><code class="api-id">${esc(model.id)}</code></div>
       <div class="row-claims">${claims(shown, false)}</div>
-      <dl class="row-specs"><div><dt>上下文</dt><dd>${tokens(model.context)}</dd></div><div><dt>${workload ? "你的用量" : "参考用量"}</dt><dd>${cost ? `${money(cost.monthly_usd)} / 月` : '<span class="muted">价格未收录</span>'}</dd></div></dl>
+      <dl class="row-specs"><div><dt>能力指数</dt><dd>${model.index == null ? '<span class="muted">未实测</span>' : fixed(model.index)}</dd></div><div><dt>${workload ? "你的用量" : "参考用量"}</dt><dd>${cost ? `${money(cost.monthly_usd)} / 月` : '<span class="muted">价格未收录</span>'}</dd></div></dl>
       <button class="pick" type="button" data-compare="${esc(model.slug)}" data-name="${esc(model.name)}" aria-pressed="false">对比</button></li>`;
   }
 
@@ -184,15 +210,15 @@
     }
     const top = rows[rows.length - 1].cost.monthly_usd || 1;
     output.innerHTML = `<header class="section-head"><h2>${rows.length} 个模型，从便宜到贵</h2><p>每月 ${workload.requests.toLocaleString("en-US")} 次请求，每次输入 ${workload.input_tokens.toLocaleString("en-US")}、输出 ${workload.output_tokens.toLocaleString("en-US")} tokens。人民币价格按 1 美元 = 7 元的固定参考汇率折算，只用于并排比较。</p></header>
-      <table class="cost"><thead><tr><th scope="col">模型</th><th scope="col">每月</th><th scope="col"><span class="visually-hidden">相对成本</span></th><th scope="col">每次请求</th><th scope="col">适用档位与说明</th></tr></thead><tbody>${rows
+      <div class="table-scroll"><table class="cost"><thead><tr><th scope="col">模型</th><th scope="col">每月</th><th scope="col"><span class="visually-hidden">相对成本</span></th><th scope="col">每次请求</th><th scope="col">适用档位与说明</th></tr></thead><tbody>${rows
         .map(
           ({ model, cost }) => `<tr><th scope="row"><a href="${href(`/models/${model.slug}`)}">${esc(model.name)}</a><small>${esc(model.provider_name)} · <code>${esc(model.id)}</code></small></th>
             <td class="num"><b>${money(cost.monthly_usd)}</b>${cost.currency === "USD" ? "" : `<small>${money(cost.monthly, cost.currency)}</small>`}</td>
             <td class="bar-cell"><meter min="0" max="${top}" value="${cost.monthly_usd}">${money(cost.monthly_usd)}</meter></td>
             <td class="num">${money(cost.per_request, cost.currency)}</td>
-            <td>${esc(cost.tier)}${notes(cost).map((line) => `<small>${esc(line)}</small>`).join("")}</td></tr>`
+            <td>${esc(tierLabel(model, cost))}${notes(cost).filter((line) => model.price.tiers.length > 1 || !line.includes("分档")).map((line) => `<small>${esc(line)}</small>`).join("")}</td></tr>`
         )
-        .join("")}</tbody></table>`;
+        .join("")}</tbody></table></div>`;
   }
 
   /* ---- Agent team ------------------------------------------------------- */
@@ -218,7 +244,7 @@
     });
     const json = JSON.stringify(routing, null, 2);
     output.innerHTML = `<header class="section-head"><h2>${roles.length} 个角色的配置</h2><p>每个角色单独决策。备用模型优先取其他厂商里同样符合要求的。</p></header>
-      <table class="reference team"><thead><tr><th scope="col">角色</th><th scope="col">用这个模型</th><th scope="col">为什么</th><th scope="col">不可用时</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+      <div class="table-scroll"><table class="reference team"><thead><tr><th scope="col">角色</th><th scope="col">用这个模型</th><th scope="col">为什么</th><th scope="col">不可用时</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>
       <header class="section-head section-head-gap"><h2>路由表</h2><p>角色到模型的映射，带备用顺序。可以直接放进你的智能体框架配置。</p></header>
       <figure class="snippet-wide"><pre><code>${esc(json)}</code></pre><button class="copy" type="button" data-copy="${esc(json)}">复制 JSON</button></figure>`;
   }
@@ -263,6 +289,11 @@
     root.innerHTML = `<div class="compare-scroll"><table class="compare"><thead><tr><td></td>${models.map((model) => `<th scope="col"><span>${esc(model.provider_name)}</span><a href="${href(`/models/${model.slug}`)}">${esc(model.name)}</a></th>`).join("")}</tr></thead><tbody>
       <tr class="group"><th scope="rowgroup" colspan="${span}">长处</th></tr>
       ${rowsFor.map((dimension) => `<tr><th scope="row">${esc(dimension.label.zh)}</th>${cells((_, order) => { const claim = best[order][dimension.id]; return claim ? `<p class="cell-basis">${mark(claim.basis)}${esc(bases[claim.basis])}</p><p class="cell-why">${esc(claim.summary.zh)}</p>` : '<span class="none" aria-label="没有证据">—</span>'; })}</tr>`).join("")}
+      ${(() => {
+        const defs = doc.benchmarks.filter((def) => models.some((model) => model.benchmarks.some((item) => item.id === def.id && item.reported_by === "independent")));
+        if (!defs.length) return "";
+        return `<tr class="group"><th scope="rowgroup" colspan="${span}">独立实测（Epoch AI，CC BY 4.0）</th></tr>` + defs.map((def) => `<tr><th scope="row">${esc(def.name.replace(/ \(.*\)$/, ""))}<small>${esc(def.description.zh)}</small></th>${cells((model) => { const hit = model.benchmarks.find((item) => item.id === def.id && item.reported_by === "independent"); return hit ? `<b>${fixed(hit.score)}${def.unit === "%" ? "%" : ""}</b>${hit.setting ? `<small>${esc(hit.setting)} 档</small>` : ""}` : '<span class="none" aria-label="没有实测">—</span>'; }, "num")}</tr>`).join("");
+      })()}
       <tr class="group"><th scope="rowgroup" colspan="${span}">规格</th></tr>
       <tr><th scope="row">API ID</th>${cells((model) => `<code class="api-id">${esc(model.id)}</code>`)}</tr>
       <tr><th scope="row">状态</th>${cells((model) => esc(STATUS[model.status] || model.status))}</tr>

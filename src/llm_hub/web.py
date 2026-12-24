@@ -21,6 +21,8 @@ from llm_hub.domain.strengths import (
     PRIORITY_TEXT,
 )
 
+PUBLIC_SITE = "https://yunbaozhou.github.io/llm-hub"
+
 router = APIRouter(include_in_schema=False)
 templates = Jinja2Templates(directory=PACKAGE_ROOT / "templates")
 
@@ -139,6 +141,7 @@ def render(request: Request, name: str, status_code: int = 200, **context: Any) 
             "base": base,
             "static_site": settings.static_site,
             "public_base_url": settings.public_base_url.rstrip("/"),
+            "public_site": PUBLIC_SITE,
             "page": name.removesuffix(".html"),
             "catalog_url": f"{base}/api/catalog.json"
             if settings.static_site
@@ -345,27 +348,56 @@ def llms_txt(service: IntelService = Depends(intel)) -> str:
         f"- `{item['id']}`: {item['description']}"
         for item in service.strengths_index("en")["dimensions"]
     )
+    site = PUBLIC_SITE
+    roles = ", ".join(AGENT_ROLES)
     return f"""# LLM Hub
 
-> What each large language model is good at, with evidence. Every strength is labelled
-> benchmark, provider_declared or rule_derived and links to its source. Records carry a
-> freshness state; treat "stale" ones as historical.
+> A decision layer for choosing large language models. Ask for one model, price a
+> workload, staff a multi-agent team per role, or check whether a model id is still
+> valid. Every answer returns the rule that produced it and links to its evidence:
+> independent measurements (Epoch AI, CC BY 4.0), provider statements, or rules
+> derived from verified specs. There is no proprietary score.
 
-## For agents
+## Data files (no key, CORS-enabled, refreshed daily)
 
-- MCP (Streamable HTTP): {base}/mcp
-- Tools: recommend_models, get_model, compare_models, search_models, list_strengths, list_changes
-- OpenAPI: {base}/v1/openapi.json
+- [Whole catalog]({site}/api/catalog.json): models, strengths with evidence, measurements,
+  price tiers, lifecycle, API ids per channel, agent roles and rule texts
+- [One model]({site}/api/models/gpt-6.2-sol.json): keyed by API model id
+- [Lifecycle calendar]({site}/api/lifecycle.json): deprecated and retired models, replacements
+- [Decision engine]({site}/static/engine.js): dependency-free JavaScript; with the catalog
+  file it reproduces every answer offline (`decide`, `planTeam`, `costTable`, `check`)
 
-## REST
+## MCP
 
-- [Recommend models for a task]({base}/v1/recommendations?task=refactor%20a%20large%20codebase)
-- [Model profile]({base}/v1/models/claude-opus-5-6/profile): accepts an API model id, slug or id
+- Local (stdio, ships its own data): `uvx --from git+https://github.com/yunbaozhou/llm-hub llm-hub mcp`
+- Remote (Streamable HTTP) when you run the service: {base}/mcp
+- Tools: decide_model, plan_agent_team, estimate_cost, check_model, list_lifecycle,
+  recommend_models, get_model, compare_models, search_models, list_strengths, list_changes
+
+## REST (when you run the service)
+
+- [Decide]({base}/v1/decisions?task=refactor%20a%20large%20codebase&priority=balanced):
+  priority is quality, balanced or budget; add input_tokens, output_tokens, requests
+- [Agent team]({base}/v1/teams?roles=planner,coder,reviewer): roles are {roles}
+- [Costs]({base}/v1/costs?input_tokens=3000&output_tokens=1000&requests=100000)
+- [Check a model id]({base}/v1/check?model=gpt-4.1)
+- [Lifecycle]({base}/v1/lifecycle)
+- [Model profile]({base}/v1/models/claude-opus-5-6/profile): accepts an API model id or slug
 - [Compare models]({base}/v1/comparisons?models=gpt-6.2-sol,claude-sonnet-5-6)
 - [Search models]({base}/v1/models?strength=coding)
 - [Strength taxonomy]({base}/v1/strengths)
-- [Field-level evidence]({base}/v1/model-versions)
 - [Change feed]({base}/v1/changes)
+- OpenAPI: {base}/v1/openapi.json
+
+## How answers are decided
+
+1. Keep models that are in service, recently verified, and meet the hard constraints.
+2. Prefer models with evidence for more of the requested strengths, then stronger evidence
+   (independent measurement > provider statement > derived from specs).
+3. quality: break ties with the independent Epoch Capabilities Index.
+   balanced: the cheapest of the top third by evidence and index.
+   budget: the cheapest that meets every requirement, priced for your workload.
+4. Fallbacks always come from other providers.
 
 ## Strength ids
 

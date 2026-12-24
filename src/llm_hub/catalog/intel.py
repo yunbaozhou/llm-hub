@@ -13,6 +13,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from llm_hub.catalog import engine
+from llm_hub.catalog.measurements import load_measurement_files
 from llm_hub.catalog.provider_metadata import provider_logo_url
 from llm_hub.domain.strengths import (
     AGENT_ROLES,
@@ -21,6 +22,7 @@ from llm_hub.domain.strengths import (
     BENCHMARKS,
     COST_NOTE_TEXT,
     DIMENSIONS,
+    GENERAL_INDEX,
     GROUPS,
     PRIORITY_TEXT,
     REASON_TEXT,
@@ -263,6 +265,14 @@ class IntelService:
             "generated_at": now.isoformat(timespec="seconds"),
             "today": now.date().isoformat(),
             "license": "Data compiled from the linked sources; see each evidence_url.",
+            "attribution": [
+                {
+                    "data": "independent measurements",
+                    **document["source"],
+                    "retrieved_at": document["retrieved_at"],
+                }
+                for document in load_measurement_files()
+            ],
             **catalog_vocabulary(),
             "models": [catalog_entry(version) for version in versions],
         }
@@ -687,6 +697,19 @@ def catalog_vocabulary() -> dict[str, Any]:
             }
             for role in AGENT_ROLES.values()
         ],
+        "benchmarks": [
+            {
+                "id": item.id,
+                "name": item.name,
+                "dimension": item.dimension,
+                "unit": item.unit,
+                "publisher": item.publisher,
+                "url": item.url,
+                "description": {"en": item.description_en, "zh": item.description_zh},
+            }
+            for item in BENCHMARKS.values()
+        ],
+        "general_index": GENERAL_INDEX,
         "texts": {"reasons": REASON_TEXT, "cost_notes": COST_NOTE_TEXT, "verdicts": VERDICT_TEXT},
         "reference_workload": engine.REFERENCE_WORKLOAD,
         "reference_rates": engine.REFERENCE_RATES,

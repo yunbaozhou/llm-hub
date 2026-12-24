@@ -8,10 +8,10 @@
   <title>{% block title %}{{ app_name }}{% endblock %}</title>
   <link rel="icon" href="{{ base }}/static/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="{{ base }}/static/fonts/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="{{ base }}/static/hub.css?v=3">
-  <script defer src="{{ base }}/static/engine.js?v=3"></script>
-  <script defer src="{{ base }}/static/hub.js?v=3"></script>
-  <script defer src="{{ base }}/static/desk.js?v=3"></script>
+  <link rel="stylesheet" href="{{ base }}/static/hub.css?v=4">
+  <script defer src="{{ base }}/static/engine.js?v=4"></script>
+  <script defer src="{{ base }}/static/hub.js?v=4"></script>
+  <script defer src="{{ base }}/static/desk.js?v=4"></script>
 </head>
 <body data-page="{{ page }}" data-base="{{ base }}" data-catalog="{{ catalog_url }}"{% if static_site %} data-static{% endif %}>
   <a class="skip" href="#main">跳到正文</a>
@@ -42,7 +42,8 @@
 
   <footer class="colophon">
     {% if static_site %}<p>这是静态站点：选型、成本、编队和对比都在你的浏览器里计算；REST 与 MCP 接口需要运行完整服务。</p>{% endif %}
-    <p>长处只来自三类依据：公开基准、厂商官方说明、已核验规格的规则推导。本站不做自评打分。</p>
+    <p>长处只来自三类依据：独立实测、厂商官方说明、已核验规格的规则推导。本站不做自评打分。</p>
+    <p>独立实测数据来自 <a class="inline" href="https://epoch.ai/benchmarks" rel="noopener noreferrer">Epoch AI Benchmarking Hub</a>，按 <a class="inline" href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a> 使用，每天同步。</p>
     <p><a href="{{ base }}/providers">厂商</a><a href="{{ base }}/developers">API 与 MCP</a><a href="{{ base }}/llms.txt">llms.txt</a><a href="https://github.com/yunbaozhou/llm-hub">GitHub</a></p>
   </footer>
 </body>

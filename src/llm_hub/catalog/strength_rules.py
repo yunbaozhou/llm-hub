@@ -25,6 +25,8 @@ from llm_hub.models import (
 )
 
 LONG_CONTEXT_TOKENS = 1_000_000
+# Benchmark places are shared among models verified within this many days.
+CURRENT_WITHIN_DAYS = 365
 LONG_OUTPUT_TOKENS = 100_000
 # A model counts as low-cost when its first published tier is at or under these
 # rates per 1M tokens. CNY thresholds use a fixed reference rate of 7 CNY per USD.
@@ -157,12 +159,19 @@ def spec_strengths(version: ModelVersion, evidence_url: str) -> list[DerivedStre
     return found
 
 
-def benchmark_strengths(results: list[BenchmarkResult]) -> dict[str, DerivedStrength]:
-    """Credit the top places on each benchmark, ranking models by their best setting."""
+def benchmark_strengths(
+    results: list[BenchmarkResult], current: set[str] | None = None
+) -> dict[str, DerivedStrength]:
+    """Credit the top third on each benchmark (at least three places).
+
+    Models are ranked by their best setting. When ``current`` is given, only those
+    model versions are ranked, so retired models do not take places from models
+    someone could actually choose.
+    """
     by_benchmark: dict[str, dict[str, BenchmarkResult]] = defaultdict(dict)
     for result in results:
         benchmark = BENCHMARKS.get(result.benchmark_id)
-        if not benchmark:
+        if not benchmark or (current is not None and result.model_version_id not in current):
             continue
         best = by_benchmark[result.benchmark_id].get(result.model_version_id)
         better = best is None or (
@@ -181,7 +190,8 @@ def benchmark_strengths(results: list[BenchmarkResult]) -> dict[str, DerivedStre
             key=lambda item: item.score,
             reverse=benchmark.higher_is_better,
         )
-        for place, result in enumerate(ranked[:BENCHMARK_TOP_PLACES], start=1):
+        places = max(BENCHMARK_TOP_PLACES, -(-len(ranked) // 3))
+        for place, result in enumerate(ranked[:places], start=1):
             score = f"{result.score.normalize():f}"
             setting_en = f" ({result.setting} setting)" if result.setting else ""
             setting_zh = f"（{result.setting} 档）" if result.setting else ""
@@ -189,13 +199,22 @@ def benchmark_strengths(results: list[BenchmarkResult]) -> dict[str, DerivedStre
                 benchmark.dimension,
                 StrengthBasis.BENCHMARK,
                 f"Scores {score} on {benchmark.name}{setting_en}: "
-                f"#{place} of the {len(ranked)} models catalogued here.",
+                f"#{place} of the {len(ranked)} current models measured.",
                 f"{benchmark.name} 得分 {score}{setting_zh}，"
-                f"在本目录收录的 {len(ranked)} 个模型中排第 {place}。",
+                f"在 {len(ranked)} 个有实测的在售模型中排第 {place}。",
                 result.evidence_url,
                 result.source_name,
             )
     return found
+
+
+def _is_current(version: ModelVersion, now: datetime) -> bool:
+    if version.lifecycle_status not in ("active", "preview") or version.verified_at is None:
+        return False
+    verified = version.verified_at
+    if verified.tzinfo is None:
+        verified = verified.replace(tzinfo=UTC)
+    return (now - verified).days <= CURRENT_WITHIN_DAYS
 
 
 def refresh_derived_strengths(session: Session) -> int:
@@ -222,7 +241,8 @@ def refresh_derived_strengths(session: Session) -> int:
     )
     now = datetime.now(UTC)
     written = 0
-    ranked = benchmark_strengths(results)
+    current = {version.id for version in versions if _is_current(version, now)}
+    ranked = benchmark_strengths(results, current)
     for version in versions:
         evidence_url = next(
             (item.source_location for item in version.evidence if item.source_location), ""

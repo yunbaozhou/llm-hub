@@ -476,15 +476,16 @@ PRIORITY_TEXT: dict[str, dict[str, dict[str, str]]] = {
     "quality": {
         "label": {"en": "Quality first", "zh": "质量优先"},
         "rule": {
-            "en": "Strongest evidence wins; price is ignored.",
-            "zh": "证据最强的胜出，不看价格。",
+            "en": "Strongest evidence wins, then the independent capability index; price is "
+            "ignored.",
+            "zh": "证据最强的胜出，证据相同时看独立能力指数，不看价格。",
         },
     },
     "balanced": {
         "label": {"en": "Balanced", "zh": "均衡"},
         "rule": {
-            "en": "Among the models with the strongest evidence, the cheapest wins.",
-            "zh": "在证据最强的一组里选最便宜的。",
+            "en": "The cheapest of the top third by evidence and independent capability index.",
+            "zh": "按证据和独立能力指数排在前三分之一的候选里，选最便宜的。",
         },
     },
     "budget": {
@@ -521,13 +522,13 @@ REASON_TEXT: dict[str, dict[str, str]] = {
     },
     "cheapest_in_top_tier": {
         "en": "{measured} candidates have an independent capability index; among the top "
-        "{tier} of them it is the cheapest for this workload.",
-        "zh": "{measured} 个候选有独立能力指数，在指数最高的 {tier} 个里，按这份用量它最便宜。",
+        "{tier} by evidence and index it is the cheapest for this workload.",
+        "zh": "{measured} 个候选有独立能力指数；按证据和指数排在前 {tier} 的里面，按这份用量它最便宜。",
     },
     "top_tier": {
         "en": "{measured} candidates have an independent capability index; it leads the top "
-        "{tier}, none of which has a price on record.",
-        "zh": "{measured} 个候选有独立能力指数，它在指数最高的 {tier} 个里领先，这几个都没有价格记录。",
+        "{tier} by evidence and index, none of which has a price on record.",
+        "zh": "{measured} 个候选有独立能力指数；按证据和指数排在前 {tier} 的都没有价格记录，取其中领先的。",
     },
     "cheapest_meeting_all": {
         "en": "It is the cheapest model that meets the requirements for this workload.",

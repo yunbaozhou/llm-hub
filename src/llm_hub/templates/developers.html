@@ -3,14 +3,37 @@
 {% block title %}API 与 MCP · {{ app_name }}{% endblock %}
 {% block main %}
 <header class="page-head">
-  <h1>API 与 MCP</h1>
-  <p class="lede">网页上看到的每一条长处、规格和价格，都能由程序或智能体原样取到。全部只读，返回 JSON。</p>
+  <h1>接入</h1>
+  <p class="lede">网页上的每一个答案，程序和智能体都能原样取到：要一个模型、算一笔成本、给一支队伍配模型、检查一个 ID 是否还有效。全部只读，返回 JSON，每条结论都带规则和来源。</p>
 </header>
+
+<section aria-labelledby="data-title">
+  <header class="section-head">
+    <h2 id="data-title">数据文件：零依赖的底座</h2>
+    <p>整份目录是一个 JSON 文件，随站点发布，每天更新，不需要密钥，可跨域读取。多个智能体读同一份文件，就有了同一套事实。</p>
+  </header>
+  <table class="reference">
+    <thead><tr><th scope="col">文件</th><th scope="col">内容</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><code>{{ public_site }}/api/catalog.json</code></th><td>全部模型：长处与来源、独立实测、价格档位、上下文、生命周期、各渠道的 API ID，以及角色、规则文本等词表</td></tr>
+      <tr><th scope="row"><code>{{ public_site }}/api/models/{id}.json</code></th><td>单个模型，<code>id</code> 直接用 API 模型 ID，例如 <code>gpt-6.2-sol</code></td></tr>
+      <tr><th scope="row"><code>{{ public_site }}/api/lifecycle.json</code></th><td>已废弃和已下线的模型、下线日期、官方建议的替代</td></tr>
+      <tr><th scope="row"><code>{{ public_site }}/api/strengths.json</code></th><td>长处维度、依据类型和基准的定义</td></tr>
+      <tr><th scope="row"><code>{{ public_site }}/static/engine.js</code></th><td>决策引擎本身（无依赖，浏览器和 Node 通用）。配合目录文件，可以完全离线地得到和本站相同的答案</td></tr>
+    </tbody>
+  </table>
+  <figure class="snippet-wide">
+    <pre><code>import engine from "./engine.js";   // 从上面的地址下载
+const catalog = await (await fetch("{{ public_site }}/api/catalog.json")).json();
+const decision = engine.decide(catalog.models, ["coding", "agentic"], catalog.today, "balanced");
+console.log(decision.pick.id, decision.reasons, decision.fallbacks.map((item) => item.id));</code></pre>
+  </figure>
+</section>
 
 <section aria-labelledby="mcp-title">
   <header class="section-head">
     <h2 id="mcp-title">MCP：给智能体用</h2>
-    <p>接上之后，智能体可以自己问「这个任务该用哪个模型」。两种接法取到的数据相同。</p>
+    <p>接上之后，智能体可以自己问「这个任务该用哪个模型」「这支队伍怎么配」「这个 ID 还能用吗」。本地接法自带数据，不依赖任何在线服务。</p>
   </header>
   <div class="snippets">
     <figure>
@@ -38,8 +61,13 @@
   <table class="reference">
     <thead><tr><th scope="col">工具</th><th scope="col">做什么</th><th scope="col">主要参数</th></tr></thead>
     <tbody>
-      <tr><th scope="row"><code>recommend_models</code></th><td>按任务或长处给出有证据的候选，并说明排序规则</td><td><code>task</code>、<code>strengths</code>、<code>min_context</code>、<code>open_weights</code>、<code>max_input_price_usd</code></td></tr>
-      <tr><th scope="row"><code>get_model</code></th><td>一个模型的完整画像：长处与来源、API ID、上下文、价格</td><td><code>model</code>（API ID、slug 或目录 ID）</td></tr>
+      <tr><th scope="row"><code>decide_model</code></th><td>给出一个模型、选它的规则和理由、更便宜或证据更强的替代，以及跨厂商的备用顺序</td><td><code>task</code>、<code>strengths</code>、<code>priority</code>、<code>input_tokens</code>、<code>output_tokens</code>、<code>requests</code></td></tr>
+      <tr><th scope="row"><code>plan_agent_team</code></th><td>给多智能体队伍的每个角色配模型，返回可直接加载的路由表</td><td><code>roles</code>、<code>priority</code>、<code>open_weights</code></td></tr>
+      <tr><th scope="row"><code>estimate_cost</code></th><td>同一份用量在各模型上的月成本，自动套用价格档位</td><td><code>input_tokens</code>、<code>output_tokens</code>、<code>requests</code>、<code>cached_fraction</code></td></tr>
+      <tr><th scope="row"><code>check_model</code></th><td>一个模型 ID 是否还有效、何时下线、官方建议换成什么</td><td><code>model</code></td></tr>
+      <tr><th scope="row"><code>list_lifecycle</code></th><td>下线日历：即将下线和已经下线的模型</td><td><code>lang</code></td></tr>
+      <tr><th scope="row"><code>recommend_models</code></th><td>按任务或长处列出有证据的候选，并说明排序规则</td><td><code>task</code>、<code>strengths</code>、<code>min_context</code>、<code>open_weights</code>、<code>max_input_price_usd</code></td></tr>
+      <tr><th scope="row"><code>get_model</code></th><td>一个模型的完整画像：长处与来源、独立实测、API ID、上下文、价格</td><td><code>model</code>（API ID、slug 或目录 ID）</td></tr>
       <tr><th scope="row"><code>compare_models</code></th><td>并排比较 2 到 4 个模型，附长处矩阵</td><td><code>models</code></td></tr>
       <tr><th scope="row"><code>search_models</code></th><td>按名称、API ID、厂商或长处查找</td><td><code>query</code>、<code>provider</code>、<code>strength</code></td></tr>
       <tr><th scope="row"><code>list_strengths</code></th><td>列出全部长处维度、依据类型和基准</td><td><code>lang</code></td></tr>
@@ -52,11 +80,17 @@
 <section aria-labelledby="rest-title">
   <header class="section-head">
     <h2 id="rest-title">REST：给程序用</h2>
-    <p>{% if static_site %}只读演示不提供接口，运行完整服务后可用。{% else %}完整的参数和字段类型见 <a href="{{ base }}/v1/openapi.json">OpenAPI 定义</a>。{% endif %}给智能体读的索引在 <a href="{{ base }}/llms.txt">llms.txt</a>。</p>
+    <p>{% if static_site %}这个站点是静态的，下面的接口需要自己运行服务（一条 Docker 命令，见 GitHub 说明）；数据文件和 MCP 本地接法不需要。{% else %}完整的参数和字段类型见 <a href="{{ base }}/v1/openapi.json">OpenAPI 定义</a>。{% endif %}给智能体读的索引在 <a href="{{ base }}/llms.txt">llms.txt</a>。</p>
   </header>
   <table class="reference">
     <thead><tr><th scope="col">接口</th><th scope="col">用途</th></tr></thead>
     <tbody>
+      <tr><th scope="row"><code>GET /v1/decisions</code></th><td>一个答案。<code>task</code> 或 <code>strength</code>，加 <code>priority</code>（<code>quality</code>、<code>balanced</code>、<code>budget</code>）和可选的用量</td></tr>
+      <tr><th scope="row"><code>GET /v1/teams</code></th><td>按角色配模型，<code>roles</code> 传逗号分隔的角色 ID，返回 <code>routing</code> 路由表</td></tr>
+      <tr><th scope="row"><code>GET /v1/costs</code></th><td>用量在各模型上的月成本，从便宜到贵</td></tr>
+      <tr><th scope="row"><code>GET /v1/check</code></th><td>检查一个模型 ID：<code>current</code>、<code>deprecated</code>、<code>retired</code>、<code>unverified</code> 或 <code>unknown</code></td></tr>
+      <tr><th scope="row"><code>GET /v1/lifecycle</code></th><td>下线日历</td></tr>
+      <tr><th scope="row"><code>GET /v1/catalog</code></th><td>整份目录，和上面的数据文件相同</td></tr>
       <tr><th scope="row"><code>GET /v1/recommendations</code></th><td>为任务推荐模型。<code>task</code> 是自由文本，<code>strength</code> 是逗号分隔的长处 ID</td></tr>
       <tr><th scope="row"><code>GET /v1/models/{id}/profile</code></th><td>模型画像。<code>id</code> 可以直接用 API 模型 ID，例如 <code>gpt-6.2-sol</code></td></tr>
       <tr><th scope="row"><code>GET /v1/comparisons</code></th><td>并排比较，<code>models</code> 传 2 到 4 个</td></tr>
@@ -70,11 +104,13 @@
   {% if not static_site %}
   <div class="console" id="console">
     <form id="console-form">
-      <label class="field field-search"><span>试一下</span><input id="console-path" type="text" value="/v1/recommendations?task=重构大型代码库&amp;limit=3&amp;lang=zh" spellcheck="false" autocomplete="off"></label>
+      <label class="field field-search"><span>试一下</span><input id="console-path" type="text" value="/v1/decisions?task=重构大型代码库&amp;priority=balanced&amp;lang=zh" spellcheck="false" autocomplete="off"></label>
       <button class="button" type="submit">发送请求</button>
     </form>
     <p class="console-presets">
-      <button class="link" type="button" data-path="/v1/recommendations?strength=cost_efficiency,vision&amp;limit=3&amp;lang=zh">便宜又能看图</button>
+      <button class="link" type="button" data-path="/v1/teams?roles=planner,coder,reviewer,extractor&amp;lang=zh">四个角色的队伍</button>
+      <button class="link" type="button" data-path="/v1/check?model=gpt-4.1&amp;lang=zh">gpt-4.1 还能用吗</button>
+      <button class="link" type="button" data-path="/v1/costs?input_tokens=3000&amp;output_tokens=1000&amp;requests=100000&amp;lang=zh">每月十万次请求的成本</button>
       <button class="link" type="button" data-path="/v1/models/claude-opus-5-6/profile?lang=zh">Claude Opus 5.6 画像</button>
       <button class="link" type="button" data-path="/v1/comparisons?models=gpt-6.2-sol,grok-4.7&amp;lang=zh">两个模型对比</button>
       <button class="link" type="button" data-path="/v1/strengths?lang=zh">长处定义</button>
@@ -91,9 +127,11 @@
     <p>两个字段决定一条信息能不能直接用。</p>
   </header>
   <dl class="spec spec-wide">
-    <div><dt><code>basis</code></dt><dd>{{ mark('benchmark') }}<code>benchmark</code> 公开基准成绩；{{ mark('provider_declared') }}<code>provider_declared</code> 厂商官方说明；{{ mark('rule_derived') }}<code>rule_derived</code> 由规格按固定规则推导。每条都带 <code>evidence_url</code>。</dd></div>
+    <div><dt><code>basis</code></dt><dd>{{ mark('benchmark') }}<code>benchmark</code> 独立实测排在前三分之一；{{ mark('provider_declared') }}<code>provider_declared</code> 厂商官方说明；{{ mark('rule_derived') }}<code>rule_derived</code> 由规格按固定规则推导。每条都带 <code>evidence_url</code>。</dd></div>
     <div><dt><code>freshness.state</code></dt><dd><code>fresh</code> 180 天内核验；<code>aging</code> 一年内；<code>stale</code> 超过一年，只当历史看。推荐接口默认不返回 <code>stale</code>。</dd></div>
-    <div><dt>排序</dt><dd>推荐按「命中的长处数量、证据强弱、时间」排列，规则写在返回的 <code>method</code> 字段里。没有任何自评分数。</dd></div>
+    <div><dt><code>reasons</code></dt><dd>每个决策都返回得出它的规则（<code>rule</code>）和逐条理由（<code>explanation</code>），以及完整的候选顺序 <code>ranking</code>。没有任何自评分数：先比证据，再比 Epoch AI 的独立能力指数，要省钱时比你这份用量的成本。</dd></div>
+    <div><dt><code>fallbacks</code></dt><dd>备用模型一律来自其他厂商，避免一家出故障时主备一起失效。</dd></div>
+    <div><dt><code>index</code></dt><dd>Epoch Capabilities Index，独立机构 Epoch AI 的综合能力标尺，数据按 CC BY 4.0 开放，本站每天同步。<code>null</code> 表示还没有实测。</dd></div>
     <div><dt>缺失</dt><dd>查不到的值返回 <code>null</code>，不会补全。空的长处列表表示没有证据，不表示模型不擅长。</dd></div>
   </dl>
 </section>

@@ -354,6 +354,12 @@ meter::-moz-meter-bar { background: var(--lapis); }
 .verdict-retired { border-left-color: #b3261e; }
 #desk-form + .results, #answer { margin-top: 56px; }
 
+.table-scroll { overflow-x: auto; }
+.table-scroll table { min-width: 640px; }
+.colophon a.inline { margin: 0; }
+.compare th small { display: block; margin-top: 2px; color: var(--ink-3); font-size: 0.8125rem; font-weight: 400; max-width: 22em; }
+.compare td small { display: block; color: var(--ink-3); font-size: 0.8125rem; }
+
 /* Compare tray */
 .tray { position: fixed; z-index: 10; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; width: max-content; max-width: calc(100vw - 32px); padding: 12px 14px 12px 20px; border-radius: 4px; background: var(--ink); color: var(--paper); box-shadow: 0 18px 44px rgb(13 27 42 / 28%); font-size: 0.9375rem; }
 .tray ul { display: flex; gap: 14px; min-width: 0; overflow: hidden; color: color-mix(in srgb, var(--paper) 72%, transparent); white-space: nowrap; }
