@@ -10,23 +10,23 @@
  "coverage": {
   "epoch-capabilities-index": {
    "rows": 292,
-   "matched_rows": 57,
-   "models": 49
+   "matched_rows": 60,
+   "models": 52
   },
   "mirrorcode": {
    "rows": 59,
-   "matched_rows": 13,
-   "models": 13
+   "matched_rows": 14,
+   "models": 14
   },
   "frontiermath": {
    "rows": 146,
-   "matched_rows": 34,
-   "models": 27
+   "matched_rows": 36,
+   "models": 29
   },
   "simpleqa-verified": {
    "rows": 127,
-   "matched_rows": 30,
-   "models": 27
+   "matched_rows": 32,
+   "models": 29
   }
  },
  "results": [
@@ -93,6 +93,30 @@
    "setting": "",
    "epoch_model": "GPT-6.1 Terra",
    "released": "2026-10-26"
+  },
+  {
+   "model": "google-gemini-helium",
+   "benchmark": "epoch-capabilities-index",
+   "score": 166.7,
+   "setting": "",
+   "epoch_model": "Gemini Helium",
+   "released": "2026-12-18"
+  },
+  {
+   "model": "google-gemini-4-hydrogen",
+   "benchmark": "epoch-capabilities-index",
+   "score": 165.6,
+   "setting": "",
+   "epoch_model": "Gemini 4 Hydrogen",
+   "released": "2026-11-12"
+  },
+  {
+   "model": "moonshot-ai-kimi-k3-1-pro",
+   "benchmark": "epoch-capabilities-index",
+   "score": 161.1,
+   "setting": "",
+   "epoch_model": "Kimi K3.1 Pro",
+   "released": "2026-10-23"
   },
   {
    "model": "anthropic-claude-haiku-5-5",
@@ -471,6 +495,22 @@
    "released": "2026-11-10"
   },
   {
+   "model": "google-gemini-helium",
+   "benchmark": "frontiermath",
+   "score": 88.8,
+   "setting": "xhigh",
+   "epoch_model": "gemini-helium_xhigh",
+   "released": "2026-12-18"
+  },
+  {
+   "model": "google-gemini-4-hydrogen",
+   "benchmark": "frontiermath",
+   "score": 88.1,
+   "setting": "xhigh",
+   "epoch_model": "gemini-4-hydrogen_xhigh",
+   "released": "2026-11-12"
+  },
+  {
    "model": "openai-gpt-6-luna",
    "benchmark": "frontiermath",
    "score": 78.9,
@@ -687,6 +727,14 @@
    "released": "2026-11-18"
   },
   {
+   "model": "google-gemini-4-hydrogen",
+   "benchmark": "mirrorcode",
+   "score": 58.9,
+   "setting": "xhigh",
+   "epoch_model": "gemini-4-hydrogen_xhigh",
+   "released": "2026-11-12"
+  },
+  {
    "model": "xai-grok-4-7",
    "benchmark": "mirrorcode",
    "score": 54.4,
@@ -783,12 +831,28 @@
    "released": "2026-11-18"
   },
   {
+   "model": "google-gemini-helium",
+   "benchmark": "simpleqa-verified",
+   "score": 72.7,
+   "setting": "xhigh",
+   "epoch_model": "gemini-helium_xhigh",
+   "released": "2026-12-18"
+  },
+  {
    "model": "anthropic-claude-sonnet-5-6",
    "benchmark": "simpleqa-verified",
    "score": 72.4,
    "setting": "max",
    "epoch_model": "claude-sonnet-5-6_max",
    "released": "2026-12-21"
+  },
+  {
+   "model": "google-gemini-4-hydrogen",
+   "benchmark": "simpleqa-verified",
+   "score": 70.9,
+   "setting": "xhigh",
+   "epoch_model": "gemini-4-hydrogen_xhigh",
+   "released": "2026-11-12"
   },
   {
    "model": "openai-gpt-6-2-sol",
@@ -967,12 +1031,6 @@
    "score": 177.2
   },
   {
-   "model": "Gemini Helium",
-   "organization": "Google DeepMind",
-   "released": "2026-12-18",
-   "score": 166.7
-  },
-  {
    "model": "Muse Glimmer 1.5",
    "organization": "Meta AI",
    "released": "2026-12-18",
@@ -1027,12 +1085,6 @@
    "score": 171.0
   },
   {
-   "model": "Gemini 4 Hydrogen",
-   "organization": "Google DeepMind",
-   "released": "2026-11-12",
-   "score": 165.6
-  },
-  {
    "model": "Muse Ember",
    "organization": "Meta AI",
    "released": "2026-11-09",
@@ -1049,12 +1101,6 @@
    "organization": "Tencent",
    "released": "2026-11-04",
    "score": 160.3
-  },
-  {
-   "model": "Kimi K3.1 Pro",
-   "organization": "Moonshot",
-   "released": "2026-10-23",
-   "score": 161.1
   },
   {
    "model": "DeepSeek V4.1 Flash 1017",
