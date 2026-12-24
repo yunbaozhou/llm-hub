@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% from "_macros.html" import mark, legend, logo, model_row %}
+{% block title %}{{ model.name }} 擅长什么 · {{ app_name }}{% endblock %}
+{% block description %}{{ model.summary }}{% endblock %}
+{% block main %}
+<header class="profile-head">
+  <p class="crumb"><a href="{{ base }}/providers/{{ model.provider.slug }}">{{ logo(model.provider, base) }}{{ model.provider.name }}</a><span>{{ model.family }}</span></p>
+  <h1>{{ model.name }}</h1>
+  {% if model.summary %}<p class="lede">{{ model.summary }}</p>{% endif %}
+  <div class="profile-actions">
+    {% if model.call %}
+    <code class="api-id api-id-large">{{ model.call[0].api_model_id }}</code>
+    <button class="copy" type="button" data-copy="{{ model.call[0].api_model_id }}">复制 API ID</button>
+    {% endif %}
+    <button class="pick" type="button" data-compare="{{ model.slug }}" data-name="{{ model.name }}" aria-pressed="false">加入对比</button>
+  </div>
+  <p class="status-line">
+    <span class="status status-{{ model.lifecycle.status }}">{{ STATUS_LABELS[model.lifecycle.status] }}</span>
+    <span>{% if model.release_date %}发布于 {{ model.release_date|day }}{% else %}发布日期未收录{% endif %}</span>
+    <span class="{{ 'stale' if model.freshness.state == 'stale' else '' }}">{{ FRESHNESS_LABELS[model.freshness.state] }}：{{ model.freshness.verified_at|day }}</span>
+  </p>
+  {% if model.freshness.state == 'stale' %}
+  <p class="notice">这条记录超过一年没有重新核验，价格、可用性和生命周期可能已经变化。请以厂商当前文档为准。</p>
+  {% endif %}
+</header>
+
+<section aria-labelledby="strengths-title">
+  <header class="section-head">
+    <h2 id="strengths-title">长处</h2>
+    <p>{{ model.strengths|length }} 条，每条都能点开来源核对。</p>
+  </header>
+  {% if model.strengths %}
+  <ul class="evidence">
+    {% for item in model.strengths %}
+    <li>
+      <p class="evidence-what">{{ mark(item.basis) }}<b>{{ item.label }}</b><span>{{ item.basis_label }}</span></p>
+      <p class="evidence-why">{{ item.summary }}</p>
+      {% if item.evidence_url %}<a class="evidence-source" href="{{ item.evidence_url }}" rel="noopener noreferrer" target="_blank">{{ '查看所依据的规格来源' if item.basis == 'rule_derived' else item.source_name }}</a>{% else %}<span class="evidence-source">{{ item.source_name }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {{ legend() }}
+  {% else %}
+  <div class="empty"><h3>还没有长处记录</h3><p>目录里只有这个模型的基础规格，没有可引用的长处证据。</p></div>
+  {% endif %}
+</section>
+
+<section class="facts" aria-labelledby="facts-title">
+  <header class="section-head"><h2 id="facts-title">规格与价格</h2></header>
+  <div class="facts-grid">
+    <dl class="spec">
+      <div><dt>上下文窗口</dt><dd>{{ model.limits.context_window|tokens }}{% if model.limits.context_window %} tokens{% endif %}</dd></div>
+      <div><dt>最大输出</dt><dd>{{ model.limits.max_output_tokens|tokens }}{% if model.limits.max_output_tokens %} tokens{% endif %}</dd></div>
+      <div><dt>输入</dt><dd>{% if model.modalities.input %}{% for item in model.modalities.input %}{{ MODALITY_LABELS.get(item, item) }}{% if not loop.last %}、{% endif %}{% endfor %}{% else %}未收录{% endif %}</dd></div>
+      <div><dt>输出</dt><dd>{% if model.modalities.output %}{% for item in model.modalities.output %}{{ MODALITY_LABELS.get(item, item) }}{% if not loop.last %}、{% endif %}{% endfor %}{% else %}未收录{% endif %}</dd></div>
+      <div><dt>模型能力</dt><dd>{% if model.capabilities %}{% for item in model.capabilities %}{{ CAPABILITY_LABELS.get(item, item) }}{% if not loop.last %}、{% endif %}{% endfor %}{% else %}未收录{% endif %}</dd></div>
+      <div><dt>接口特性</dt><dd>{% if model.features %}{% for item in model.features %}{{ FEATURE_LABELS.get(item, item) }}{% if not loop.last %}、{% endif %}{% endfor %}{% else %}未收录{% endif %}</dd></div>
+      <div><dt>权重</dt><dd>{{ WEIGHT_LABELS[model.distribution.weight_access] }}{% if model.distribution.license_name %}，{{ model.distribution.license_name }}{% endif %}</dd></div>
+      {% if model.distribution.total_parameters %}<div><dt>参数量</dt><dd>{{ model.distribution.total_parameters|parameters }}{% if model.distribution.active_parameters %}（激活 {{ model.distribution.active_parameters|parameters }}）{% endif %}</dd></div>{% endif %}
+    </dl>
+    <div class="pricing">
+      {% if model.pricing %}
+      <table>
+        <caption>每百万 tokens，{{ model.pricing.currency }}</caption>
+        <thead><tr><th scope="col">档位</th><th scope="col">输入</th><th scope="col">缓存输入</th><th scope="col">输出</th></tr></thead>
+        <tbody>
+          {% for tier in model.pricing.tiers %}
+          <tr>
+            <th scope="row">{{ tier.name }}{% if tier.conditions %}<small>{% for key, value in tier.conditions.items() %}{{ key }}: {{ value }}{% if not loop.last %}；{% endif %}{% endfor %}</small>{% endif %}</th>
+            <td>{{ tier.input|money(model.pricing.currency) }}</td>
+            <td>{{ tier.cached_input|money(model.pricing.currency) }}</td>
+            <td>{{ tier.output|money(model.pricing.currency) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="source-note">来源：<a href="{{ model.pricing.source_url }}" rel="noopener noreferrer" target="_blank">厂商价格页</a>，核验于 {{ model.pricing.verified_at|day }}</p>
+      {% else %}
+      <div class="empty"><h3>价格未收录</h3><p>没有找到可核对的官方价格。</p></div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% if model.benchmarks %}
+<section aria-labelledby="bench-title">
+  <header class="section-head"><h2 id="bench-title">基准成绩</h2><p>原样记录公开成绩，并注明是独立机构还是厂商自己测的。</p></header>
+  <table class="bench">
+    <thead><tr><th scope="col">基准</th><th scope="col">设置</th><th scope="col">成绩</th><th scope="col">测试方</th><th scope="col">发布</th></tr></thead>
+    <tbody>
+      {% for item in model.benchmarks %}
+      <tr>
+        <th scope="row"><a href="{{ item.evidence_url }}" rel="noopener noreferrer" target="_blank">{{ item.name }}</a></th>
+        <td>{{ item.setting or '默认' }}</td>
+        <td class="num">{{ '%g'|format(item.score) }}</td>
+        <td>{{ '独立机构' if item.reported_by == 'independent' else '厂商自测' }}</td>
+        <td>{{ item.published_at|day }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<section aria-labelledby="call-title">
+  <header class="section-head"><h2 id="call-title">怎么调用</h2><p>同一个模型在不同渠道的 API ID 不一样，按你用的渠道取。</p></header>
+  <table class="call">
+    <thead><tr><th scope="col">渠道</th><th scope="col">API 模型 ID</th><th scope="col">类型</th><th scope="col"><span class="visually-hidden">操作</span></th></tr></thead>
+    <tbody>
+      {% for item in model.call %}
+      <tr>
+        <th scope="row">{{ item.channel_name }}<small>{{ CHANNEL_TYPE_LABELS.get(item.channel_type, item.channel_type) }}</small></th>
+        <td><code class="api-id">{{ item.api_model_id }}</code></td>
+        <td>{{ {'fixed': '固定版本', 'alias': '动态别名', 'channel': '渠道专用'}.get(item.id_type, item.id_type) }}</td>
+        <td><button class="copy" type="button" data-copy="{{ item.api_model_id }}">复制</button></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section aria-labelledby="trace-title">
+  <header class="section-head"><h2 id="trace-title">字段出处</h2><p>{{ evidence|length }} 个字段有逐项来源记录。</p></header>
+  <details class="trace">
+    <summary>展开全部字段来源</summary>
+    <table>
+      <thead><tr><th scope="col">字段</th><th scope="col">取值</th><th scope="col">来源</th><th scope="col">核验</th></tr></thead>
+      <tbody>
+        {% for item in evidence %}
+        <tr><th scope="row"><code>{{ item.field_name }}</code></th><td>{{ item.normalized_value }}</td><td><a href="{{ item.source_location or item.source_url }}" rel="noopener noreferrer" target="_blank">{{ item.source_name }}</a></td><td>{{ item.verified_at|day }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% if not static_site %}<p class="source-note">机器可读：<a href="{{ base }}{{ model.links.profile }}?lang=zh"><code>{{ model.links.profile }}</code></a>　<a href="{{ base }}{{ model.links.evidence }}"><code>{{ model.links.evidence }}</code></a></p>{% endif %}
+</section>
+
+{% if siblings %}
+<section aria-labelledby="siblings-title">
+  <header class="section-head"><h2 id="siblings-title">{{ model.provider.name }} 的其他模型</h2></header>
+  <ol class="ledger">{% for card in siblings %}{{ model_row(card, base) }}{% endfor %}</ol>
+</section>
+{% endif %}
+{% endblock %}

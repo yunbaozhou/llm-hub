@@ -3,8 +3,10 @@ from pathlib import Path
 
 from sqlalchemy import select
 
+from llm_hub.catalog.strength_rules import refresh_derived_strengths
 from llm_hub.database import SessionLocal, create_schema
-from llm_hub.models import Source
+from llm_hub.mcp_server import build_mcp
+from llm_hub.models import ModelVersion, Source
 from llm_hub.pipeline.airelease_import import import_snapshot
 from llm_hub.pipeline.api_code_import import import_api_codes
 from llm_hub.seed import seed_catalog
@@ -25,10 +27,25 @@ def main() -> None:
         help="Import verified native API model codes and remove tracker slug placeholders",
     )
     api_code_parser.add_argument("records", type=Path)
+    subparsers.add_parser(
+        "derive-strengths", help="Rebuild rule-derived and benchmark-ranked strengths"
+    )
+    subparsers.add_parser("mcp", help="Serve the catalog to an MCP client over stdio")
     args = parser.parse_args()
     create_schema()
+    if args.command == "mcp":
+        # stdout carries the protocol, so this branch must not print.
+        with SessionLocal() as session:
+            if not session.scalar(select(ModelVersion.id).limit(1)):
+                seed_catalog(session)
+        build_mcp().run("stdio")
+        return
     with SessionLocal() as session:
-        if args.command == "init-db":
+        if args.command == "derive-strengths":
+            written = refresh_derived_strengths(session)
+            session.commit()
+            print(f"Rebuilt {written} derived strengths.")
+        elif args.command == "init-db":
             seed_catalog(session)
             print("Catalog schema and bootstrap data are ready.")
         elif args.command == "sources":

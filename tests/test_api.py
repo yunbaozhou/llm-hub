@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
+from llm_hub.catalog.flagships import load_flagship_files
 from llm_hub.database import SessionLocal
 from llm_hub.models import (
     ModelVersion,
@@ -17,35 +18,37 @@ from llm_hub.models import (
 from llm_hub.seed import ADDITIONAL_MODELS, PROVIDERS, VERIFIED_AT, seed_catalog
 
 
-def test_catalog_page_is_the_default_experience(client: TestClient) -> None:
+def test_home_page_picks_models_by_task(client: TestClient) -> None:
     response = client.get("/")
     assert response.status_code == 200
-    assert "模型版本目录" in response.text
-    assert "catalog-results" in response.text
+    assert "每个模型擅长什么" in response.text
+    assert 'id="finder-form"' in response.text
+
+    picked = client.get("/", params={"strength": ["coding", "agentic"]})
+    assert picked.status_code == 200
+    assert "代码工程 + 长程智能体" in picked.text
+    assert "claude-opus-5-6" in picked.text
+    assert "style=" not in picked.text  # the page CSP forbids inline styles
 
 
 def test_providers_index_page(client: TestClient) -> None:
     response = client.get("/providers")
     assert response.status_code == 200
-    assert "provider-registry" in response.text
-    assert "全球模型厂商" in response.text
-    assert 'id="region-filters"' in response.text
-    assert 'id="country-filter"' in response.text
-    assert 'id="registry-reset"' in response.text
+    assert 'class="makers"' in response.text
+    assert "/providers/openai" in response.text
 
 
-def test_api_documentation_page_is_local_and_interactive(client: TestClient) -> None:
-    response = client.get("/api")
+def test_developers_page_documents_api_and_mcp(client: TestClient) -> None:
+    response = client.get("/developers")
     assert response.status_code == 200
-    assert "LLM Hub API" in response.text
-    assert 'id="endpoint-list"' in response.text
-    assert 'id="request-form"' in response.text
-    assert 'id="response-output"' in response.text
-    assert 'class="api-spec-link"' not in response.text
+    assert "recommend_models" in response.text
+    assert "/v1/recommendations" in response.text
+    assert 'id="console-form"' in response.text
 
-    legacy_path = client.get("/docs/api")
-    assert legacy_path.status_code == 200
-    assert "/static/api.js" in legacy_path.text
+    for legacy_path in ("/api", "/docs/api"):
+        redirect = client.get(legacy_path, follow_redirects=False)
+        assert redirect.status_code == 307
+        assert redirect.headers["location"] == "/developers"
 
 
 def test_provider_catalog_covers_global_vendors(client: TestClient) -> None:
@@ -74,12 +77,15 @@ def test_provider_catalog_covers_global_vendors(client: TestClient) -> None:
     assert all(provider["description"] for provider in payload["data"])
 
 
+FLAGSHIP_COUNT = sum(len(item["models"]) for item in load_flagship_files())
+
+
 def test_bootstrap_catalog_has_versions_and_is_idempotent(client: TestClient) -> None:
     with SessionLocal() as session:
         provider_count = session.scalar(select(func.count()).select_from(Provider))
         version_count = session.scalar(select(func.count()).select_from(ModelVersion))
         assert provider_count == 25
-        assert version_count == 80
+        assert version_count == len(PROVIDERS) + len(ADDITIONAL_MODELS) + FLAGSHIP_COUNT
 
         seed_catalog(session)
 
@@ -120,15 +126,9 @@ def test_provider_has_dedicated_api_and_page(client: TestClient) -> None:
 
     page = client.get("/providers/openai")
     assert page.status_code == 200
-    assert 'data-provider-slug="openai"' in page.text
-    assert ">模型版本</a>" in page.text
-    assert ">来源与核验</a>" in page.text
-    assert 'class="vendor-subnav-indicator"' in page.text
-    assert 'id="vendor-families"' not in page.text
-    assert 'id="vendor-channels-link"' in page.text
-    assert 'id="family-filter"' in page.text
-    assert 'id="models-shown-count"' not in page.text
-    assert "按官方发布时间排列" not in page.text
+    assert "当前模型" in page.text
+    assert "历史记录" in page.text
+    assert "/models/openai-gpt-6-2-sol" in page.text
 
 
 def test_unknown_provider_returns_not_found(client: TestClient) -> None:

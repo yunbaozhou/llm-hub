@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_macros.html" import model_row, legend, mark %}
+{% block title %}{{ app_name }} · 每个模型擅长什么，都有出处{% endblock %}
+{% block main %}
+<section class="hero">
+  <h1>每个模型擅长什么，<br>都有出处。</h1>
+  <p class="lede">选你要做的事，看哪些模型有证据支持。每条长处都标明依据，并链接到原始来源。</p>
+</section>
+
+<section class="finder" aria-labelledby="finder-title">
+  <h2 id="finder-title" class="visually-hidden">按任务选型</h2>
+  {% if static_site %}
+  <div class="chips">
+    {% for item in finder %}
+    <a class="chip{% if item.id in wanted %} is-on{% endif %}" href="{{ base }}/pick/{{ item.id }}/">{{ item.zh }}</a>
+    {% endfor %}
+  </div>
+  <p class="finder-note">这是只读演示，一次选一项。运行完整服务后可以多选并叠加约束。</p>
+  {% else %}
+  <form method="get" action="{{ base }}/" id="finder-form">
+    <fieldset class="chips">
+      <legend class="visually-hidden">需要的长处，可多选</legend>
+      {% for item in finder %}
+      <label class="chip"><input type="checkbox" name="strength" value="{{ item.id }}"{% if item.id in wanted %} checked{% endif %}><span title="{{ item.description_zh }}">{{ item.zh }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <div class="constraints">
+      <label>上下文不少于
+        <select name="min_context">
+          <option value="">不限</option>
+          {% for value, label in [(200000, '20 万'), (500000, '50 万'), (1000000, '100 万')] %}
+          <option value="{{ value }}"{% if min_context == value %} selected{% endif %}>{{ label }} tokens</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="open_weights" value="true"{% if open_weights %} checked{% endif %}>只看开放权重</label>
+      <button class="button" type="submit">查看结果</button>
+      {% if wanted or min_context or open_weights %}<a class="link" href="{{ base }}/">重置</a>{% endif %}
+    </div>
+  </form>
+  {% endif %}
+</section>
+
+<section class="results" id="results" aria-labelledby="results-title">
+  <header class="section-head">
+    <h2 id="results-title">
+      {% if wanted %}{% for id in wanted %}{{ DIMENSIONS[id].zh }}{% if not loop.last %} + {% endif %}{% endfor %}{% else %}当前旗舰{% endif %}
+    </h2>
+    <p>
+      {% if wanted %}{{ result.total_matches }} 个模型有相关证据。先看命中了几项，再看依据强弱：基准实测优先于厂商声明，厂商声明优先于规格推导。
+      {% else %}还没有选任务。下面按独立综合指数和核验时间列出近期核验过的模型。{% endif %}
+    </p>
+  </header>
+  {% if result.data %}
+  <ol class="ledger">
+    {% for item in result.data %}{{ model_row(item, base, item.rank) }}{% endfor %}
+  </ol>
+  {% if result.total_matches > result.data|length %}
+  <p class="more"><a href="{{ base }}/models{% if wanted %}?strength={{ wanted[0] }}{% endif %}">查看全部 {{ result.total_matches }} 个</a></p>
+  {% endif %}
+  {% else %}
+  <div class="empty">
+    <h3>没有模型同时满足这些条件</h3>
+    <p>去掉一项长处或放宽上下文要求再试。也可以到<a href="{{ base }}/models">模型目录</a>按单项筛选。</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="reading" aria-labelledby="reading-title">
+  <header class="section-head">
+    <h2 id="reading-title">证据怎么读</h2>
+    <p>圆点的墨色深浅就是证据强弱。没有圆点，表示目录里没有这方面的证据，不代表模型做不到。</p>
+  </header>
+  {{ legend() }}
+</section>
+
+<section class="agents" aria-labelledby="agents-title">
+  <header class="section-head">
+    <h2 id="agents-title">让智能体自己来查</h2>
+    <p>同一份数据通过 MCP 和 REST 提供。智能体可以按任务取推荐、查某个模型的画像，或并排比较候选。</p>
+  </header>
+  <div class="snippets">
+    <figure>
+      <figcaption>MCP 端点（Streamable HTTP）</figcaption>
+      <pre><code>{{ public_base_url }}/mcp</code></pre>
+      <button class="copy" type="button" data-copy="{{ public_base_url }}/mcp">复制</button>
+    </figure>
+    <figure>
+      <figcaption>REST：为任务推荐模型</figcaption>
+      <pre><code>curl "{{ public_base_url }}/v1/recommendations?task=重构大型代码库&amp;lang=zh"</code></pre>
+      <button class="copy" type="button" data-copy='curl "{{ public_base_url }}/v1/recommendations?task=重构大型代码库&lang=zh"'>复制</button>
+    </figure>
+  </div>
+  <p class="more"><a href="{{ base }}/developers">查看全部工具与接口</a></p>
+</section>
+
+<p class="tally">收录 {{ health.providers }} 家厂商的 {{ health.model_versions }} 个模型版本，其中 {{ fresh_count }} 个在近一年内核验过。最近核验：{{ health.last_verified_at|day }}。</p>
+{% endblock %}

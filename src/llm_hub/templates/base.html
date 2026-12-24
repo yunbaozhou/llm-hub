@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="{% block description %}每个大模型擅长什么，都有出处。按任务选型、查看画像、并排对比，也可以通过 API 和 MCP 让智能体直接查询。{% endblock %}">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="icon" href="{{ base }}/static/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="{{ base }}/static/fonts/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ base }}/static/hub.css?v=2">
+  <script defer src="{{ base }}/static/hub.js?v=2"></script>
+</head>
+<body data-page="{{ page }}" data-base="{{ base }}"{% if static_site %} data-static{% endif %}>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="masthead">
+    <a class="wordmark" href="{{ base }}/">LLM Hub</a>
+    <nav aria-label="主导航">
+      <a href="{{ base }}/"{% if page == 'home' %} aria-current="page"{% endif %}>选型</a>
+      <a href="{{ base }}/models"{% if page in ('models', 'model') %} aria-current="page"{% endif %}>模型</a>
+      <a href="{{ base }}/compare"{% if page == 'compare' %} aria-current="page"{% endif %}>对比</a>
+      <a href="{{ base }}/providers"{% if page in ('providers', 'provider') %} aria-current="page"{% endif %}>厂商</a>
+      <a href="{{ base }}/developers"{% if page == 'developers' %} aria-current="page"{% endif %}>API 与 MCP</a>
+    </nav>
+    <button class="theme" id="theme-toggle" type="button" aria-label="切换深浅色">
+      <span class="theme-light">深色</span><span class="theme-dark">浅色</span>
+    </button>
+  </header>
+
+  <main id="main">{% block main %}{% endblock %}</main>
+
+  <aside class="tray" id="compare-tray" hidden aria-live="polite">
+    <p><b id="tray-count">0</b> 个模型待对比</p>
+    <ul id="tray-list"></ul>
+    <a class="button" id="tray-go" href="{{ base }}/compare">并排对比</a>
+    <button class="link" id="tray-clear" type="button">清空</button>
+  </aside>
+
+  <footer class="colophon">
+    {% if static_site %}<p>这是只读演示：筛选、对比和接口需要运行完整服务。</p>{% endif %}
+    <p>长处只来自三类依据：公开基准、厂商官方说明、已核验规格的规则推导。本站不做自评打分。</p>
+    <p><a href="{{ base }}/developers">API 与 MCP</a><a href="{{ base }}/llms.txt">llms.txt</a><a href="https://github.com/yunbaozhou/llm-hub">GitHub</a></p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import logo, model_row %}
+{% block title %}{{ provider.name }} 的模型 · {{ app_name }}{% endblock %}
+{% block main %}
+<header class="page-head">
+  <p class="crumb"><a href="{{ base }}/providers">厂商</a></p>
+  <h1>{{ logo(provider, base) }}{{ provider.name }}</h1>
+  {% if provider.description %}<p class="lede">{{ provider.description }}</p>{% endif %}
+  <p class="status-line">
+    {% if provider.headquarters %}<span>{{ provider.headquarters }}</span>{% endif %}
+    <a href="{{ provider.website_url }}" rel="noopener noreferrer" target="_blank">官网</a>
+    <span>最近核验：{{ provider.last_verified_at|day }}</span>
+  </p>
+</header>
+
+<section>
+  <header class="section-head"><h2>当前模型</h2><p>近一年内核验过。</p></header>
+  {% if current %}<ol class="ledger">{% for card in current %}{{ model_row(card, base) }}{% endfor %}</ol>
+  {% else %}<div class="empty"><h3>没有近期核验的模型</h3><p>这家厂商的记录都来自一年前，见下方历史记录。</p></div>{% endif %}
+</section>
+
+{% if archived %}
+<section>
+  <header class="section-head"><h2>历史记录</h2><p>超过一年未重新核验，可用性和价格可能已变化。</p></header>
+  <ol class="ledger ledger-archive">{% for card in archived %}{{ model_row(card, base) }}{% endfor %}</ol>
+</section>
+{% endif %}
+
+<section>
+  <header class="section-head"><h2>来源</h2><p>这家厂商的数据取自以下页面。</p></header>
+  <ul class="sources">
+    {% for item in provider.sources %}
+    <li><a href="{{ item.url }}" rel="noopener noreferrer" target="_blank">{{ item.name }}</a><span>{{ item.last_success_at|day }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

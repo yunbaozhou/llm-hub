@@ -1,0 +1,58 @@
+{# Evidence marks: ink weight encodes how strong the evidence is. #}
+{% macro mark(basis) -%}
+<span class="mark mark-{{ basis }}" role="img" aria-label="{{ BASIS_LABELS[basis] }}" title="{{ BASIS_LABELS[basis] }}"></span>
+{%- endmacro %}
+
+{% macro claims(strengths, limit=6) -%}
+<ul class="claims">
+  {% for item in strengths[:limit] %}
+  <li>{{ mark(item.basis) }}<span>{{ item.label }}</span></li>
+  {% endfor %}
+  {% if strengths|length > limit %}<li class="claims-more">另 {{ strengths|length - limit }} 项</li>{% endif %}
+</ul>
+{%- endmacro %}
+
+{% macro price(pricing) -%}
+{% if pricing %}
+<span class="price"><b>{{ pricing.input|money(pricing.currency) }}</b> 入 <b>{{ pricing.output|money(pricing.currency) }}</b> 出</span>
+{% else %}<span class="muted">价格未收录</span>{% endif %}
+{%- endmacro %}
+
+{% macro logo(provider, base) -%}
+{% if provider.logo_url and provider.logo_url.startswith('/static/') %}
+<img class="logo" src="{{ base }}{{ provider.logo_url }}" alt="" width="20" height="20">
+{% else %}<span class="logo logo-initial" aria-hidden="true">{{ provider.name[:1] }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro legend() -%}
+<dl class="legend">
+  <div><dt>{{ mark('benchmark') }}基准实测</dt><dd>有公开发布的评测成绩，注明由谁测得。</dd></div>
+  <div><dt>{{ mark('provider_declared') }}厂商声明</dt><dd>出自厂商官方文档的定位或说明。</dd></div>
+  <div><dt>{{ mark('rule_derived') }}规格推导</dt><dd>由已核验的规格按固定规则得出，规则写在说明里。</dd></div>
+</dl>
+{%- endmacro %}
+
+{% macro model_row(card, base, rank=None) -%}
+<li class="row">
+  {% if rank %}<span class="row-rank">{{ rank }}</span>{% endif %}
+  <div class="row-main">
+    <p class="row-provider">{{ logo(card.provider, base) }}{{ card.provider.name }}</p>
+    <h3><a href="{{ base }}/models/{{ card.slug }}">{{ card.name }}</a></h3>
+    {% if card.summary %}<p class="row-summary">{{ card.summary }}</p>{% endif %}
+    {% if card.api_model_id %}<code class="api-id">{{ card.api_model_id }}</code>{% endif %}
+  </div>
+  <div class="row-claims">
+    {% if card.matched is defined %}
+      {{ claims(card.matched) }}
+      {% if card.other_strengths %}<p class="row-also">另有：{% for item in card.other_strengths[:5] %}{{ item.label }}{% if not loop.last %}、{% endif %}{% endfor %}</p>{% endif %}
+    {% elif card.strengths %}{{ claims(card.strengths) }}
+    {% else %}<span class="muted">暂无长处记录</span>{% endif %}
+  </div>
+  <dl class="row-specs">
+    <div><dt>上下文</dt><dd>{{ card.limits.context_window|tokens }}</dd></div>
+    <div><dt>每百万 tokens</dt><dd>{{ price(card.pricing) }}</dd></div>
+    {% if card.freshness.state == 'stale' %}<div><dt>核验</dt><dd class="stale">{{ card.freshness.verified_at|day }}</dd></div>{% endif %}
+  </dl>
+  <button class="pick" type="button" data-compare="{{ card.slug }}" data-name="{{ card.name }}" aria-pressed="false">对比</button>
+</li>
+{%- endmacro %}

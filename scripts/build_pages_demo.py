@@ -1,62 +1,102 @@
-"""Render the read-only Pages catalog using only the bundled seed data."""
+"""Render the read-only GitHub Pages site from the bundled catalog.
 
+The site is the real server-rendered UI, crawled page by page. Anything that
+needs a running service (multi-select, filters, compare, the API) is hidden.
+"""
+
+import json
+import os
 import shutil
+import sys
+import tempfile
 from pathlib import Path
 
-from jinja2 import Environment, FileSystemLoader, StrictUndefined
-from sqlalchemy import create_engine, select
-from sqlalchemy.orm import Session
-
-from llm_hub.catalog.service import CatalogService
-from llm_hub.database import Base
-from llm_hub.models import ModelVersion
-from llm_hub.seed import VERIFIED_AT, seed_catalog
-
 ROOT = Path(__file__).resolve().parents[1]
-STATIC = ROOT / "src" / "llm_hub" / "static"
 OUTPUT = ROOT / "dist" / "pages"
+BASE_PATH = "/llm-hub"
+SAMPLE_COMPARISON = "gpt-6.2-sol,claude-sonnet-5-6,gemini-3.8-flash"
 
 
 def main() -> None:
-    engine = create_engine("sqlite://")
-    Base.metadata.create_all(engine)
-    with Session(engine) as session:
-        seed_catalog(session)
-        catalog = CatalogService(session)
-        ids = session.scalars(
-            select(ModelVersion.id)
-            .where(ModelVersion.is_active.is_(True))
-            .order_by(ModelVersion.release_date.desc(), ModelVersion.display_name)
-        )
-        models = [catalog.version_detail(model_id) for model_id in ids]
-    if not models or None in models:
-        raise ValueError("Incomplete bootstrap catalog")
+    if "llm_hub.main" not in sys.modules:
+        # Standalone run: build against a throwaway database, never a real one.
+        scratch = Path(tempfile.mkdtemp(prefix="llm-hub-pages-")) / "catalog.db"
+        os.environ["LLM_HUB_DATABASE_URL"] = f"sqlite:///{scratch.as_posix()}"
+        os.environ["LLM_HUB_SEED_ON_STARTUP"] = "true"
 
-    template = Environment(
-        loader=FileSystemLoader(ROOT / "site"),
-        autoescape=True,
-        undefined=StrictUndefined,
-        trim_blocks=True,
-        lstrip_blocks=True,
-    ).get_template("index.html")
-    html = template.render(models=models, verified=VERIFIED_AT.date())
-    OUTPUT.mkdir(parents=True, exist_ok=True)
-    (OUTPUT / "index.html").write_text(html, encoding="utf-8")
-    for path in [
-        STATIC / "app.css",
-        STATIC / "favicon.svg",
-        ROOT / "site" / "demo.js",
-        ROOT / "site" / "demo.css",
-        ROOT / "LICENSE",
-        ROOT / "THIRD_PARTY_NOTICES.md",
-    ]:
-        shutil.copyfile(path, OUTPUT / path.name)
-    logos = OUTPUT / "provider-logos"
-    logos.mkdir(exist_ok=True)
-    for logo in (STATIC / "provider-logos").iterdir():
-        if logo.suffix in {".svg", ".png"}:
-            shutil.copyfile(logo, logos / logo.name)
-    print(f"Rendered {len(models)} releases in {OUTPUT}")
+    from fastapi.testclient import TestClient
+
+    from llm_hub.config import PACKAGE_ROOT, get_settings
+    from llm_hub.main import app
+    from llm_hub.web import FINDER_DIMENSIONS
+
+    settings = get_settings()
+    previous = (settings.base_path, settings.static_site)
+    settings.base_path, settings.static_site = BASE_PATH, True
+    pages = 0
+    try:
+        with TestClient(app) as client:
+
+            def get(path: str) -> str:
+                response = client.get(path, headers={"Accept": "text/html"})
+                if response.status_code != 200:
+                    raise ValueError(f"{path} returned {response.status_code}")
+                return response.text
+
+            def write(relative: str, content: str) -> None:
+                nonlocal pages
+                target = OUTPUT / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(content, encoding="utf-8")
+                pages += 1
+
+            OUTPUT.mkdir(parents=True, exist_ok=True)
+            cards = client.get("/v1/models?limit=50&include_stale=false").json()["data"]
+            everything = json.loads(get("/v1/model-versions?limit=100&sort=display_name"))
+            versions = everything["data"]
+            while everything["page"]["next_cursor"]:
+                cursor = everything["page"]["next_cursor"]
+                everything = json.loads(
+                    get(f"/v1/model-versions?limit=100&sort=display_name&cursor={cursor}")
+                )
+                versions += everything["data"]
+            providers = client.get("/v1/providers?limit=100").json()["data"]
+            if not cards or not versions or not providers:
+                raise ValueError("Incomplete bootstrap catalog")
+
+            write("index.html", get("/"))
+            for dimension in FINDER_DIMENSIONS:
+                write(f"pick/{dimension}/index.html", get(f"/?strength={dimension}"))
+            write("models/index.html", get("/models"))
+            for version in versions:
+                write(f"models/{version['slug']}/index.html", get(f"/models/{version['slug']}"))
+            write("compare/index.html", get(f"/compare?models={SAMPLE_COMPARISON}"))
+            write("providers/index.html", get("/providers"))
+            for provider in providers:
+                slug = provider["slug"]
+                write(f"providers/{slug}/index.html", get(f"/providers/{slug}"))
+            write("developers/index.html", get("/developers"))
+            write("llms.txt", get("/llms.txt"))
+
+            profiles = [client.get(f"/v1/models/{card['slug']}/profile").json() for card in cards]
+            write("data/strengths.json", get("/v1/strengths"))
+            write(
+                "data/flagships.json",
+                json.dumps({"data": profiles}, ensure_ascii=False, indent=1),
+            )
+    finally:
+        settings.base_path, settings.static_site = previous
+
+    shutil.copytree(
+        PACKAGE_ROOT / "static",
+        OUTPUT / "static",
+        dirs_exist_ok=True,
+        ignore=shutil.ignore_patterns("admin.*", "README.md"),
+    )
+    for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+        shutil.copyfile(ROOT / name, OUTPUT / name)
+    (OUTPUT / ".nojekyll").write_text("", encoding="utf-8")
+    print(f"Rendered {pages} files in {OUTPUT}")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -31,7 +31,7 @@ class PipelineRunner:
             if connector.monitor_only:
                 source.etag = result.etag
                 source.last_modified = result.last_modified
-                source.last_success_at = datetime.now(timezone.utc)
+                source.last_success_at = datetime.now(UTC)
                 run.status = RunStatus.UNCHANGED.value
                 self.session.commit()
                 return self._finish(run)
@@ -69,7 +69,7 @@ class PipelineRunner:
         return self._finish(run)
 
     def _finish(self, run: CollectionRun) -> CollectionRun:
-        run.finished_at = datetime.now(timezone.utc)
+        run.finished_at = datetime.now(UTC)
         self.session.commit()
         return run
 

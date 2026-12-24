@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "_macros.html" import mark %}
+{% block title %}API 与 MCP · {{ app_name }}{% endblock %}
+{% block main %}
+<header class="page-head">
+  <h1>API 与 MCP</h1>
+  <p class="lede">网页上看到的每一条长处、规格和价格，都能由程序或智能体原样取到。全部只读，返回 JSON。</p>
+</header>
+
+<section aria-labelledby="mcp-title">
+  <header class="section-head">
+    <h2 id="mcp-title">MCP：给智能体用</h2>
+    <p>接上之后，智能体可以自己问「这个任务该用哪个模型」。两种接法取到的数据相同。</p>
+  </header>
+  <div class="snippets">
+    <figure>
+      <figcaption>远程接入（Streamable HTTP）</figcaption>
+      <pre><code>{
+  "mcpServers": {
+    "llm-hub": { "type": "http", "url": "{{ public_base_url }}/mcp" }
+  }
+}</code></pre>
+      <button class="copy" type="button" data-copy='{"mcpServers":{"llm-hub":{"type":"http","url":"{{ public_base_url }}/mcp"}}}'>复制</button>
+    </figure>
+    <figure>
+      <figcaption>本地运行（stdio，首次启动自动载入数据）</figcaption>
+      <pre><code>{
+  "mcpServers": {
+    "llm-hub": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/yunbaozhou/llm-hub", "llm-hub", "mcp"]
+    }
+  }
+}</code></pre>
+      <button class="copy" type="button" data-copy='{"mcpServers":{"llm-hub":{"command":"uvx","args":["--from","git+https://github.com/yunbaozhou/llm-hub","llm-hub","mcp"]}}}'>复制</button>
+    </figure>
+  </div>
+  <table class="reference">
+    <thead><tr><th scope="col">工具</th><th scope="col">做什么</th><th scope="col">主要参数</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><code>recommend_models</code></th><td>按任务或长处给出有证据的候选，并说明排序规则</td><td><code>task</code>、<code>strengths</code>、<code>min_context</code>、<code>open_weights</code>、<code>max_input_price_usd</code></td></tr>
+      <tr><th scope="row"><code>get_model</code></th><td>一个模型的完整画像：长处与来源、API ID、上下文、价格</td><td><code>model</code>（API ID、slug 或目录 ID）</td></tr>
+      <tr><th scope="row"><code>compare_models</code></th><td>并排比较 2 到 4 个模型，附长处矩阵</td><td><code>models</code></td></tr>
+      <tr><th scope="row"><code>search_models</code></th><td>按名称、API ID、厂商或长处查找</td><td><code>query</code>、<code>provider</code>、<code>strength</code></td></tr>
+      <tr><th scope="row"><code>list_strengths</code></th><td>列出全部长处维度、依据类型和基准</td><td><code>lang</code></td></tr>
+      <tr><th scope="row"><code>list_changes</code></th><td>最近的目录变更，用来增量同步</td><td><code>since</code></td></tr>
+    </tbody>
+  </table>
+  <p class="source-note">另有资源 <code>llmhub://strengths</code>、<code>llmhub://models/{model}</code> 和提示模板 <code>choose_model</code>。所有工具都接受 <code>lang</code>（<code>en</code> 或 <code>zh</code>）。</p>
+</section>
+
+<section aria-labelledby="rest-title">
+  <header class="section-head">
+    <h2 id="rest-title">REST：给程序用</h2>
+    <p>{% if static_site %}只读演示不提供接口，运行完整服务后可用。{% else %}完整的参数和字段类型见 <a href="{{ base }}/v1/openapi.json">OpenAPI 定义</a>。{% endif %}给智能体读的索引在 <a href="{{ base }}/llms.txt">llms.txt</a>。</p>
+  </header>
+  <table class="reference">
+    <thead><tr><th scope="col">接口</th><th scope="col">用途</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><code>GET /v1/recommendations</code></th><td>为任务推荐模型。<code>task</code> 是自由文本，<code>strength</code> 是逗号分隔的长处 ID</td></tr>
+      <tr><th scope="row"><code>GET /v1/models/{id}/profile</code></th><td>模型画像。<code>id</code> 可以直接用 API 模型 ID，例如 <code>gpt-6.2-sol</code></td></tr>
+      <tr><th scope="row"><code>GET /v1/comparisons</code></th><td>并排比较，<code>models</code> 传 2 到 4 个</td></tr>
+      <tr><th scope="row"><code>GET /v1/models</code></th><td>精简的模型卡片列表，可按 <code>q</code>、<code>provider</code>、<code>strength</code> 过滤</td></tr>
+      <tr><th scope="row"><code>GET /v1/strengths</code></th><td>长处维度、依据类型与基准的定义</td></tr>
+      <tr><th scope="row"><code>GET /v1/model-versions</code></th><td>带字段级证据的完整版本记录，游标分页</td></tr>
+      <tr><th scope="row"><code>GET /v1/changes</code></th><td>增量变更</td></tr>
+    </tbody>
+  </table>
+
+  {% if not static_site %}
+  <div class="console" id="console">
+    <form id="console-form">
+      <label class="field field-search"><span>试一下</span><input id="console-path" type="text" value="/v1/recommendations?task=重构大型代码库&amp;limit=3&amp;lang=zh" spellcheck="false" autocomplete="off"></label>
+      <button class="button" type="submit">发送请求</button>
+    </form>
+    <p class="console-presets">
+      <button class="link" type="button" data-path="/v1/recommendations?strength=cost_efficiency,vision&amp;limit=3&amp;lang=zh">便宜又能看图</button>
+      <button class="link" type="button" data-path="/v1/models/claude-opus-5-6/profile?lang=zh">Claude Opus 5.6 画像</button>
+      <button class="link" type="button" data-path="/v1/comparisons?models=gpt-6.2-sol,grok-4.7&amp;lang=zh">两个模型对比</button>
+      <button class="link" type="button" data-path="/v1/strengths?lang=zh">长处定义</button>
+    </p>
+    <p class="console-status" id="console-status" aria-live="polite">尚未发送</p>
+    <pre class="console-output" tabindex="0"><code id="console-output">响应会显示在这里。</code></pre>
+  </div>
+  {% endif %}
+</section>
+
+<section aria-labelledby="read-title">
+  <header class="section-head">
+    <h2 id="read-title">读懂返回值</h2>
+    <p>两个字段决定一条信息能不能直接用。</p>
+  </header>
+  <dl class="spec spec-wide">
+    <div><dt><code>basis</code></dt><dd>{{ mark('benchmark') }}<code>benchmark</code> 公开基准成绩；{{ mark('provider_declared') }}<code>provider_declared</code> 厂商官方说明；{{ mark('rule_derived') }}<code>rule_derived</code> 由规格按固定规则推导。每条都带 <code>evidence_url</code>。</dd></div>
+    <div><dt><code>freshness.state</code></dt><dd><code>fresh</code> 180 天内核验；<code>aging</code> 一年内；<code>stale</code> 超过一年，只当历史看。推荐接口默认不返回 <code>stale</code>。</dd></div>
+    <div><dt>排序</dt><dd>推荐按「命中的长处数量、证据强弱、时间」排列，规则写在返回的 <code>method</code> 字段里。没有任何自评分数。</dd></div>
+    <div><dt>缺失</dt><dd>查不到的值返回 <code>null</code>，不会补全。空的长处列表表示没有证据，不表示模型不擅长。</dd></div>
+  </dl>
+</section>
+
+<section aria-labelledby="ids-title">
+  <header class="section-head"><h2 id="ids-title">长处 ID</h2><p>传给 <code>strength</code> 或 <code>strengths</code> 的取值。</p></header>
+  <table class="reference">
+    <thead><tr><th scope="col">ID</th><th scope="col">名称</th><th scope="col">含义</th><th scope="col">有证据的模型</th></tr></thead>
+    <tbody>
+      {% for item in index.dimensions %}
+      <tr><th scope="row"><code>{{ item.id }}</code></th><td>{{ item.label }}</td><td>{{ item.description }}</td><td class="num">{{ item.model_count }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

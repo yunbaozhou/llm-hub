@@ -6,20 +6,23 @@ from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 
 from llm_hub.api.admin import router as admin_router
+from llm_hub.api.intel_routes import router as intel_router
 from llm_hub.api.pagination import InvalidCursor
 from llm_hub.api.routes import router
 from llm_hub.catalog.provider_metadata import PROVIDER_LOGO_CSP_SOURCES
-from llm_hub.config import PROJECT_ROOT, get_settings
+from llm_hub.config import PACKAGE_ROOT, get_settings
 from llm_hub.database import SessionLocal, create_schema
+from llm_hub.mcp_server import McpMount, McpPathAlias, build_mcp
 from llm_hub.seed import seed_catalog
+from llm_hub.web import render
+from llm_hub.web import router as web_router
 
 settings = get_settings()
-templates = Jinja2Templates(directory=PROJECT_ROOT / "src" / "llm_hub" / "templates")
+mcp_mount = McpMount()
 
 
 @asynccontextmanager
@@ -33,7 +36,13 @@ async def lifespan(_: FastAPI):
     if settings.seed_on_startup:
         with SessionLocal() as session:
             seed_catalog(session)
-    yield
+    server = build_mcp()
+    previous, mcp_mount.app = mcp_mount.app, server.streamable_http_app()
+    try:
+        async with server.session_manager.run():
+            yield
+    finally:
+        mcp_mount.app = previous
 
 
 app = FastAPI(
@@ -47,10 +56,14 @@ app = FastAPI(
 )
 app.mount(
     "/static",
-    StaticFiles(directory=PROJECT_ROOT / "src" / "llm_hub" / "static"),
+    StaticFiles(directory=PACKAGE_ROOT / "static"),
     name="static",
 )
+app.mount("/mcp", mcp_mount, name="mcp")
+app.add_middleware(McpPathAlias)
 app.include_router(router)
+app.include_router(intel_router)
+app.include_router(web_router)
 app.include_router(admin_router)
 
 
@@ -108,6 +121,11 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> JSONRe
         422: "invalid_request",
         429: "rate_limited",
     }.get(exc.status_code, "request_error")
+    path = request.url.path
+    if not path.startswith(("/v1/", "/admin/api", "/mcp")) and "text/html" in request.headers.get(
+        "accept", ""
+    ):
+        return render(request, "error.html", status_code=exc.status_code)
     return error_response(request, exc.status_code, code, str(exc.detail), {})
 
 
@@ -121,52 +139,6 @@ async def validation_exception_handler(
         "validation_error",
         "Request validation failed.",
         {"issues": json.loads(exc.json())},
-    )
-
-
-@app.get("/", response_class=HTMLResponse, include_in_schema=False)
-def catalog_page(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(
-        request=request,
-        name="index.html",
-        context={"app_name": settings.app_name},
-    )
-
-
-@app.get("/providers", response_class=HTMLResponse, include_in_schema=False)
-def providers_index_page(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(
-        request=request,
-        name="providers.html",
-        context={"app_name": settings.app_name},
-    )
-
-
-@app.get("/api", response_class=HTMLResponse, include_in_schema=False)
-@app.get("/docs/api", response_class=HTMLResponse, include_in_schema=False)
-def api_documentation_page(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(
-        request=request,
-        name="api.html",
-        context={"app_name": settings.app_name},
-    )
-
-
-@app.get("/admin", response_class=HTMLResponse, include_in_schema=False)
-def admin_page(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(
-        request=request,
-        name="admin.html",
-        context={"app_name": settings.app_name},
-    )
-
-
-@app.get("/providers/{provider_slug}", response_class=HTMLResponse, include_in_schema=False)
-def provider_page(request: Request, provider_slug: str) -> HTMLResponse:
-    return templates.TemplateResponse(
-        request=request,
-        name="provider.html",
-        context={"app_name": settings.app_name, "provider_slug": provider_slug},
     )
 
 

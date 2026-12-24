@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import mark, legend %}
+{% block title %}对比 · {{ app_name }}{% endblock %}
+{% block main %}
+<header class="page-head">
+  <h1>对比</h1>
+  <p class="lede">最多并排四个模型。每一格显示该模型在这一项上最强的那条证据，空格表示没有证据。</p>
+</header>
+
+{% if not static_site %}
+<form class="filters" method="get" action="{{ base }}/compare" id="compare-form">
+  <input type="hidden" name="models" id="compare-models" value="{{ selected|join(',') }}">
+  <label class="field field-search"><span>添加模型</span>
+    <select id="compare-add">
+      <option value="">选择一个模型</option>
+      {% for card in options %}<option value="{{ card.slug }}">{{ card.provider.name }} · {{ card.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <ul class="selected" id="compare-selected">
+    {% if comparison %}{% for model in comparison.models %}
+    <li data-slug="{{ model.slug }}">{{ model.name }}<button type="button" class="link" data-remove="{{ model.slug }}" aria-label="移除 {{ model.name }}">移除</button></li>
+    {% endfor %}{% endif %}
+  </ul>
+  <button class="button" type="submit">更新对比</button>
+</form>
+{% endif %}
+
+{% if comparison and comparison.models|length >= 2 %}
+<div class="compare-scroll">
+<table class="compare compare-{{ comparison.models|length }}">
+  <thead>
+    <tr>
+      <td></td>
+      {% for model in comparison.models %}
+      <th scope="col"><span>{{ model.provider.name }}</span><a href="{{ base }}/models/{{ model.slug }}">{{ model.name }}</a></th>
+      {% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    <tr class="group"><th scope="rowgroup" colspan="{{ comparison.models|length + 1 }}">长处</th></tr>
+    {% for row in comparison.strength_matrix %}
+    <tr>
+      <th scope="row">{{ row.label }}</th>
+      {% for model in comparison.models %}
+      {% set cell = row.models[model.slug] %}
+      <td>{% if cell %}<p class="cell-basis">{{ mark(cell.basis) }}{{ cell.basis_label }}</p><p class="cell-why">{{ cell.summary }}</p>{% else %}<span class="none" aria-label="没有证据">—</span>{% endif %}</td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+    <tr class="group"><th scope="rowgroup" colspan="{{ comparison.models|length + 1 }}">规格</th></tr>
+    <tr><th scope="row">API ID</th>{% for model in comparison.models %}<td><code class="api-id">{{ model.call[0].api_model_id if model.call else '—' }}</code></td>{% endfor %}</tr>
+    <tr><th scope="row">上下文</th>{% for model in comparison.models %}<td class="num">{{ model.limits.context_window|tokens }}</td>{% endfor %}</tr>
+    <tr><th scope="row">最大输出</th>{% for model in comparison.models %}<td class="num">{{ model.limits.max_output_tokens|tokens }}</td>{% endfor %}</tr>
+    <tr><th scope="row">输入</th>{% for model in comparison.models %}<td>{% if model.modalities.input %}{% for item in model.modalities.input %}{{ MODALITY_LABELS.get(item, item) }}{% if not loop.last %}、{% endif %}{% endfor %}{% else %}未收录{% endif %}</td>{% endfor %}</tr>
+    <tr><th scope="row">接口特性</th>{% for model in comparison.models %}<td>{% if model.features %}{% for item in model.features %}{{ FEATURE_LABELS.get(item, item) }}{% if not loop.last %}、{% endif %}{% endfor %}{% else %}未收录{% endif %}</td>{% endfor %}</tr>
+    <tr><th scope="row">权重</th>{% for model in comparison.models %}<td>{{ WEIGHT_LABELS[model.distribution.weight_access] }}</td>{% endfor %}</tr>
+    <tr class="group"><th scope="rowgroup" colspan="{{ comparison.models|length + 1 }}">价格（每百万 tokens，首档）</th></tr>
+    <tr><th scope="row">输入</th>{% for model in comparison.models %}<td class="num">{{ model.pricing.input|money(model.pricing.currency) if model.pricing else '未收录' }}</td>{% endfor %}</tr>
+    <tr><th scope="row">输出</th>{% for model in comparison.models %}<td class="num">{{ model.pricing.output|money(model.pricing.currency) if model.pricing else '未收录' }}</td>{% endfor %}</tr>
+    <tr class="group"><th scope="rowgroup" colspan="{{ comparison.models|length + 1 }}">数据</th></tr>
+    <tr><th scope="row">最近核验</th>{% for model in comparison.models %}<td class="{{ 'stale' if model.freshness.state == 'stale' else '' }}">{{ model.freshness.verified_at|day }}</td>{% endfor %}</tr>
+  </tbody>
+</table>
+</div>
+{{ legend() }}
+{% if comparison.not_found %}<p class="notice">没有找到：{{ comparison.not_found|join('、') }}</p>{% endif %}
+{% else %}
+<div class="empty">
+  <h3>选两个以上的模型开始对比</h3>
+  <p>从上面的下拉框添加，或在任意模型旁点「对比」。也可以直接看一组示例：<a href="{{ base }}/compare?models=gpt-6.2-sol,claude-sonnet-5-6,gemini-3.8-flash">GPT-6.2 Sol、Claude Sonnet 5.6 与 Gemini 3.8 Flash</a>。</p>
+</div>
+{% endif %}
+{% endblock %}

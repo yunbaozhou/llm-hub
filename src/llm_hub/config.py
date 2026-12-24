@@ -1,10 +1,22 @@
+import os
 from functools import lru_cache
 from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PACKAGE_ROOT = Path(__file__).resolve().parent
+_CHECKOUT = PACKAGE_ROOT.parents[1]
+# In a source checkout data lives beside pyproject.toml; once installed, in the working directory.
+PROJECT_ROOT = _CHECKOUT if (_CHECKOUT / "pyproject.toml").exists() else Path.cwd()
+if PROJECT_ROOT != _CHECKOUT:
+    # Installed (for example via `uvx llm-hub mcp`): keep data in one per-user folder.
+    try:
+        _home = Path(os.environ.get("LLM_HUB_HOME", Path.home() / ".llm-hub"))
+        _home.mkdir(parents=True, exist_ok=True)
+        PROJECT_ROOT = _home
+    except OSError:
+        pass
 
 
 class Settings(BaseSettings):
@@ -26,6 +38,10 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = Field(default=120, ge=1, le=10_000)
     snapshot_directory: Path = PROJECT_ROOT / "var" / "snapshots"
     seed_on_startup: bool = True
+    public_base_url: str = "http://127.0.0.1:8000"
+    base_path: str = ""
+    static_site: bool = False
+    mcp_allowed_hosts: list[str] = Field(default_factory=list)
     max_fetch_bytes: int = 5_000_000
     fetch_timeout_seconds: float = 20.0
 

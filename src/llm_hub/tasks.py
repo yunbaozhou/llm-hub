@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from celery import Celery
 from sqlalchemy import select
@@ -9,7 +9,6 @@ from llm_hub.connectors.registry import ConnectorNotConfigured, connector_for
 from llm_hub.database import SessionLocal
 from llm_hub.models import Source
 from llm_hub.pipeline.runner import PipelineRunner
-
 
 settings = get_settings()
 celery_app = Celery("llm_hub", broker=settings.redis_url, backend=settings.redis_url)
@@ -41,8 +40,8 @@ def scan_due_sources() -> dict[str, int]:
             if source.last_success_at:
                 last_success = source.last_success_at
                 if last_success.tzinfo is None:
-                    last_success = last_success.replace(tzinfo=timezone.utc)
-                if last_success > datetime.now(timezone.utc) - timedelta(
+                    last_success = last_success.replace(tzinfo=UTC)
+                if last_success > datetime.now(UTC) - timedelta(
                     minutes=source.schedule_minutes
                 ):
                     skipped += 1

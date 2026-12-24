@@ -1,6 +1,5 @@
 """Print compact, source-located passages for manual evidence review."""
 import argparse
-import json
 import re
 from pathlib import Path
 
