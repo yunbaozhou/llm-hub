@@ -4,36 +4,48 @@
 [![MIT 许可](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/)
 
-LLM Hub 是一个可追溯的大模型版本目录。你可以按厂商、模型名称或 API ID 查找具体版本，核对上下文窗口、调用特性和生命周期，也可以通过只读 JSON API 同步变更。
+**每个大模型擅长什么，都有出处。** LLM Hub 把各家模型的长处、API ID、上下文和价格整理成一份带证据的资料：人可以按任务选型、看画像、并排对比，智能体可以通过 MCP 和 REST 直接查询。
 
-[English](README.md) · [在线演示](https://yunbaozhou.github.io/llm-hub/) · [快速启动](#快速启动) · [查询示例](#查询示例) · [版本发布](https://github.com/yunbaozhou/llm-hub/releases) · [参与贡献](CONTRIBUTING.md)
+[English](README.md) · [在线演示](https://yunbaozhou.github.io/llm-hub/) · [快速启动](#快速启动) · [接入智能体](#接入智能体mcp) · [REST 接口](#rest-接口) · [参与贡献](CONTRIBUTING.md)
 
-**Alpha 预览阶段** · [只读演示](https://yunbaozhou.github.io/llm-hub/)收录 25 家厂商的 80 个模型版本。搜索 `gpt-4.1-mini`，展开结果即可查看 API ID 及各字段的来源。示例数据核验于 `2025-05-08`，当前可用性和价格请以厂商最新文档为准。
+![首页：选择「代码工程」和「长程智能体」后，按证据列出候选模型](docs/screenshots/home.png)
 
-![本地模型目录，展示筛选条件、API ID、上下文窗口和发布日期](docs/screenshots/catalog.png)
+## 它和排行榜有什么不同
+
+LLM Hub 不给模型打分。每条长处只来自三类依据，并且都链接到原始来源：
+
+| 标记 | 依据 | 含义 |
+| --- | --- | --- |
+| ● | `benchmark` 基准实测 | 有公开发布的评测成绩，注明独立机构还是厂商自测 |
+| ○ | `provider_declared` 厂商声明 | 厂商官方文档里的定位或说明 |
+| ◌ | `rule_derived` 规格推导 | 由已核验的规格按固定规则得出，阈值写在说明里 |
+
+没有标记表示目录里没有这方面的证据，不代表模型做不到。每条记录还带新鲜度：超过一年未核验的记录会明确提示，并且默认不参与推荐。
+
+**当前数据**：11 家厂商的 24 个在售旗舰模型，核验于 2026-12-24；另有 2025-05 的 80 条历史记录。覆盖范围、来源和已知缺口见[数据指南](docs/flagship-data.md)。价格和可用性变化很快，下单前请以厂商文档为准。
 
 <details>
-<summary>查看更多本地应用截图</summary>
+<summary>更多截图</summary>
 
-**厂商目录**支持按地区和国家筛选，方便查看每家厂商收录的版本。
+**模型画像**：长处与来源、规格、分档价格、各渠道的 API ID。
 
-![厂商索引及地区筛选](docs/screenshots/providers.png)
+![GPT-6.3 Astra 的画像页](docs/screenshots/profile.png)
 
-**API 工作台**可以发送请求并检查本地 FastAPI 服务返回的 JSON。
+**并排对比**：每一格是该模型在这一项上最强的那条证据。
 
-![深色模式下的厂商查询和实际 API 响应](docs/screenshots/api.png)
+![三个模型的对比表](docs/screenshots/compare.png)
 
-**移动端目录**
+**API 与 MCP**：接入说明和可直接发请求的试用台（深色模式）。
 
-<img src="docs/screenshots/mobile.png" width="320" alt="移动端深色模式下的模型搜索和筛选">
+![开发者页的试用台](docs/screenshots/developers.png)
+
+<img src="docs/screenshots/mobile.png" width="320" alt="手机上的模型画像页">
 
 </details>
 
-以上截图来自本地运行的完整应用。GitHub Pages 演示在浏览器内执行搜索和筛选。要使用厂商详情、交互式 API 或定时采集，请运行完整应用。
-
 ## 快速启动
 
-安装 Git 和 [uv](https://docs.astral.sh/uv/)，使用 Python 3.12 或更高版本。以下命令在新检出的项目中创建 SQLite 数据库并加载示例数据，无需厂商密钥。
+需要 Git 和 [uv](https://docs.astral.sh/uv/)，Python 3.12 或更高版本。下面的命令会创建本地 SQLite 数据库并载入内置数据，不需要任何厂商密钥。
 
 ```sh
 git clone https://github.com/yunbaozhou/llm-hub.git
@@ -44,58 +56,106 @@ uv run llm-hub init-db
 uv run uvicorn llm_hub.main:app --reload
 ```
 
-打开[模型目录](http://127.0.0.1:8000/)、[厂商索引](http://127.0.0.1:8000/providers)或 [API 工作台](http://127.0.0.1:8000/api)。可以重复执行 `init-db`。
+打开 <http://127.0.0.1:8000/>。`init-db` 可以重复执行。从旧版本升级的数据库先运行 `uv run alembic upgrade head`。
 
-## 查询示例
+| 页面 | 路径 |
+| --- | --- |
+| 按任务选型 | `/` |
+| 模型目录与画像 | `/models`、`/models/{slug}` |
+| 并排对比 | `/compare?models=gpt-6.2-sol,claude-sonnet-5-6` |
+| 厂商 | `/providers` |
+| API 与 MCP 说明、试用台 | `/developers` |
+| 维护后台 | `/admin` |
 
-查找支持工具调用的 OpenAI 模型版本，按发布日期倒序排列。
+## 接入智能体（MCP）
 
-```sh
-curl "http://127.0.0.1:8000/v1/model-versions?provider=openai&offering_feature=tool_calling&sort=-release_date&limit=10"
+服务启动后，MCP 端点是 `http://127.0.0.1:8000/mcp`（Streamable HTTP）：
+
+```json
+{
+  "mcpServers": {
+    "llm-hub": { "type": "http", "url": "http://127.0.0.1:8000/mcp" }
+  }
+}
 ```
 
-结果位于 `data`。若 `page.has_more` 为真，保持筛选条件和排序不变，将 `page.next_cursor` 作为下一次请求的 `cursor`。使用结果中的模型 `id` 可进一步查询调用渠道和字段证据。
+也可以不启动网页服务，直接以 stdio 运行。首次启动会自动载入内置数据：
+
+```json
+{
+  "mcpServers": {
+    "llm-hub": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/yunbaozhou/llm-hub", "llm-hub", "mcp"]
+    }
+  }
+}
+```
+
+| 工具 | 用途 |
+| --- | --- |
+| `recommend_models` | 按任务或长处推荐模型，可加上下文、模态、开放权重、价格等硬约束 |
+| `get_model` | 一个模型的完整画像，`model` 可以直接传 API ID |
+| `compare_models` | 2 到 4 个模型并排比较，附长处矩阵 |
+| `search_models` | 按名称、API ID、厂商或长处查找 |
+| `list_strengths` | 长处维度、依据类型和基准的定义 |
+| `list_changes` | 最近的目录变更 |
+
+所有工具只读，接受 `lang`（`en` 或 `zh`）。另有资源 `llmhub://strengths`、`llmhub://models/{model}` 和提示模板 `choose_model`。
+
+## REST 接口
+
+```sh
+# 这个任务该用哪个模型？
+curl "http://127.0.0.1:8000/v1/recommendations?task=重构大型代码库&limit=3&lang=zh"
+
+# 某个模型擅长什么？直接用 API ID 查
+curl "http://127.0.0.1:8000/v1/models/claude-opus-5-6/profile?lang=zh"
+
+# 两个候选差在哪？
+curl "http://127.0.0.1:8000/v1/comparisons?models=gpt-6.2-sol,grok-4.7&lang=zh"
+```
 
 | 接口 | 用途 |
 | --- | --- |
-| `GET /v1/providers`、`GET /v1/channels` | 查询模型开发商及服务渠道 |
-| `GET /v1/model-families` | 查询模型家族 |
-| `GET /v1/model-versions` | 按厂商、生命周期、模态或能力筛选版本 |
-| `GET /v1/model-versions/{id}` | 查看指定版本、调用渠道及字段证据 |
-| `GET /v1/offerings` | 查询不同渠道的 API ID、接口特性和价格 |
-| `GET /v1/changes` | 获取增量变更 |
+| `GET /v1/recommendations` | 为任务推荐模型。返回值里的 `method` 说明排序规则 |
+| `GET /v1/models/{id}/profile` | 模型画像：长处与来源、API ID、上下文、价格、新鲜度 |
+| `GET /v1/comparisons` | 并排比较 |
+| `GET /v1/models` | 精简的模型卡片，可按 `q`、`provider`、`strength` 过滤 |
+| `GET /v1/strengths` | 长处维度、依据类型与基准的定义 |
+| `GET /v1/model-versions`、`/v1/model-versions/{id}` | 带字段级证据的完整记录，游标分页 |
+| `GET /v1/providers`、`/v1/channels`、`/v1/model-families`、`/v1/offerings` | 厂商、渠道、家族和调用项 |
+| `GET /v1/changes` | 增量变更 |
 
-`capabilities` 描述模型本身的能力，`features` 描述特定渠道提供的接口特性。尚未核验的能力保留为未知。参数、错误响应和字段类型见 [OpenAPI 定义](http://127.0.0.1:8000/v1/openapi.json)。
+推荐按「命中的长处数量、证据强弱、时间」排序，没有自评分数。自由文本 `task` 通过固定关键词映射到长处，映射结果在 `query.interpreted_from_task` 里返回。查不到的值返回 `null`。参数和字段类型见 [OpenAPI 定义](http://127.0.0.1:8000/v1/openapi.json)，给智能体读的索引在 `/llms.txt`。
 
-## 数据来源
+## 数据来源与维护
 
-调度器定期检查已登记的来源。采集器保留原始快照，流水线在发布前校验变更。空批次或数量异常减少的批次会进入隔离区。单次抓取缺失不会让模型下线。
+- **旗舰画像**放在 `src/llm_hub/data/flagships/`，每家厂商一个 JSON 文件，写明核验日期和来源。新增或修正模型见[数据指南](docs/flagship-data.md)。
+- **自动采集**：调度器定期检查已登记的官方来源，流水线在发布前校验变更；空批次或数量异常减少的批次进入隔离区，单次抓取缺失不会让模型下线。按厂商标识设置 JSON 格式的 `LLM_HUB_PROVIDER_API_KEYS` 可接入受支持的模型列表接口。
+- **可选导入**：[AI Release Tracker 导入](docs/aireleasetracker/README.md)、[原生 API 标识](docs/api-model-codes/README.md)、[数据审计记录](docs/data-completeness/README.md)。
 
-- 按厂商标识设置 JSON 格式的 `LLM_HUB_PROVIDER_API_KEYS`，即可接入受支持的模型列表接口。文档监控保留来源证据。
-- [AI Release Tracker 导入](docs/aireleasetracker/README.md)是可选步骤，导入内容标记为第三方证据。只有持有原始快照时才需要运行 `uv run llm-hub import-airelease <snapshot-directory>`。
-- [原生 API 标识](docs/api-model-codes/README.md)记录模型版本与调用码的对应关系。[数据审计记录](docs/data-completeness/README.md)解释缺失值与冲突的处理规则。
+## 部署与配置
 
-## 本地服务与配置
-
-如需 PostgreSQL、Redis、API、Celery 工作进程和调度器，将 [.env.example](.env.example) 复制为 `.env`，替换占位值后运行 `docker compose up --build`。默认 Compose 配置用于本地开发。
+需要 PostgreSQL、Redis、API、Celery 工作进程和调度器时，把 [.env.example](.env.example) 复制为 `.env`，替换占位值后运行 `docker compose up --build`。默认 Compose 配置用于本地开发。
 
 | 设置 | 用途 |
 | --- | --- |
-| `LLM_HUB_REQUIRE_API_KEY` | 要求目录请求携带 `X-API-Key`，也会影响浏览器请求 |
+| `LLM_HUB_PUBLIC_BASE_URL` | 页面示例和 `llms.txt` 里显示的对外地址 |
+| `LLM_HUB_REQUIRE_API_KEY` | 要求 `/v1` 和 `/mcp` 请求携带 `X-API-Key`（MCP 也接受 `Authorization: Bearer`）。开启后网页上的试用台无法附带密钥，会返回 401 |
 | `LLM_HUB_BOOTSTRAP_API_KEY` | 初始化只读 API 密钥 |
-| `LLM_HUB_ADMIN_API_KEY` | 本地 Python 启动时为[维护后台](http://127.0.0.1:8000/admin)配置独立密钥 |
+| `LLM_HUB_MCP_ALLOWED_HOSTS` | 允许访问 `/mcp` 的主机名，JSON 列表。对外部署时建议设置 |
+| `LLM_HUB_ADMIN_API_KEY` | [维护后台](http://127.0.0.1:8000/admin)的独立密钥 |
 | `LLM_HUB_CURSOR_SECRET` | 签名分页游标 |
 
-生产环境需设置 `LLM_HUB_ENVIRONMENT=production`，使用随机游标密钥，替换开发凭据，并在服务或网关启用认证。请勿将密钥提交到仓库。
-
-早期开发数据库采用扁平能力数组，没有到当前结构的迁移路径。请先备份旧数据，再使用新数据库。
+生产环境需设置 `LLM_HUB_ENVIRONMENT=production`，使用随机游标密钥，替换开发凭据，并在服务或网关启用认证。请勿把密钥提交到仓库。
 
 ## 参与贡献
 
 请阅读[贡献指南](CONTRIBUTING.md)和[行为准则](CODE_OF_CONDUCT.md)。发现问题、建议新功能或更正模型数据时，请使用 [Issue 模板](https://github.com/yunbaozhou/llm-hub/issues/new/choose)。安全漏洞请按[安全政策](SECURITY.md)私下报告。
 
-项目设计见[产品需求](docs/product-requirements.md)和[技术方案](docs/technical-design.md)。人工维护范围以[维护补充说明](docs/manual-maintenance-addendum.md)为准。
+项目设计见[产品方案](docs/product-requirements.md)和[技术方案](docs/technical-design.md)。人工维护范围以[维护补充说明](docs/manual-maintenance-addendum.md)为准。
 
 ## 许可证
 
-项目原创代码和文档采用 [MIT 许可证](LICENSE)。厂商图标、商标和外部资料的来源与权利说明见[第三方声明](THIRD_PARTY_NOTICES.md)。
+项目原创代码和文档采用 [MIT 许可证](LICENSE)。厂商图标、商标、字体和外部资料的来源与权利说明见[第三方声明](THIRD_PARTY_NOTICES.md)。

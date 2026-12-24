@@ -1,5 +1,79 @@
 # LLM Hub 技术方案
 
+> **v2 增补（2026-12）**：产品重新定位为「模型能力情报层」，见[产品方案 v2](product-requirements.md)。本节说明新增部分；其后的 v1 内容继续适用于采集流水线与事实目录。
+
+## 0. v2 增补：长处层、MCP 与服务端渲染
+
+### 0.1 分层
+
+```text
+数据文件 data/flagships/*.json ─┐
+采集流水线 pipeline/ ──────────┼─> 事实目录（model_versions、offerings、价格、字段证据）
+人工维护 /admin/api ───────────┘                │
+                                               v
+                      规则引擎 catalog/strength_rules.py
+                                               │
+                                               v
+          长处层（model_strengths、benchmark_results）
+                                               │
+                                               v
+                    读模型 catalog/intel.py（画像、推荐、对比、检索）
+                       │                   │                    │
+                       v                   v                    v
+              REST api/intel_routes   MCP mcp_server.py     页面 web.py + templates/
+```
+
+三个出口共用同一个读模型，所以网页、REST 和 MCP 给出的结论一致。
+
+### 0.2 新增数据表
+
+| 表 | 作用 | 关键约束 |
+| --- | --- | --- |
+| `model_strengths` | 一条带依据的长处断言，含中英文说明、来源链接和来源名称 | `(model_version_id, dimension_id, basis)` 唯一 |
+| `benchmark_results` | 原样记录的公开基准成绩，含设置档位、测试方和发布日期 | `(model_version_id, benchmark_id, setting)` 唯一 |
+
+`model_versions` 增加可空列 `summary_zh`。迁移为 `20261224_0006`，已有数据库执行 `uv run alembic upgrade head`。
+
+维度与基准的定义放在代码里（`domain/strengths.py`），不建表：它们是契约的一部分，变更需要评审。
+
+### 0.3 长处的三种写入路径
+
+- `provider_declared`：加载器 `catalog/flagships.py` 从数据文件写入，按模型整体替换。
+- `rule_derived` 与 `benchmark`：`refresh_derived_strengths` 全量重建。它在 `init-db` 末尾运行，也可以用 `llm-hub derive-strengths` 单独执行。基准类长处的规则是「同一基准下收录不少于 3 个模型时，取各模型最好的一档成绩排名，前 3 名获得该基准对应维度的长处」。
+
+人工维护或流水线改动了规格、价格之后，需要重新执行一次推导。
+
+### 0.4 读模型的取舍
+
+`IntelService` 把在架版本一次性读入内存再过滤排序。目录规模在数百条时这样最简单，也让排序规则集中在一处；规模到数千条再改为 SQL 侧过滤。带字段级证据的 `/v1/model-versions` 仍然走 SQL 和游标分页。
+
+本次同时修复了游标分页的一个缺陷：排序字段为空的记录（例如没有发布日期的新模型）在翻页时会丢失。现在空值统一排在最后，游标能完整遍历。
+
+### 0.5 MCP
+
+- 使用官方 `mcp` Python SDK 的 FastMCP，无状态、JSON 响应，工具全部标注只读。
+- `/mcp` 挂在同一个 FastAPI 应用上。`McpMount` 在进入 SDK 之前执行与 REST 相同的 API Key 与限流规则；`McpPathAlias` 让不带斜杠的 `/mcp` 不发生重定向。
+- 会话管理器只能启动一次，所以每次应用生命周期重新构建一个服务实例。
+- `LLM_HUB_MCP_ALLOWED_HOSTS` 非空时开启 SDK 的 DNS 重绑定保护。
+- `llm-hub mcp` 以 stdio 提供同一组工具，数据库为空时自动载入内置数据。安装后的默认数据目录是 `~/.llm-hub`，可用 `LLM_HUB_HOME` 或 `LLM_HUB_DATABASE_URL` 改写。
+
+### 0.6 页面
+
+- Jinja 服务端渲染，继承 `templates/base.html`。筛选和选型都是普通的 GET 表单，不依赖脚本。
+- CSP 维持 `style-src 'self'; script-src 'self'`，模板里没有内联样式和脚本，测试会检查。
+- 样式在 `static/hub.css`，一套设计变量覆盖浅色与深色。字体只打包了 Source Serif 4 的拉丁子集，中文使用系统宋体与黑体。
+- GitHub Pages 的只读站点由 `scripts/build_pages_demo.py` 逐页抓取真实页面生成，需要服务端的功能在静态模式下隐藏。
+
+### 0.7 配置
+
+| 设置 | 用途 |
+| --- | --- |
+| `LLM_HUB_PUBLIC_BASE_URL` | 页面示例和 `llms.txt` 中显示的对外地址 |
+| `LLM_HUB_MCP_ALLOWED_HOSTS` | 允许访问 `/mcp` 的主机名列表 |
+| `LLM_HUB_BASE_PATH`、`LLM_HUB_STATIC_SITE` | 仅供静态站点构建使用 |
+
+---
+
 ## 1. 技术目标
 
 本方案实现一个无需人工日常录入的大模型元数据系统。系统从官方来源自动发现模型信息，保留原始证据，执行解析、标准化、关联、补充、校验和差异检测，再将通过质量门禁的数据发布到稳定的只读 API。

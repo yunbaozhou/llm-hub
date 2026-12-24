@@ -4,20 +4,22 @@
 
 `docs/product-requirements.md` defines product scope and acceptance criteria; `docs/technical-design.md` defines the architecture. Read both before changing behavior.
 
-Application code lives under `src/llm_hub/`: keep HTTP contracts in `api/`, published queries in `catalog/`, provider integrations in `connectors/`, and ingestion rules in `pipeline/`. Templates and browser assets are in `templates/` and `static/`. Mirror behavior under `tests/`. Do not commit runtime snapshots, credentials, databases, or generated artifacts.
+Application code lives under `src/llm_hub/`: keep HTTP contracts in `api/`, published queries in `catalog/`, provider integrations in `connectors/`, and ingestion rules in `pipeline/`. The strength taxonomy is in `domain/strengths.py`; curated flagship profiles are JSON files in `data/flagships/` (see `docs/flagship-data.md`); `catalog/intel.py` is the read model shared by the strengths API, `mcp_server.py` and the server-rendered pages in `web.py`. Templates and browser assets are in `templates/` and `static/`. Mirror behavior under `tests/`. Do not commit runtime snapshots, credentials, databases, or generated artifacts.
 
 ## Build, Test, and Development Commands
 
 - `uv sync --extra dev` installs Python 3.12 dependencies.
 - `uv run alembic upgrade head` applies schema migrations.
 - `uv run llm-hub init-db` loads the bootstrap catalog idempotently.
+- `uv run llm-hub mcp` serves the catalog to an MCP client over stdio; the web service serves the same tools at `/mcp`.
+- `uv run llm-hub derive-strengths` rebuilds rule-derived and benchmark-ranked strengths.
 - `uv run uvicorn llm_hub.main:app --reload` starts the local service.
 - `uv run pytest` runs tests; `uv run ruff check .` and `uv run mypy src` run static checks.
 - `docker compose up --build` starts PostgreSQL, Redis, API, worker, and scheduler.
 
 ## Coding Style & Naming Conventions
 
-Use four-space indentation and type annotations for Python. Prefer `snake_case` for modules, functions, and fields; `PascalCase` for classes; and lowercase, stable slugs for external identifiers. Keep connectors responsible for fetching and initial conversion only. Shared lifecycle mapping, validation, evidence handling, and publishing rules belong in the common pipeline. Preserve API v1 field names and distinguish missing values (`null`) from empty collections.
+Use four-space indentation and type annotations for Python. Prefer `snake_case` for modules, functions, and fields; `PascalCase` for classes; and lowercase, stable slugs for external identifiers. Keep connectors responsible for fetching and initial conversion only. Shared lifecycle mapping, validation, evidence handling, and publishing rules belong in the common pipeline. Preserve API v1 field names and distinguish missing values (`null`) from empty collections. Every strength needs a basis (`benchmark`, `provider_declared` or `rule_derived`) and an evidence link; never add a score of our own.
 
 ## Testing Guidelines
 
