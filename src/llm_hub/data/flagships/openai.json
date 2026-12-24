@@ -1,0 +1,99 @@
+{
+  "provider": {"slug": "openai", "name": "OpenAI", "headquarters": "United States", "website": "https://openai.com"},
+  "verified_at": "2026-12-24",
+  "sources": {
+    "docs": {"name": "OpenAI API model pages", "url": "https://developers.openai.com/api/docs/models", "kind": "official"},
+    "release_notes": {"name": "OpenAI model release notes", "url": "https://help.openai.com/en/articles/9624314", "kind": "official"},
+    "aa": {"name": "Artificial Analysis Intelligence Index v5.1", "url": "https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v5-1", "kind": "independent"}
+  },
+  "defaults": {
+    "weight_access": "closed",
+    "output_modalities": ["text"],
+    "capabilities": ["reasoning"],
+    "features": ["tool_calling", "structured_output", "streaming", "batch", "prompt_caching"]
+  },
+  "models": [
+    {
+      "id": "gpt-6.3-astra", "name": "GPT-6.3 Astra", "family": "GPT-6",
+      "doc_url": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+      "release_date": "2026-12-11", "release_source": "release_notes",
+      "summary": {
+        "en": "OpenAI's flagship reasoning model for the hardest projects: complex coding, visual design and research.",
+        "zh": "OpenAI 的旗舰推理模型，面向最难的项目：复杂编码、视觉设计与研究。"
+      },
+      "context_window": 1050000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image", "audio"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 8, "cached_input": 0.4, "output": 40},
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 16, "cached_input": 0.8, "output": 60}
+      ]},
+      "strengths": [
+        {"dimension": "coding", "en": "Positioned by OpenAI for complex coding; follows project conventions, checks its own work and retries when a check fails.", "zh": "官方定位于复杂编码：遵循项目约定、自查结果，并在检查失败时换方案重试。"},
+        {"dimension": "knowledge_work", "en": "Named by OpenAI as its model for research and visual design work.", "zh": "官方点名用于研究与视觉设计类工作。"}
+      ],
+      "benchmarks": [
+        {"benchmark": "aa-intelligence-index-v5.1", "score": 61, "setting": "max", "reported_by": "independent", "source": "aa", "published_at": "2026-12-18"},
+        {"benchmark": "aa-intelligence-index-v5.1", "score": 54, "setting": "medium", "reported_by": "independent", "source": "aa", "published_at": "2026-12-18"}
+      ]
+    },
+    {
+      "id": "gpt-6.2-sol", "name": "GPT-6.2 Sol", "family": "GPT-6",
+      "doc_url": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+      "release_date": "2026-11-17", "release_source": "release_notes",
+      "summary": {
+        "en": "OpenAI's go-to model for everyday work, from coding to agents at scale, tuned for price-performance.",
+        "zh": "OpenAI 的日常主力模型，从写代码到大规模智能体都适用，主打性能与价格的平衡。"
+      },
+      "context_window": 1050000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 2, "cached_input": 0.1, "output": 10},
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 4, "cached_input": 0.2, "output": 15}
+      ]},
+      "strengths": [
+        {"dimension": "coding", "en": "Described by OpenAI as its go-to model for everyday coding.", "zh": "官方称其为日常编码的首选模型。"},
+        {"dimension": "agentic", "en": "Built for agents at scale; a multi-agent beta lets it delegate work to subagents.", "zh": "面向大规模智能体场景；多智能体测试功能支持把任务分派给子智能体。"}
+      ],
+      "benchmarks": [
+        {"benchmark": "aa-intelligence-index-v5.1", "score": 54, "setting": "max", "reported_by": "independent", "source": "aa", "published_at": "2026-12-18"}
+      ]
+    },
+    {
+      "id": "gpt-6.1-terra", "name": "GPT-6.1 Terra", "family": "GPT-6",
+      "doc_url": "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
+      "summary": {
+        "en": "A fast, efficient OpenAI model for visual reasoning, precise computer use and clear, natural writing.",
+        "zh": "OpenAI 的快速高效模型，擅长视觉推理、精确的电脑操作和清晰自然的写作。"
+      },
+      "context_window": 1050000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 1, "cached_input": 0.05, "output": 5},
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 2, "cached_input": 0.1, "output": 7.5}
+      ]},
+      "strengths": [
+        {"dimension": "vision", "en": "Positioned for visual reasoning, such as matching product photos to catalog entries and reading technical drawings.", "zh": "官方定位于视觉推理，例如把商品照片匹配到目录条目、解读技术图纸。"},
+        {"dimension": "computer_use", "en": "Positioned for precise computer use: acting on application screens.", "zh": "官方定位于精确的电脑操作：直接在应用界面上执行动作。"},
+        {"dimension": "writing", "en": "Positioned for clear, natural drafting and revision.", "zh": "官方定位于清晰自然的起草与改写。"},
+        {"dimension": "speed", "en": "Labelled by OpenAI as a fast-response model.", "zh": "官方标注为快速响应模型。"}
+      ]
+    },
+    {
+      "id": "gpt-6-luna", "name": "GPT-6 Luna", "family": "GPT-6",
+      "doc_url": "https://developers.openai.com/api/docs/models/gpt-6-luna",
+      "summary": {
+        "en": "OpenAI's most efficient model for focused, high-volume tasks.",
+        "zh": "OpenAI 最高效的模型，面向目标明确的大批量任务。"
+      },
+      "context_window": 1050000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 0.1, "cached_input": 0.01, "output": 0.5},
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 0.2, "cached_input": 0.02, "output": 0.75}
+      ]},
+      "strengths": [
+        {"dimension": "high_volume", "en": "Described by OpenAI as its most efficient model for focused, high-volume tasks.", "zh": "官方称其为面向目标明确的大批量任务的最高效模型。"}
+      ]
+    }
+  ]
+}

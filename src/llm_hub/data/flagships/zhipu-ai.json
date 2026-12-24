@@ -1,0 +1,32 @@
+{
+  "provider": {"slug": "zhipu-ai", "name": "Zhipu AI", "headquarters": "China", "website": "https://www.zhipuai.cn"},
+  "verified_at": "2026-12-24",
+  "sources": {
+    "docs": {"name": "Alibaba Cloud Model Studio: glm-5.4", "url": "https://help.aliyun.com/en/model-studio/glm-5-4", "kind": "official_channel"},
+    "aa": {"name": "Artificial Analysis Intelligence Index v5.1", "url": "https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v5-1", "kind": "independent"}
+  },
+  "extra_channels": {
+    "alibaba-model-studio": {"name": "Alibaba Cloud Model Studio", "type": "cloud", "provider": "alibaba", "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1"}
+  },
+  "models": [
+    {
+      "id": "glm-5.4", "name": "GLM-5.4", "family": "GLM-5",
+      "channel": "alibaba-model-studio",
+      "summary": {
+        "en": "Z.ai's flagship on its Loop Transformer architecture, bringing vision back to the main line and extending coding to video, games and 3D.",
+        "zh": "智谱基于 Loop Transformer 架构的旗舰模型，视觉能力回归主线，并把编程延伸到视频、游戏与 3D。"
+      },
+      "context_window": 1000000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image"], "output_modalities": ["text"],
+      "total_parameters": 750000000000,
+      "features": ["tool_calling", "structured_output", "prompt_caching"],
+      "strengths": [
+        {"dimension": "coding", "en": "Positioned for 'generalized coding' that extends programming to video production, game development and 3D modeling.", "zh": "定位于「泛 Coding」：把编程延伸到视频制作、游戏开发与 3D 建模。"},
+        {"dimension": "agentic", "en": "Described as excelling at long-horizon, complex tasks.", "zh": "说明其擅长长程复杂任务。"}
+      ],
+      "benchmarks": [
+        {"benchmark": "aa-intelligence-index-v5.1", "score": 37, "setting": "max", "reported_by": "independent", "source": "aa", "published_at": "2026-12-18"}
+      ]
+    }
+  ]
+}

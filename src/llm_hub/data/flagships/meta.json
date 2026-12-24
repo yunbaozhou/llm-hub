@@ -1,0 +1,26 @@
+{
+  "provider": {"slug": "meta", "name": "Meta", "headquarters": "United States", "website": "https://www.llama.com"},
+  "verified_at": "2026-12-24",
+  "sources": {
+    "docs": {"name": "Meta Muse Spark model page", "url": "https://developer.meta.com/ai/models/muse-spark/", "kind": "official"},
+    "api": {"name": "Meta Model API models", "url": "https://ai.developer.meta.com/docs/models/", "kind": "official"}
+  },
+  "models": [
+    {
+      "id": "muse-spark-1.3", "name": "Muse Spark 1.3", "family": "Muse Spark",
+      "summary": {
+        "en": "Meta's API model trained for long-horizon agentic workflows and tuned for competitive coding, with a 1M-token context.",
+        "zh": "Meta 通过 API 提供的模型，针对长程智能体工作流训练，并为编码表现做了优化，上下文 100 万 token。"
+      },
+      "context_window": 1048576,
+      "input_modalities": ["text", "image", "video", "file"], "output_modalities": ["text"],
+      "weight_access": "closed",
+      "features": ["tool_calling"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 1.25, "cached_input": 0.15, "output": 4.25}]},
+      "strengths": [
+        {"dimension": "agentic", "en": "Trained for long-horizon agentic workflows: tracks context and prior results and asks for input when needed.", "zh": "针对长程智能体工作流训练：能跟踪上下文与先前结果，并在需要时向用户求证。"},
+        {"dimension": "coding", "en": "Optimized for coding, with higher first-attempt accuracy and reliable tool calling, per Meta.", "zh": "官方说明其为编码做了优化，首次尝试准确率更高，工具调用更可靠。"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "provider": {"slug": "xai", "name": "xAI", "headquarters": "United States", "website": "https://x.ai"},
+  "verified_at": "2026-12-24",
+  "sources": {
+    "docs": {"name": "xAI models and pricing", "url": "https://docs.grok.com/developers/models", "kind": "official"},
+    "pricing": {"name": "xAI API pricing", "url": "https://docs.grok.com/developers/pricing", "kind": "official"}
+  },
+  "defaults": {"weight_access": "closed", "features": ["batch"]},
+  "models": [
+    {
+      "id": "grok-4.7", "name": "Grok 4.7", "family": "Grok 4",
+      "summary": {
+        "en": "xAI's flagship for code and general use, with agentic tool calling and configurable reasoning.",
+        "zh": "xAI 的旗舰模型，面向代码与通用场景，支持智能体式工具调用和可配置的推理强度。"
+      },
+      "context_window": 500000,
+      "capabilities": ["reasoning"], "features": ["tool_calling", "batch"],
+      "pricing": {"currency": "USD", "source": "pricing", "tiers": [
+        {"name": "standard", "conditions": {"max_prompt_tokens": 199999}, "input": 2, "cached_input": 0.5, "output": 6},
+        {"name": "long_context", "conditions": {"min_prompt_tokens": 200000}, "input": 4, "cached_input": 1, "output": 12}
+      ]},
+      "strengths": [
+        {"dimension": "coding", "en": "xAI recommends Grok 4.7 for code and calls it the most capable model it has built.", "zh": "官方推荐用 Grok 4.7 写代码，并称其为自家能力最强的模型。"},
+        {"dimension": "agentic", "en": "Described by xAI as built for agentic tool calling.", "zh": "官方说明其面向智能体式工具调用。"},
+        {"dimension": "factuality", "en": "xAI states the model produces minimal hallucinations.", "zh": "官方称其幻觉极少。"}
+      ]
+    },
+    {
+      "id": "grok-4.3", "name": "Grok 4.3", "family": "Grok 4",
+      "doc_url": "https://docs.grok.com/developers/pricing",
+      "summary": {
+        "en": "Earlier Grok 4 release that keeps a 1M-token context window at a lower price than Grok 4.7.",
+        "zh": "较早的 Grok 4 版本，保留 100 万 token 上下文，价格低于 Grok 4.7。"
+      },
+      "context_window": 1000000,
+      "pricing": {"currency": "USD", "source": "pricing", "tiers": [
+        {"name": "standard", "conditions": {"max_prompt_tokens": 199999}, "input": 1.25, "cached_input": 0.2, "output": 2.5},
+        {"name": "long_context", "conditions": {"min_prompt_tokens": 200000}, "input": 2.5, "cached_input": 0.4, "output": 5}
+      ]},
+      "strengths": []
+    }
+  ]
+}

@@ -1,10 +1,8 @@
 """Create the initial LLM Hub catalog schema."""
 
 from alembic import op
-
-from llm_hub.database import Base
 from llm_hub import models  # noqa: F401
-
+from llm_hub.database import Base
 
 revision = "20261018_0001"
 down_revision = None

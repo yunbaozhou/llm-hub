@@ -1,0 +1,26 @@
+{
+  "provider": {"slug": "moonshot-ai", "name": "Moonshot AI", "headquarters": "China", "website": "https://www.moonshot.cn"},
+  "verified_at": "2026-12-24",
+  "sources": {
+    "docs": {"name": "Kimi K3 pricing guide", "url": "https://www.kimi.com/zh-hans/resources/kimi-k3-pricing", "kind": "official"},
+    "platform": {"name": "Kimi API platform K3 pricing", "url": "https://platform.kimi.com/docs/pricing/chat-k3", "kind": "official"}
+  },
+  "models": [
+    {
+      "id": "kimi-k3", "name": "Kimi K3", "family": "Kimi K3",
+      "summary": {
+        "en": "Moonshot's flagship for long-horizon coding and end-to-end knowledge work, with native vision and a 1M-token context.",
+        "zh": "月之暗面的旗舰模型，面向长程编程与端到端知识工作，原生支持视觉，上下文 100 万 token。"
+      },
+      "context_window": 1048576,
+      "input_modalities": ["text", "image"], "output_modalities": ["text"],
+      "features": ["tool_calling", "structured_output", "batch", "prompt_caching"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 3, "cached_input": 0.3, "output": 15}]},
+      "strengths": [
+        {"dimension": "coding", "en": "Positioned by Moonshot as its flagship for long-horizon programming.", "zh": "官方定位为面向长程编程的旗舰模型。"},
+        {"dimension": "knowledge_work", "en": "Built for end-to-end knowledge work, per Moonshot.", "zh": "官方说明其面向端到端知识工作。"},
+        {"dimension": "reasoning", "en": "Moonshot lists reasoning among the frontier tasks the model targets.", "zh": "官方把推理列为该模型面向的前沿任务之一。"}
+      ]
+    }
+  ]
+}

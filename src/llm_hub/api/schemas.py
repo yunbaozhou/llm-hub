@@ -156,6 +156,11 @@ class ModelVersionRead(ApiModel):
     distribution: DistributionRead
     confidence: str
     verified_at: datetime | None
+    strengths: list[dict[str, str]] = Field(
+        default_factory=list,
+        description="Strongest evidence basis per strength dimension. See /v1/strengths.",
+    )
+    freshness: dict[str, Any] | None = None
 
 
 class ProviderDetail(ProviderRead):

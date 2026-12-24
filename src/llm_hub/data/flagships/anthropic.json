@@ -1,0 +1,76 @@
+{
+  "provider": {"slug": "anthropic", "name": "Anthropic", "headquarters": "United States", "website": "https://www.anthropic.com"},
+  "verified_at": "2026-12-24",
+  "sources": {
+    "docs": {"name": "Claude models overview", "url": "https://platform.claude.com/docs/en/about-claude/models/overview", "kind": "official"},
+    "aa": {"name": "Artificial Analysis Intelligence Index v5.1", "url": "https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v5-1", "kind": "independent"}
+  },
+  "defaults": {
+    "weight_access": "closed",
+    "context_window": 1000000, "max_output_tokens": 128000,
+    "input_modalities": ["text", "image"], "output_modalities": ["text"],
+    "capabilities": ["reasoning", "multilingual"],
+    "features": ["tool_calling", "batch", "prompt_caching"]
+  },
+  "extra_channels": {
+    "amazon-bedrock": {"name": "Amazon Bedrock", "type": "cloud", "provider": "amazon", "base_url": "https://aws.amazon.com/bedrock/"}
+  },
+  "models": [
+    {
+      "id": "claude-fable-5-2", "name": "Claude Fable 5.2", "family": "Claude Fable",
+      "summary": {
+        "en": "Anthropic's top model for demanding reasoning and long-horizon agentic work.",
+        "zh": "Anthropic 的最高档模型，面向高难度推理与长程智能体工作。"
+      },
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 8, "cached_input": 0.2, "output": 40}]},
+      "offerings_extra": [{"channel": "amazon-bedrock", "api_model_id": "global.anthropic.claude-fable-5-2", "id_type": "channel"}],
+      "strengths": [
+        {"dimension": "reasoning", "en": "Anthropic recommends it for demanding reasoning, when Claude Opus 5.6 at higher effort still falls short.", "zh": "官方建议用于高难度推理：当 Claude Opus 5.6 提高推理强度仍不够时改用它。"},
+        {"dimension": "agentic", "en": "Positioned by Anthropic for long-horizon agentic work.", "zh": "官方定位于长程智能体工作。"}
+      ],
+      "benchmarks": [
+        {"benchmark": "aa-intelligence-index-v5.1", "score": 62, "setting": "max", "reported_by": "independent", "source": "aa", "published_at": "2026-12-18"},
+        {"benchmark": "aa-intelligence-index-v5.1", "score": 54, "setting": "medium", "reported_by": "independent", "source": "aa", "published_at": "2026-12-18"}
+      ]
+    },
+    {
+      "id": "claude-opus-5-6", "name": "Claude Opus 5.6", "family": "Claude Opus",
+      "summary": {
+        "en": "Anthropic's recommended starting point for most workloads: long-running agentic coding and knowledge work.",
+        "zh": "Anthropic 建议大多数场景的起点：长时间运行的智能体编码与知识工作。"
+      },
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 4, "cached_input": 0.2, "output": 20}]},
+      "offerings_extra": [{"channel": "amazon-bedrock", "api_model_id": "global.anthropic.claude-opus-5-6", "id_type": "channel"}],
+      "strengths": [
+        {"dimension": "coding", "en": "Positioned by Anthropic for long-running agentic coding.", "zh": "官方定位于长时间运行的智能体编码。"},
+        {"dimension": "agentic", "en": "Built for long-running agentic sessions; the default choice Anthropic suggests for most workloads.", "zh": "面向长时间运行的智能体任务；是官方为多数场景建议的默认选择。"},
+        {"dimension": "knowledge_work", "en": "Positioned by Anthropic for knowledge work.", "zh": "官方定位于知识工作。"}
+      ]
+    },
+    {
+      "id": "claude-sonnet-5-6", "name": "Claude Sonnet 5.6", "family": "Claude Sonnet",
+      "summary": {
+        "en": "Anthropic's balance point between speed and intelligence.",
+        "zh": "Anthropic 在速度与智能之间的平衡点。"
+      },
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 2, "cached_input": 0.1, "output": 10}]},
+      "offerings_extra": [{"channel": "amazon-bedrock", "api_model_id": "global.anthropic.claude-sonnet-5-6", "id_type": "channel"}],
+      "strengths": [
+        {"dimension": "speed", "en": "Listed as fast in Anthropic's latency comparison while keeping near-flagship intelligence.", "zh": "在官方延迟对比中标为「快」，同时保持接近旗舰的智能水平。"}
+      ]
+    },
+    {
+      "id": "claude-haiku-5-5", "name": "Claude Haiku 5.5", "family": "Claude Haiku",
+      "summary": {
+        "en": "Anthropic's fastest model, for high-volume, latency-sensitive tasks such as classification, extraction and routing.",
+        "zh": "Anthropic 最快的模型，面向分类、抽取、路由等大批量且对延迟敏感的任务。"
+      },
+      "pricing": {"currency": "USD", "tiers": [{"name": "from", "conditions": {"note": "Published as a starting price."}, "input": 0.1, "cached_input": 0.01, "output": 0.5}]},
+      "offerings_extra": [{"channel": "amazon-bedrock", "api_model_id": "anthropic.claude-haiku-5-5", "id_type": "channel"}],
+      "strengths": [
+        {"dimension": "speed", "en": "Listed as the fastest model in Anthropic's current lineup.", "zh": "官方当前产品线中延迟最低的模型。"},
+        {"dimension": "high_volume", "en": "Positioned for high-volume classification, extraction and routing.", "zh": "官方定位于大批量的分类、抽取与路由。"}
+      ]
+    }
+  ]
+}

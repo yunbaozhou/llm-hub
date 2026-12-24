@@ -29,6 +29,7 @@ from llm_hub.catalog.service import (
 )
 from llm_hub.config import get_settings
 from llm_hub.database import get_session
+from llm_hub.domain.strengths import validate_dimensions
 
 router = APIRouter(prefix="/v1", dependencies=[Depends(require_api_key)])
 Limit = Annotated[int, Query(ge=1, le=100)]
@@ -113,6 +114,7 @@ def versions(
     output_modality: str | None = None,
     use_case: str | None = None,
     weight_access: str | None = None,
+    strength: str | None = None,
     released_after: date | None = None,
     released_before: date | None = None,
     sort: str = "-release_date",
@@ -132,6 +134,7 @@ def versions(
         output_modalities = validate_modalities(_csv(output_modality))
         use_cases = validate_use_cases(_csv(use_case))
         weight_access_values = validate_weight_access(_csv(weight_access))
+        strength_values = validate_dimensions(_csv(strength))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return catalog.versions(
@@ -147,6 +150,7 @@ def versions(
         output_modalities=output_modalities,
         use_cases=use_cases,
         weight_access=weight_access_values,
+        strengths=strength_values,
         released_after=released_after,
         released_before=released_before,
         sort=sort,

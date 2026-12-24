@@ -1,0 +1,30 @@
+{
+  "provider": {"slug": "mistral-ai", "name": "Mistral AI", "headquarters": "France", "website": "https://mistral.ai"},
+  "verified_at": "2026-12-24",
+  "sources": {
+    "docs": {"name": "Mistral Large 4 model page", "url": "https://docs.mistral.ai/models/mistral-large-4-0", "kind": "official"},
+    "overview": {"name": "Mistral models overview", "url": "https://docs.mistral.ai/models/overview", "kind": "official"}
+  },
+  "models": [
+    {
+      "id": "mistral-large-4-0", "name": "Mistral Large 4", "family": "Mistral Large",
+      "summary": {
+        "en": "Mistral's most capable model for agentic coding and cybersecurity: an open-weight hybrid that takes multimodal input and covers 160+ languages.",
+        "zh": "Mistral 能力最强的模型，面向智能体编码与网络安全：开放权重的混合模型，支持多模态输入，覆盖 160 多种语言。"
+      },
+      "context_window": 1000000,
+      "input_modalities": ["text", "image", "audio", "file"],
+      "weight_access": "open", "license_name": "Mistral Ecosystem Open Weight License",
+      "total_parameters": 1050000000000, "active_parameters": 52000000000,
+      "capabilities": ["reasoning", "multilingual"],
+      "features": ["tool_calling", "structured_output", "batch"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 0.7, "cached_input": 0.07, "output": 2.1}]},
+      "offerings_extra": [{"api_model_id": "mistral-large", "id_type": "alias"}],
+      "strengths": [
+        {"dimension": "coding", "source": "overview", "en": "Described by Mistral as its most capable model for agentic coding and cybersecurity.", "zh": "官方称其为自家在智能体编码与网络安全方面能力最强的模型。"},
+        {"dimension": "agentic", "en": "Combines instruction following, reasoning and agentic abilities in one mixture-of-experts system.", "zh": "在同一个混合专家系统里结合了指令遵循、推理与智能体能力。"},
+        {"dimension": "multilingual", "en": "Supports more than 160 languages, per Mistral.", "zh": "官方说明支持 160 多种语言。"}
+      ]
+    }
+  ]
+}

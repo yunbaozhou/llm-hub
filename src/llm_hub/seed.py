@@ -6,7 +6,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from llm_hub.api.security import hash_api_key
+from llm_hub.catalog.flagships import seed_flagships
 from llm_hub.catalog.provider_metadata import provider_description
+from llm_hub.catalog.strength_rules import refresh_derived_strengths
 from llm_hub.config import get_settings
 from llm_hub.models import (
     ApiKey,
@@ -1224,6 +1226,8 @@ def seed_catalog(session: Session) -> None:
         provider_item = next(entry for entry in PROVIDERS if entry["slug"] == item["provider"])
         _seed_model(session, provider, channel, source, {**item, "source": provider_item["source"]})
 
+    seed_flagships(session)
+    refresh_derived_strengths(session)
     _seed_api_key(session)
     session.commit()
 

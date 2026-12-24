@@ -1,6 +1,6 @@
 import hashlib
 from collections import defaultdict, deque
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from threading import Lock
 
 from fastapi import Depends, Header, HTTPException, Request, status
@@ -33,7 +33,7 @@ def require_api_key(
     )
     if not key:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key")
-    key.last_used_at = datetime.now(timezone.utc)
+    key.last_used_at = datetime.now(UTC)
     session.commit()
     request.state.api_key_id = key.id
     request.state.api_key_rate_limit = key.requests_per_minute
@@ -46,7 +46,7 @@ class RateLimiter:
         self._lock = Lock()
 
     def check(self, identity: str, limit: int) -> int:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         cutoff = now - timedelta(minutes=1)
         with self._lock:
             entries = self._requests[identity]

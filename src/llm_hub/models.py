@@ -98,6 +98,7 @@ class ModelVersion(TimestampMixin, Base):
     display_name: Mapped[str] = mapped_column(String(240))
     version_name: Mapped[str] = mapped_column(String(240))
     description: Mapped[str | None] = mapped_column(Text)
+    summary_zh: Mapped[str | None] = mapped_column(Text)
     release_date: Mapped[date | None] = mapped_column(Date)
     first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -133,6 +134,12 @@ class ModelVersion(TimestampMixin, Base):
     )
     capabilities: Mapped[list[ModelCapability]] = relationship(
         back_populates="model_version", cascade="all, delete-orphan"
+    )
+    strengths: Mapped[list[ModelStrength]] = relationship(
+        back_populates="model_version", cascade="all, delete-orphan", lazy="selectin"
+    )
+    benchmark_results: Mapped[list[BenchmarkResult]] = relationship(
+        back_populates="model_version", cascade="all, delete-orphan", lazy="selectin"
     )
 
 
@@ -236,6 +243,57 @@ class ModelCapability(Base):
 
     model_version: Mapped[ModelVersion] = relationship(back_populates="capabilities")
     source: Mapped[Source] = relationship()
+
+
+class ModelStrength(Base):
+    """An evidence-labelled claim that a model is strong on one dimension."""
+
+    __tablename__ = "model_strengths"
+    __table_args__ = (
+        UniqueConstraint(
+            "model_version_id", "dimension_id", "basis", name="uq_model_strength_basis"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    model_version_id: Mapped[str] = mapped_column(
+        ForeignKey("model_versions.id", ondelete="CASCADE"), index=True
+    )
+    dimension_id: Mapped[str] = mapped_column(String(64), index=True)
+    basis: Mapped[str] = mapped_column(String(32))
+    summary_en: Mapped[str] = mapped_column(Text)
+    summary_zh: Mapped[str] = mapped_column(Text)
+    evidence_url: Mapped[str] = mapped_column(String(1000))
+    source_name: Mapped[str] = mapped_column(String(240))
+    verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+    model_version: Mapped[ModelVersion] = relationship(back_populates="strengths")
+
+
+class BenchmarkResult(Base):
+    """A published benchmark score, kept verbatim with who reported it."""
+
+    __tablename__ = "benchmark_results"
+    __table_args__ = (
+        UniqueConstraint(
+            "model_version_id", "benchmark_id", "setting", name="uq_benchmark_result_setting"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    model_version_id: Mapped[str] = mapped_column(
+        ForeignKey("model_versions.id", ondelete="CASCADE"), index=True
+    )
+    benchmark_id: Mapped[str] = mapped_column(String(80), index=True)
+    score: Mapped[Decimal] = mapped_column(Numeric(12, 4))
+    setting: Mapped[str] = mapped_column(String(80), default="")
+    reported_by: Mapped[str] = mapped_column(String(24))
+    evidence_url: Mapped[str] = mapped_column(String(1000))
+    source_name: Mapped[str] = mapped_column(String(240))
+    published_at: Mapped[date | None] = mapped_column(Date)
+    verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+    model_version: Mapped[ModelVersion] = relationship(back_populates="benchmark_results")
 
 
 class OfferingFeature(Base):

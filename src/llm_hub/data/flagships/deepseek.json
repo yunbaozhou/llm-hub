@@ -1,0 +1,46 @@
+{
+  "provider": {"slug": "deepseek", "name": "DeepSeek", "headquarters": "China", "website": "https://www.deepseek.com"},
+  "verified_at": "2026-12-24",
+  "sources": {
+    "docs": {"name": "DeepSeek models and pricing", "url": "https://api-docs.deepseek.com/quick_start/pricing", "kind": "official"},
+    "aa": {"name": "Artificial Analysis Intelligence Index v5.1", "url": "https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v5-1", "kind": "independent"}
+  },
+  "defaults": {
+    "context_window": 1000000, "max_output_tokens": 384000,
+    "output_modalities": ["text"],
+    "capabilities": ["reasoning"], "features": ["tool_calling", "structured_output"]
+  },
+  "models": [
+    {
+      "id": "deepseek-flash", "name": "DeepSeek V4.1 Flash", "family": "DeepSeek V4",
+      "id_type": "alias",
+      "summary": {
+        "en": "DeepSeek's fast general model with vision, a switchable thinking mode and a 1M-token context, billed at peak and off-peak rates.",
+        "zh": "DeepSeek 的快速通用模型，支持视觉和可开关的思考模式，上下文 100 万 token，按高峰与非高峰时段计价。"
+      },
+      "input_modalities": ["text", "image"],
+      "weight_access": "open", "evidence": {"weight_access": "aa"},
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "off_peak", "conditions": {"window": "All hours outside the peak window."}, "input": 0.15, "cached_input": 0.003, "output": 0.6},
+        {"name": "peak", "conditions": {"window": "01:00-04:00 and 06:00-10:00 UTC, Monday to Friday."}, "input": 0.3, "cached_input": 0.006, "output": 1.2}
+      ]},
+      "strengths": [],
+      "benchmarks": [
+        {"benchmark": "aa-intelligence-index-v5.1", "score": 38, "setting": "max", "reported_by": "independent", "source": "aa", "published_at": "2026-12-18"}
+      ]
+    },
+    {
+      "id": "deepseek-v4-pro", "name": "DeepSeek V4 Pro", "family": "DeepSeek V4",
+      "summary": {
+        "en": "DeepSeek's larger text model with a switchable thinking mode, a 1M-token context and outputs up to 384K tokens.",
+        "zh": "DeepSeek 更大的文本模型，支持可开关的思考模式，上下文 100 万 token，单次输出最长 38.4 万 token。"
+      },
+      "input_modalities": ["text"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "off_peak", "conditions": {"window": "All hours outside the peak window."}, "input": 0.66, "cached_input": 0.022, "output": 1.98},
+        {"name": "peak", "conditions": {"window": "01:00-04:00 and 06:00-10:00 UTC, Monday to Friday."}, "input": 1.32, "cached_input": 0.044, "output": 3.96}
+      ]},
+      "strengths": []
+    }
+  ]
+}

@@ -33,6 +33,9 @@ def test_fresh_database_migrates_to_active_publication_state() -> None:
         assert "ix_model_versions_is_active" in indexes
         assert sa.inspect(engine).has_table("offering_price_schedules")
         assert sa.inspect(engine).has_table("offering_price_tiers")
+        assert "summary_zh" in columns
+        assert sa.inspect(engine).has_table("model_strengths")
+        assert sa.inspect(engine).has_table("benchmark_results")
     finally:
         if engine is not None:
             engine.dispose()

@@ -1,0 +1,573 @@
+"""Model intelligence: profiles, the strengths index, recommendations and comparisons.
+
+This is the read model behind the public strengths API, the MCP server and the
+web pages. It never invents a score: models are ordered by how many requested
+strengths they evidence and by how strong that evidence is.
+"""
+
+from datetime import UTC, datetime
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session, selectinload
+
+from llm_hub.catalog.provider_metadata import provider_logo_url
+from llm_hub.domain.strengths import (
+    BASIS_LABELS,
+    BASIS_WEIGHT,
+    BENCHMARKS,
+    DIMENSIONS,
+    GROUPS,
+    interpret_task,
+)
+from llm_hub.models import (
+    BenchmarkResult,
+    ModelStrength,
+    ModelVersion,
+    Offering,
+    OfferingPriceSchedule,
+)
+
+FRESH_DAYS = 180
+STALE_DAYS = 365
+DEFAULT_STATUSES = ("active", "preview")
+MAX_COMPARE = 4
+
+
+def _text(en: str | None, zh: str | None, lang: str) -> str | None:
+    return (zh or en) if lang == "zh" else (en or zh)
+
+
+def _number(value: Decimal | None) -> float | None:
+    return None if value is None else float(value)
+
+
+def freshness(verified_at: datetime | None, now: datetime | None = None) -> dict[str, Any]:
+    """How recently a record was checked against its sources."""
+    if verified_at is None:
+        return {"verified_at": None, "age_days": None, "state": "unverified"}
+    if verified_at.tzinfo is None:
+        verified_at = verified_at.replace(tzinfo=UTC)
+    age = ((now or datetime.now(UTC)) - verified_at).days
+    state = "fresh" if age <= FRESH_DAYS else "aging" if age <= STALE_DAYS else "stale"
+    return {"verified_at": verified_at, "age_days": max(age, 0), "state": state}
+
+
+def serialize_strength(item: ModelStrength, lang: str) -> dict[str, Any]:
+    dimension = DIMENSIONS.get(item.dimension_id)
+    return {
+        "dimension": item.dimension_id,
+        "label": dimension.label(lang) if dimension else item.dimension_id,
+        "group": dimension.group if dimension else "quality",
+        "basis": item.basis,
+        "basis_label": BASIS_LABELS.get(item.basis, {}).get(lang, item.basis),
+        "summary": _text(item.summary_en, item.summary_zh, lang),
+        "evidence_url": item.evidence_url,
+        "source_name": item.source_name,
+        "verified_at": item.verified_at,
+    }
+
+
+def sorted_strengths(version: ModelVersion) -> list[ModelStrength]:
+    order = list(DIMENSIONS)
+    return sorted(
+        version.strengths,
+        key=lambda item: (
+            -BASIS_WEIGHT.get(item.basis, 0),
+            order.index(item.dimension_id) if item.dimension_id in order else len(order),
+        ),
+    )
+
+
+def strength_briefs(version: ModelVersion, lang: str = "en") -> list[dict[str, Any]]:
+    """One entry per dimension, keeping the strongest basis."""
+    best: dict[str, ModelStrength] = {}
+    for item in sorted_strengths(version):
+        best.setdefault(item.dimension_id, item)
+    return [
+        {
+            "dimension": item.dimension_id,
+            "label": DIMENSIONS[item.dimension_id].label(lang)
+            if item.dimension_id in DIMENSIONS
+            else item.dimension_id,
+            "basis": item.basis,
+        }
+        for item in best.values()
+    ]
+
+
+def serialize_benchmark(item: BenchmarkResult, lang: str) -> dict[str, Any]:
+    benchmark = BENCHMARKS.get(item.benchmark_id)
+    return {
+        "benchmark": item.benchmark_id,
+        "name": benchmark.name if benchmark else item.benchmark_id,
+        "dimension": benchmark.dimension if benchmark else None,
+        "score": _number(item.score),
+        "unit": benchmark.unit if benchmark else None,
+        "setting": item.setting or None,
+        "reported_by": item.reported_by,
+        "evidence_url": item.evidence_url,
+        "source_name": item.source_name,
+        "published_at": item.published_at,
+    }
+
+
+def headline_price(version: ModelVersion) -> dict[str, Any] | None:
+    """The first tier of the most recently verified price schedule."""
+    schedules = [
+        schedule for offering in version.offerings for schedule in offering.price_schedules
+    ]
+    if not schedules:
+        return None
+    schedule = max(schedules, key=lambda item: item.verified_at)
+    tiers = sorted(schedule.tiers, key=lambda item: item.position)
+    if not tiers:
+        return None
+    first = tiers[0]
+    return {
+        "currency": schedule.currency,
+        "unit_tokens": schedule.unit_tokens,
+        "input": _number(first.input_rate),
+        "cached_input": _number(first.cached_input_rate),
+        "output": _number(first.output_rate),
+        "tier": first.name,
+        "tier_count": len(tiers),
+        "tiers": [
+            {
+                "name": tier.name,
+                "conditions": tier.conditions or {},
+                "input": _number(tier.input_rate),
+                "cached_input": _number(tier.cached_input_rate),
+                "output": _number(tier.output_rate),
+            }
+            for tier in tiers
+        ],
+        "source_url": schedule.source.url,
+        "verified_at": schedule.verified_at,
+    }
+
+
+def serialize_profile(version: ModelVersion, lang: str = "en") -> dict[str, Any]:
+    provider = version.provider
+    features = sorted(
+        {
+            feature.feature_id
+            for offering in version.offerings
+            for feature in offering.features
+            if feature.status != "unsupported"
+        }
+    )
+    return {
+        "id": version.id,
+        "slug": version.slug,
+        "name": version.display_name,
+        "provider": {
+            "slug": provider.slug,
+            "name": provider.name,
+            "logo_url": provider_logo_url(provider.slug, provider.website_url),
+        },
+        "family": version.family.name,
+        "summary": _text(version.description, version.summary_zh, lang),
+        "release_date": version.release_date,
+        "lifecycle": {
+            "status": version.lifecycle_status,
+            "deprecated_at": version.deprecated_at,
+            "retirement_at": version.retirement_at,
+        },
+        "call": [
+            {
+                "channel": offering.channel.slug,
+                "channel_name": offering.channel.name,
+                "channel_type": offering.channel.channel_type,
+                "api_model_id": offering.api_model_id,
+                "id_type": offering.id_type,
+                "status": offering.status,
+            }
+            for offering in sorted(
+                version.offerings,
+                key=lambda item: (item.channel.channel_type != "native", item.id_type != "fixed"),
+            )
+        ],
+        "limits": {
+            "context_window": version.context_window,
+            "max_output_tokens": version.max_output_tokens,
+        },
+        "modalities": {
+            "input": version.input_modalities,
+            "output": version.output_modalities,
+        },
+        "capabilities": sorted(
+            item.capability_id for item in version.capabilities if item.status != "unsupported"
+        ),
+        "features": features,
+        "pricing": headline_price(version),
+        "strengths": [serialize_strength(item, lang) for item in sorted_strengths(version)],
+        "benchmarks": [
+            serialize_benchmark(item, lang)
+            for item in sorted(
+                version.benchmark_results, key=lambda item: (item.benchmark_id, -item.score)
+            )
+        ],
+        "distribution": {
+            "weight_access": version.weight_access,
+            "license_name": version.license_name,
+            "total_parameters": version.total_parameters,
+            "active_parameters": version.active_parameters,
+        },
+        "freshness": freshness(version.verified_at),
+        "links": {
+            "html": f"/models/{version.slug}",
+            "profile": f"/v1/models/{version.slug}/profile",
+            "evidence": f"/v1/model-versions/{version.slug}",
+        },
+    }
+
+
+class IntelService:
+    def __init__(self, session: Session):
+        self.session = session
+
+    def _versions(self) -> list[ModelVersion]:
+        statement = (
+            select(ModelVersion)
+            .where(ModelVersion.is_active.is_(True))
+            .options(
+                selectinload(ModelVersion.provider),
+                selectinload(ModelVersion.family),
+                selectinload(ModelVersion.capabilities),
+                selectinload(ModelVersion.offerings).selectinload(Offering.channel),
+                selectinload(ModelVersion.offerings).selectinload(Offering.features),
+                selectinload(ModelVersion.offerings)
+                .selectinload(Offering.price_schedules)
+                .selectinload(OfferingPriceSchedule.tiers),
+                selectinload(ModelVersion.offerings)
+                .selectinload(Offering.price_schedules)
+                .selectinload(OfferingPriceSchedule.source),
+            )
+        )
+        return list(self.session.scalars(statement).unique().all())
+
+    def find(self, identifier: str) -> ModelVersion | None:
+        """Resolve a catalog id, slug or API model id to one version."""
+        for version in self._versions():
+            if identifier in (version.id, version.slug):
+                return version
+        lowered = identifier.lower()
+        matches = [
+            version
+            for version in self._versions()
+            if any(offering.api_model_id.lower() == lowered for offering in version.offerings)
+            or version.display_name.lower() == lowered
+        ]
+        return max(matches, key=_recency) if matches else None
+
+    def profile(self, identifier: str, lang: str = "en") -> dict[str, Any] | None:
+        version = self.find(identifier)
+        return serialize_profile(version, lang) if version else None
+
+    def strengths_index(self, lang: str = "en") -> dict[str, Any]:
+        counts: dict[str, int] = {}
+        for version in self._versions():
+            for dimension in {item.dimension_id for item in version.strengths}:
+                counts[dimension] = counts.get(dimension, 0) + 1
+        return {
+            "bases": [
+                {"id": basis, "label": labels[lang], "weight": BASIS_WEIGHT[basis]}
+                for basis, labels in BASIS_LABELS.items()
+            ],
+            "groups": [{"id": key, "label": value[lang]} for key, value in GROUPS.items()],
+            "dimensions": [
+                {
+                    "id": dimension.id,
+                    "group": dimension.group,
+                    "label": dimension.label(lang),
+                    "description": dimension.description(lang),
+                    "model_count": counts.get(dimension.id, 0),
+                }
+                for dimension in DIMENSIONS.values()
+            ],
+            "benchmarks": [
+                {
+                    "id": benchmark.id,
+                    "name": benchmark.name,
+                    "dimension": benchmark.dimension,
+                    "unit": benchmark.unit,
+                    "publisher": benchmark.publisher,
+                    "url": benchmark.url,
+                    "description": benchmark.description(lang),
+                    "higher_is_better": benchmark.higher_is_better,
+                }
+                for benchmark in BENCHMARKS.values()
+            ],
+        }
+
+    def recommend(
+        self,
+        *,
+        strengths: list[str] | None = None,
+        task: str | None = None,
+        provider: str | None = None,
+        min_context: int | None = None,
+        input_modalities: list[str] | None = None,
+        features: list[str] | None = None,
+        open_weights: bool | None = None,
+        max_input_price: float | None = None,
+        include_stale: bool = False,
+        limit: int = 5,
+        lang: str = "en",
+    ) -> dict[str, Any]:
+        interpreted = interpret_task(task) if task else []
+        wanted = list(dict.fromkeys([*(strengths or []), *interpreted]))
+        candidates = []
+        for version in self._versions():
+            if version.lifecycle_status not in DEFAULT_STATUSES:
+                continue
+            state = freshness(version.verified_at)["state"]
+            if not include_stale and state in {"stale", "unverified"}:
+                continue
+            if provider and version.provider.slug != provider:
+                continue
+            if min_context and (version.context_window or 0) < min_context:
+                continue
+            if input_modalities and not set(input_modalities) <= set(
+                version.input_modalities or []
+            ):
+                continue
+            if features:
+                supported = {
+                    feature.feature_id
+                    for offering in version.offerings
+                    for feature in offering.features
+                    if feature.status != "unsupported"
+                }
+                if not set(features) <= supported:
+                    continue
+            if open_weights is not None and (version.weight_access == "open") != open_weights:
+                continue
+            price = headline_price(version)
+            if max_input_price is not None and (
+                not price
+                or price["currency"] != "USD"
+                or price["input"] is None
+                or price["input"] > max_input_price
+            ):
+                continue
+            best: dict[str, ModelStrength] = {}
+            for item in sorted_strengths(version):
+                best.setdefault(item.dimension_id, item)
+            matched = [best[dimension] for dimension in wanted if dimension in best]
+            if wanted and not matched:
+                continue
+            candidates.append((version, matched, price))
+
+        def rank(entry: tuple[ModelVersion, list[ModelStrength], Any]) -> tuple[Any, ...]:
+            version, matched, _ = entry
+            top_score = max((float(item.score) for item in version.benchmark_results), default=0.0)
+            return (
+                -len(matched),
+                -sum(BASIS_WEIGHT.get(item.basis, 0) for item in matched),
+                -top_score if not wanted or "overall_intelligence" in wanted else 0,
+                -_recency(version)[0],
+                version.display_name,
+            )
+
+        candidates.sort(key=rank)
+        data = []
+        for position, (version, matched, price) in enumerate(candidates[:limit], start=1):
+            native = next(
+                (item for item in version.offerings if item.channel.channel_type == "native"),
+                version.offerings[0] if version.offerings else None,
+            )
+            data.append(
+                {
+                    "rank": position,
+                    "id": version.id,
+                    "slug": version.slug,
+                    "name": version.display_name,
+                    "provider": {
+                        "slug": version.provider.slug,
+                        "name": version.provider.name,
+                        "logo_url": provider_logo_url(
+                            version.provider.slug, version.provider.website_url
+                        ),
+                    },
+                    "api_model_id": native.api_model_id if native else None,
+                    "summary": _text(version.description, version.summary_zh, lang),
+                    "matched": [serialize_strength(item, lang) for item in matched],
+                    "missing": [
+                        dimension
+                        for dimension in wanted
+                        if dimension not in {item.dimension_id for item in matched}
+                    ],
+                    "other_strengths": [
+                        brief
+                        for brief in strength_briefs(version, lang)
+                        if brief["dimension"] not in wanted
+                    ],
+                    "limits": {
+                        "context_window": version.context_window,
+                        "max_output_tokens": version.max_output_tokens,
+                    },
+                    "pricing": _price_brief(price),
+                    "freshness": freshness(version.verified_at),
+                    "links": {
+                        "html": f"/models/{version.slug}",
+                        "profile": f"/v1/models/{version.slug}/profile",
+                    },
+                }
+            )
+        return {
+            "query": {
+                "strengths": wanted,
+                "task": task,
+                "interpreted_from_task": interpreted,
+                "filters": {
+                    "provider": provider,
+                    "min_context": min_context,
+                    "input_modalities": input_modalities or [],
+                    "features": features or [],
+                    "open_weights": open_weights,
+                    "max_input_price": max_input_price,
+                    "include_stale": include_stale,
+                },
+            },
+            "method": (
+                "Ordered by the number of requested strengths with evidence, then by evidence "
+                "weight (benchmark 3, vendor-stated 2, derived 1), then by most recent release "
+                "or verification. No proprietary score is applied."
+            ),
+            "total_matches": len(candidates),
+            "data": data,
+        }
+
+    def compare(self, identifiers: list[str], lang: str = "en") -> dict[str, Any]:
+        profiles = []
+        missing = []
+        for identifier in identifiers[:MAX_COMPARE]:
+            version = self.find(identifier)
+            if version:
+                profiles.append(serialize_profile(version, lang))
+            else:
+                missing.append(identifier)
+        dimensions = [
+            dimension
+            for dimension in DIMENSIONS
+            if any(
+                strength["dimension"] == dimension
+                for profile in profiles
+                for strength in profile["strengths"]
+            )
+        ]
+        matrix = []
+        for dimension in dimensions:
+            row: dict[str, Any] = {
+                "dimension": dimension,
+                "label": DIMENSIONS[dimension].label(lang),
+                "models": {},
+            }
+            for profile in profiles:
+                claims = [
+                    strength
+                    for strength in profile["strengths"]
+                    if strength["dimension"] == dimension
+                ]
+                row["models"][profile["slug"]] = (
+                    {
+                        "basis": claims[0]["basis"],
+                        "basis_label": claims[0]["basis_label"],
+                        "summary": claims[0]["summary"],
+                        "evidence_url": claims[0]["evidence_url"],
+                    }
+                    if claims
+                    else None
+                )
+            matrix.append(row)
+        return {"models": profiles, "strength_matrix": matrix, "not_found": missing}
+
+    def search(
+        self,
+        *,
+        q: str | None = None,
+        provider: str | None = None,
+        strength: str | None = None,
+        include_stale: bool = True,
+        limit: int = 10,
+        lang: str = "en",
+    ) -> list[dict[str, Any]]:
+        statement = select(ModelVersion.id).where(ModelVersion.is_active.is_(True))
+        if q:
+            pattern = f"%{q.strip()}%"
+            statement = statement.where(
+                or_(
+                    ModelVersion.display_name.ilike(pattern),
+                    ModelVersion.external_id.ilike(pattern),
+                    ModelVersion.offerings.any(Offering.api_model_id.ilike(pattern)),
+                )
+            )
+        ids = set(self.session.scalars(statement).all())
+        rows = []
+        for version in sorted(self._versions(), key=_recency, reverse=True):
+            if version.id not in ids:
+                continue
+            if provider and version.provider.slug != provider:
+                continue
+            if strength and strength not in {item.dimension_id for item in version.strengths}:
+                continue
+            if not include_stale and freshness(version.verified_at)["state"] == "stale":
+                continue
+            rows.append(card(version, lang))
+            if len(rows) >= limit:
+                break
+        return rows
+
+
+def card(version: ModelVersion, lang: str = "en") -> dict[str, Any]:
+    """A compact summary used in lists."""
+    native = next(
+        (item for item in version.offerings if item.channel.channel_type == "native"),
+        version.offerings[0] if version.offerings else None,
+    )
+    return {
+        "id": version.id,
+        "slug": version.slug,
+        "name": version.display_name,
+        "provider": {
+            "slug": version.provider.slug,
+            "name": version.provider.name,
+            "logo_url": provider_logo_url(version.provider.slug, version.provider.website_url),
+        },
+        "family": version.family.name,
+        "api_model_id": native.api_model_id if native else None,
+        "summary": _text(version.description, version.summary_zh, lang),
+        "status": version.lifecycle_status,
+        "release_date": version.release_date,
+        "strengths": strength_briefs(version, lang),
+        "limits": {
+            "context_window": version.context_window,
+            "max_output_tokens": version.max_output_tokens,
+        },
+        "input_modalities": version.input_modalities,
+        "weight_access": version.weight_access,
+        "pricing": _price_brief(headline_price(version)),
+        "freshness": freshness(version.verified_at),
+    }
+
+
+def _price_brief(price: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not price:
+        return None
+    return {
+        key: price[key]
+        for key in ("currency", "unit_tokens", "input", "cached_input", "output", "tier_count")
+    }
+
+
+def _recency(version: ModelVersion) -> tuple[float, str]:
+    moments = []
+    if version.verified_at:
+        moments.append(version.verified_at.replace(tzinfo=None))
+    if version.release_date:
+        moments.append(datetime.combine(version.release_date, datetime.min.time()))
+    latest = max(moments) if moments else datetime(1970, 1, 1)
+    return (latest.timestamp(), version.display_name)

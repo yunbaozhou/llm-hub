@@ -5,6 +5,7 @@ from sqlalchemy import Select, String, and_, asc, cast, desc, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from llm_hub.api.pagination import Cursor, decode_cursor, encode_cursor
+from llm_hub.catalog.intel import freshness, strength_briefs
 from llm_hub.catalog.provider_metadata import provider_logo_url
 from llm_hub.domain.enums import (
     LifecycleStatus,
@@ -22,6 +23,7 @@ from llm_hub.models import (
     FieldEvidence,
     ModelCapability,
     ModelFamily,
+    ModelStrength,
     ModelVersion,
     Offering,
     OfferingFeature,
@@ -31,6 +33,7 @@ from llm_hub.models import (
 )
 
 SORT_FIELDS = {
+    "verified_at": ModelVersion.verified_at,
     "release_date": ModelVersion.release_date,
     "first_seen_at": ModelVersion.first_seen_at,
     "updated_at": ModelVersion.updated_at,
@@ -150,6 +153,8 @@ def serialize_version(version: ModelVersion) -> dict[str, Any]:
         },
         "confidence": version.confidence,
         "verified_at": version.verified_at,
+        "strengths": strength_briefs(version),
+        "freshness": freshness(version.verified_at),
     }
 
 
@@ -402,6 +407,7 @@ class CatalogService:
         output_modalities: list[str],
         use_cases: list[str],
         weight_access: list[str],
+        strengths: list[str] | None = None,
         released_after: date | None,
         released_before: date | None,
         sort: str,
@@ -491,6 +497,10 @@ class CatalogService:
                 )
         if weight_access:
             statement = statement.where(ModelVersion.weight_access.in_(weight_access))
+        for strength in strengths or []:
+            statement = statement.where(
+                ModelVersion.strengths.any(ModelStrength.dimension_id == strength)
+            )
         if released_after:
             statement = statement.where(ModelVersion.release_date >= released_after)
         if released_before:
@@ -501,7 +511,10 @@ class CatalogService:
                 statement, sort_column, decoded, descending, sort_name
             )
         order = desc if descending else asc
-        statement = statement.order_by(order(sort_column), order(ModelVersion.id))
+        # Missing sort values always come last, so keyset pagination stays total.
+        statement = statement.order_by(
+            asc(sort_column.is_(None)), order(sort_column), order(ModelVersion.id)
+        )
         rows = list(self.session.scalars(statement.limit(limit + 1)).unique().all())
         has_more = len(rows) > limit
         rows = rows[:limit]
@@ -719,19 +732,26 @@ class CatalogService:
         descending: bool,
         sort_name: str,
     ) -> Select[Any]:
-        cursor_value: Any = cursor.value
-        if sort_name == "release_date" and cursor.value:
-            cursor_value = date.fromisoformat(cursor.value)
-        elif sort_name in {"first_seen_at", "updated_at"} and cursor.value:
-            cursor_value = datetime.fromisoformat(cursor.value)
-        comparison = sort_column < cursor_value if descending else sort_column > cursor_value
         id_comparison = (
             ModelVersion.id < cursor.entity_id
             if descending
             else ModelVersion.id > cursor.entity_id
         )
+        if not cursor.value:
+            # The cursor row had no sort value, so only later rows of the null block remain.
+            return statement.where(and_(sort_column.is_(None), id_comparison))
+        cursor_value: Any = cursor.value
+        if sort_name == "release_date":
+            cursor_value = date.fromisoformat(cursor.value)
+        elif sort_name in {"first_seen_at", "updated_at", "verified_at"}:
+            cursor_value = datetime.fromisoformat(cursor.value)
+        comparison = sort_column < cursor_value if descending else sort_column > cursor_value
         return statement.where(
-            or_(comparison, and_(sort_column == cursor_value, id_comparison))
+            or_(
+                comparison,
+                and_(sort_column == cursor_value, id_comparison),
+                sort_column.is_(None),
+            )
         )
 
 

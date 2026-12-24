@@ -1,0 +1,46 @@
+{
+  "provider": {"slug": "alibaba", "name": "Alibaba Cloud", "headquarters": "China", "website": "https://www.alibabacloud.com"},
+  "verified_at": "2026-12-24",
+  "sources": {
+    "docs": {"name": "Alibaba Cloud Model Studio Qwen billing", "url": "https://help.aliyun.com/zh/model-studio/developer-reference/billing-for-tongyiqianwen", "kind": "official"}
+  },
+  "defaults": {"capabilities": ["reasoning"], "features": ["prompt_caching"]},
+  "models": [
+    {
+      "id": "qwen4-max", "name": "Qwen4-Max", "family": "Qwen Max",
+      "summary": {
+        "en": "The newest model in Alibaba's top Qwen Max tier, with thinking and non-thinking modes and one flat price up to 1M tokens.",
+        "zh": "阿里通义千问最高档 Max 系列的最新型号，支持思考与非思考模式，100 万 token 以内统一价。"
+      },
+      "features": ["batch", "prompt_caching"],
+      "pricing": {"currency": "CNY", "tiers": [
+        {"name": "standard", "conditions": {"max_tokens": 1000000, "region": "China (Beijing)"}, "input": 10, "cached_input": 1, "output": 30}
+      ]},
+      "strengths": []
+    },
+    {
+      "id": "qwen3.7-plus", "name": "Qwen3.7-Plus", "family": "Qwen Plus",
+      "summary": {
+        "en": "Alibaba's balanced Qwen Plus tier, priced in two steps by request size up to 1M tokens.",
+        "zh": "阿里通义千问的均衡档 Plus 型号，按请求长度分两档计价，最长 100 万 token。"
+      },
+      "features": ["batch", "prompt_caching"],
+      "pricing": {"currency": "CNY", "tiers": [
+        {"name": "up_to_256k", "conditions": {"max_tokens": 256000, "region": "China (Beijing)"}, "input": 2, "cached_input": 0.2, "output": 8},
+        {"name": "256k_to_1m", "conditions": {"min_tokens": 256001, "max_tokens": 1000000, "region": "China (Beijing)"}, "input": 6, "cached_input": 0.6, "output": 24}
+      ]},
+      "strengths": []
+    },
+    {
+      "id": "qwen3.8-flash", "name": "Qwen3.8-Flash", "family": "Qwen Flash",
+      "summary": {
+        "en": "Alibaba's low-cost Qwen Flash tier, with thinking and non-thinking modes and one flat price up to 1M tokens.",
+        "zh": "阿里通义千问的低成本 Flash 型号，支持思考与非思考模式，100 万 token 以内统一价。"
+      },
+      "pricing": {"currency": "CNY", "tiers": [
+        {"name": "standard", "conditions": {"max_tokens": 1000000, "region": "China (Beijing)"}, "input": 0.8, "cached_input": 0.08, "output": 2.7}
+      ]},
+      "strengths": []
+    }
+  ]
+}
