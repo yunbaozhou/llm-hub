@@ -1,0 +1,81 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: llm_hub
+      POSTGRES_USER: llm_hub
+      POSTGRES_PASSWORD: llm_hub_local
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U llm_hub -d llm_hub"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    volumes:
+      - redis-data:/data
+
+  api:
+    build: .
+    environment:
+      LLM_HUB_ENVIRONMENT: development
+      LLM_HUB_DATABASE_URL: postgresql+psycopg://llm_hub:llm_hub_local@postgres:5432/llm_hub
+      LLM_HUB_REDIS_URL: redis://redis:6379/0
+      LLM_HUB_CURSOR_SECRET: ${LLM_HUB_CURSOR_SECRET:-local-compose-cursor-secret}
+      LLM_HUB_REQUIRE_API_KEY: ${LLM_HUB_REQUIRE_API_KEY:-false}
+      LLM_HUB_BOOTSTRAP_API_KEY: ${LLM_HUB_BOOTSTRAP_API_KEY:-}
+      LLM_HUB_PROVIDER_API_KEYS: ${LLM_HUB_PROVIDER_API_KEYS:-{}}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - snapshots:/app/var/snapshots
+
+  worker:
+    build: .
+    command: ["celery", "-A", "llm_hub.tasks:celery_app", "worker", "--loglevel=INFO"]
+    environment:
+      LLM_HUB_ENVIRONMENT: development
+      LLM_HUB_DATABASE_URL: postgresql+psycopg://llm_hub:llm_hub_local@postgres:5432/llm_hub
+      LLM_HUB_REDIS_URL: redis://redis:6379/0
+      LLM_HUB_PROVIDER_API_KEYS: ${LLM_HUB_PROVIDER_API_KEYS:-{}}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - snapshots:/app/var/snapshots
+
+  scheduler:
+    build: .
+    command: ["celery", "-A", "llm_hub.tasks:celery_app", "beat", "--loglevel=INFO"]
+    environment:
+      LLM_HUB_ENVIRONMENT: development
+      LLM_HUB_DATABASE_URL: postgresql+psycopg://llm_hub:llm_hub_local@postgres:5432/llm_hub
+      LLM_HUB_REDIS_URL: redis://redis:6379/0
+      LLM_HUB_PROVIDER_API_KEYS: ${LLM_HUB_PROVIDER_API_KEYS:-{}}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  redis-data:
+  snapshots:
+

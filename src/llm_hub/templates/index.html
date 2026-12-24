@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="可追溯、持续更新的大模型版本目录与机器可读元数据服务。">
+  <meta name="theme-color" content="#09090b">
+  <title>{{ app_name }} · 模型版本目录</title>
+  <link rel="icon" href="{{ url_for('static', path='/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}">
+  <script defer src="{{ url_for('static', path='/app.js') }}"></script>
+</head>
+<body data-page="catalog">
+  <a class="skip-link" href="#catalog-results">跳到模型目录</a>
+
+  <div class="ambient ambient-header" aria-hidden="true">
+    <div class="ambient-orb ambient-orb-a"></div>
+    <div class="ambient-orb ambient-orb-b"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="LLM Hub 首页">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-text">LLM Hub</span>
+    </a>
+    <nav class="primary-nav" aria-label="主导航">
+      <a class="nav-link is-active" href="/">目录</a>
+      <a class="nav-link" href="/providers">厂商</a>
+      <a class="nav-link nav-link-muted" href="/api">API</a>
+    </nav>
+    <div class="topbar-actions">
+      <button class="icon-button" id="theme-toggle" type="button" title="切换主题" aria-label="切换深浅主题">
+        <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="hero page-heading" aria-labelledby="page-title">
+      <div class="hero-copy page-heading-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span>官方数据 · 持续核验</p>
+        <h1 id="page-title">大模型版本目录</h1>
+        <p class="hero-lead">在分散的厂商文档之外，统一查找 API 模型 ID、能力边界、生命周期状态与可追溯证据。</p>
+      </div>
+      <dl class="summary-metrics hero-stats" aria-label="目录统计">
+        <div>
+          <dt>接入厂商</dt>
+          <dd id="provider-count">—</dd>
+        </div>
+        <div>
+          <dt>模型版本</dt>
+          <dd id="model-count">—</dd>
+        </div>
+        <div class="summary-metric-time">
+          <dt>最近核验</dt>
+          <dd id="verified-date">—</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="catalog-section" id="catalog" aria-labelledby="results-heading">
+      <div class="section-head catalog-head">
+        <div>
+          <h2 id="results-heading">全部模型</h2>
+          <p id="results-count" class="section-desc" aria-live="polite">正在读取目录…</p>
+        </div>
+      </div>
+
+      <div class="catalog-layout">
+        <aside class="catalog-sidebar">
+          <div class="sidebar-inner">
+            <div class="filter-panel" id="filter-panel">
+              <div class="filter-panel-header">
+                <h3>筛选</h3>
+                <button class="text-button" id="clear-filters" type="button">清除</button>
+              </div>
+              <div class="filter-groups">
+                <fieldset>
+                  <legend>厂商</legend>
+                  <label class="select-field">
+                    <select id="provider-select"><option value="">全部厂商</option></select>
+                  </label>
+                </fieldset>
+                <fieldset>
+                  <legend>生命周期</legend>
+                  <div class="check-grid">
+                    <label class="check-pill"><input type="checkbox" name="status" value="active"><span>可用</span></label>
+                    <label class="check-pill"><input type="checkbox" name="status" value="preview"><span>预览</span></label>
+                    <label class="check-pill"><input type="checkbox" name="status" value="deprecated"><span>废弃</span></label>
+                    <label class="check-pill"><input type="checkbox" name="status" value="retired"><span>下线</span></label>
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>模型能力</legend>
+                  <div class="check-grid check-grid-wide">
+                    <label class="check-pill"><input type="checkbox" name="capability" value="reasoning"><span>推理</span></label>
+                    <label class="check-pill"><input type="checkbox" name="capability" value="multilingual"><span>多语言</span></label>
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>调用特性</legend>
+                  <div class="check-grid check-grid-wide">
+                    <label class="check-pill"><input type="checkbox" name="offering_feature" value="tool_calling"><span>工具调用</span></label>
+                    <label class="check-pill"><input type="checkbox" name="offering_feature" value="structured_output"><span>结构化输出</span></label>
+                    <label class="check-pill"><input type="checkbox" name="offering_feature" value="streaming"><span>流式输出</span></label>
+                    <label class="check-pill"><input type="checkbox" name="offering_feature" value="batch"><span>批处理</span></label>
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>输入模态</legend>
+                  <div class="check-grid check-grid-wide">
+                    <label class="check-pill"><input type="checkbox" name="input_modality" value="text"><span>文本</span></label>
+                    <label class="check-pill"><input type="checkbox" name="input_modality" value="image"><span>图像</span></label>
+                    <label class="check-pill"><input type="checkbox" name="input_modality" value="audio"><span>音频</span></label>
+                    <label class="check-pill"><input type="checkbox" name="input_modality" value="video"><span>视频</span></label>
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>权重开放</legend>
+                  <div class="check-grid">
+                    <label class="check-pill"><input type="checkbox" name="weight_access" value="open"><span>开放</span></label>
+                    <label class="check-pill"><input type="checkbox" name="weight_access" value="restricted"><span>受限</span></label>
+                    <label class="check-pill"><input type="checkbox" name="weight_access" value="closed"><span>关闭</span></label>
+                    <label class="check-pill"><input type="checkbox" name="weight_access" value="unknown"><span>未知</span></label>
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>发布时间</legend>
+                  <label class="date-field"><span>起</span><input id="released-after" type="date"></label>
+                  <label class="date-field"><span>止</span><input id="released-before" type="date"></label>
+                </fieldset>
+              </div>
+              <button class="primary-button filter-done" id="filter-done" type="button">应用筛选</button>
+            </div>
+          </div>
+        </aside>
+
+        <div class="catalog-main">
+          <div class="catalog-toolbar">
+            <label class="search-field search-field-main">
+              <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/></svg>
+              <span class="visually-hidden">搜索模型、家族或 API ID</span>
+              <input id="search-input" type="search" autocomplete="off" placeholder="搜索模型、家族或 API ID">
+            </label>
+            <button class="toolbar-button toolbar-filter-mobile" id="filter-trigger" type="button" aria-controls="filter-panel" aria-expanded="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+              筛选
+              <span class="filter-count" id="filter-count" hidden>0</span>
+            </button>
+            <label class="sort-field">
+              <span class="visually-hidden">排序</span>
+              <select id="sort-select">
+                <option value="-release_date">最新发布</option>
+                <option value="-first_seen_at">最近发现</option>
+                <option value="display_name">名称 A–Z</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="active-filters" class="active-filters" aria-live="polite"></div>
+          <div id="catalog-results" class="model-list" aria-live="polite" aria-busy="true">
+            <div class="model-skeleton"></div>
+            <div class="model-skeleton"></div>
+            <div class="model-skeleton"></div>
+          </div>
+          <div id="empty-state" class="state-panel" hidden>
+            <div class="state-icon" aria-hidden="true">∅</div>
+            <h3>没有匹配的模型</h3>
+            <p>试试更短的关键词，或放宽筛选条件。</p>
+            <button class="secondary-button" type="button" data-clear-filters>重置筛选</button>
+          </div>
+          <div id="error-state" class="state-panel state-error" hidden>
+            <h3>目录暂时无法读取</h3>
+            <p id="error-message">请稍后重试。</p>
+            <button class="secondary-button" id="retry-button" type="button">重新加载</button>
+          </div>
+          <button class="load-more" id="load-more" type="button" hidden>加载更多</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>机器可读元数据 · <a href="/api">API 工作台</a></p>
+  </footer>
+
+  <dialog class="detail-dialog" id="model-dialog" aria-labelledby="detail-title">
+    <div class="dialog-header">
+      <div>
+        <p id="detail-provider" class="detail-provider"></p>
+        <h2 id="detail-title">模型详情</h2>
+      </div>
+      <button class="icon-button icon-button-ghost" id="dialog-close" type="button" aria-label="关闭详情">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="detail-content" class="dialog-content"></div>
+  </dialog>
+  <div class="mobile-scrim" id="mobile-scrim" hidden></div>
+  <noscript><div class="noscript">此目录需要 JavaScript 来执行搜索和筛选。API 文档仍可直接访问。</div></noscript>
+</body>
+</html>

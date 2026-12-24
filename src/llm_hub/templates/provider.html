@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="模型厂商、模型版本、可用渠道与来源核验详情。">
+  <meta name="theme-color" content="#09090b">
+  <title>{{ app_name }} · 厂商详情</title>
+  <link rel="icon" href="{{ url_for('static', path='/favicon.svg') }}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}">
+  <script defer src="{{ url_for('static', path='/provider.js') }}"></script>
+</head>
+<body data-page="provider" data-provider-slug="{{ provider_slug }}">
+  <a class="skip-link" href="#vendor-models">跳到模型版本</a>
+
+  <div class="ambient ambient-subtle" aria-hidden="true">
+    <div class="ambient-orb ambient-orb-a"></div>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="LLM Hub 首页">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-text">LLM Hub</span>
+    </a>
+    <nav class="primary-nav" aria-label="主导航">
+      <a class="nav-link" href="/">目录</a>
+      <a class="nav-link is-active" href="/providers">厂商</a>
+      <a class="nav-link nav-link-muted" href="/api">API</a>
+    </nav>
+    <div class="topbar-actions">
+      <button class="icon-button" id="theme-toggle" type="button" title="切换主题" aria-label="切换深浅主题">
+        <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="page-shell vendor-page" id="provider-content">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="/">目录</a>
+      <span class="breadcrumb-sep" aria-hidden="true">/</span>
+      <a href="/providers">厂商</a>
+      <span class="breadcrumb-sep" aria-hidden="true">/</span>
+      <span id="breadcrumb-name" class="breadcrumb-current">读取中</span>
+    </nav>
+
+    <div id="provider-loading" class="vendor-loading" aria-label="正在读取厂商详情">
+      <div class="vendor-loading-hero"></div>
+      <div class="vendor-loading-lines"><span></span><span></span><span></span></div>
+    </div>
+
+    <div id="provider-error" class="state-panel state-error" hidden>
+      <h1>无法读取厂商信息</h1>
+      <p id="provider-error-message">请稍后重试。</p>
+      <a class="secondary-button" href="/providers">返回厂商目录</a>
+    </div>
+
+    <div id="provider-view" hidden>
+      <header class="vendor-hero" id="vendor-hero">
+        <div class="vendor-hero-glow" aria-hidden="true"></div>
+        <div class="vendor-hero-grid">
+          <div class="vendor-identity">
+            <div class="vendor-emblem" id="provider-emblem" aria-hidden="true"></div>
+            <div class="vendor-identity-copy">
+              <p class="vendor-slug" id="provider-slug"></p>
+              <h1 id="provider-name"></h1>
+              <p id="provider-description" class="vendor-tagline"></p>
+              <p class="vendor-location" id="provider-location"></p>
+            </div>
+          </div>
+          <div class="vendor-hero-card">
+            <dl class="summary-metrics vendor-hero-stats">
+              <div><dt>模型版本</dt><dd id="metric-models">0</dd></div>
+              <div><dt>模型家族</dt><dd id="metric-families">0</dd></div>
+              <div><dt>可用渠道</dt><dd id="metric-channels">0</dd></div>
+              <div class="summary-metric-time"><dt>最近核验</dt><dd id="metric-verified">读取中</dd></div>
+            </dl>
+            <div class="vendor-hero-actions">
+              <a class="primary-button" id="provider-website" href="#" target="_blank" rel="noopener noreferrer">
+                官方网站
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg>
+              </a>
+              <a class="secondary-button" id="catalog-deep-link" href="/">在总目录中筛选</a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <nav class="vendor-subnav" aria-label="厂商页分区">
+        <span class="vendor-subnav-indicator" aria-hidden="true"></span>
+        <a class="vendor-subnav-link is-active" href="#vendor-models">模型版本</a>
+        <a class="vendor-subnav-link" id="vendor-channels-link" href="#vendor-channels" hidden>可用渠道</a>
+        <a class="vendor-subnav-link" href="#vendor-sources">来源与核验</a>
+      </nav>
+
+      <section class="vendor-section" id="vendor-models" aria-labelledby="vendor-models-heading">
+        <div class="vendor-section-head">
+          <h2 id="vendor-models-heading">模型版本</h2>
+          <label class="search-field vendor-model-search">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/></svg>
+            <span class="visually-hidden">筛选本页模型</span>
+            <input id="vendor-model-search" type="search" autocomplete="off" placeholder="筛选模型或 API ID">
+          </label>
+        </div>
+        <div id="family-filter" class="family-filter" role="toolbar" aria-label="按模型家族筛选" hidden></div>
+        <div class="registry-table" role="table" aria-label="模型版本列表">
+          <div class="registry-table-head" role="row">
+            <span role="columnheader">模型</span>
+            <span role="columnheader">API 模型 ID</span>
+            <span role="columnheader">上下文</span>
+            <span role="columnheader">发布</span>
+            <span role="columnheader">状态</span>
+            <span class="visually-hidden" role="columnheader">操作</span>
+          </div>
+          <div id="provider-models" class="registry-table-body"></div>
+        </div>
+        <p id="vendor-models-empty" class="vendor-empty-note" hidden>当前筛选下没有模型。</p>
+      </section>
+
+      <div class="vendor-panels">
+        <section class="vendor-panel" id="vendor-channels" aria-labelledby="vendor-channels-heading" hidden>
+          <h2 id="vendor-channels-heading">可用渠道</h2>
+          <div id="provider-channels" class="channel-cards"></div>
+        </section>
+        <section class="vendor-panel" id="vendor-sources" aria-labelledby="vendor-sources-heading">
+          <h2 id="vendor-sources-heading">来源与核验</h2>
+          <div id="provider-sources" class="source-cards"></div>
+          <p id="vendor-sources-empty" class="vendor-empty-note" hidden>暂无已登记的官方来源。</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>机器可读元数据 · <a href="/api">API 工作台</a></p>
+  </footer>
+
+  <dialog class="detail-dialog" id="model-dialog" aria-labelledby="detail-title">
+    <div class="dialog-header">
+      <div>
+        <p id="detail-provider" class="detail-provider"></p>
+        <h2 id="detail-title">模型详情</h2>
+      </div>
+      <button class="icon-button icon-button-ghost" id="dialog-close" type="button" aria-label="关闭详情">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="detail-content" class="dialog-content"></div>
+  </dialog>
+</body>
+</html>

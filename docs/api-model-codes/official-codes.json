@@ -1,0 +1,2090 @@
+{
+  "verified_at": "2026-10-21",
+  "records": [
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-6-astra",
+      "display_name": "GPT-6 Astra",
+      "api_model_id": "gpt-6-astra",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://developers.openai.com/api/docs/models",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning",
+        "multilingual"
+      ],
+      "offering_features": [
+        "tool_calling"
+      ],
+      "use_cases": [
+        "coding",
+        "vision_understanding"
+      ],
+      "context_window": 1050000,
+      "max_output_tokens": 128000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-6-luna",
+      "display_name": "GPT-6 Luna",
+      "api_model_id": "gpt-6-luna",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://developers.openai.com/api/docs/models",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning",
+        "multilingual"
+      ],
+      "offering_features": [
+        "tool_calling"
+      ],
+      "use_cases": [
+        "vision_understanding"
+      ],
+      "context_window": 1050000,
+      "max_output_tokens": 128000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-6.1-sol",
+      "display_name": "GPT-6.1 Sol",
+      "api_model_id": "gpt-6.1-sol",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://developers.openai.com/api/docs/models",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning",
+        "multilingual"
+      ],
+      "offering_features": [
+        "tool_calling"
+      ],
+      "use_cases": [
+        "vision_understanding"
+      ],
+      "context_window": 1050000,
+      "max_output_tokens": 128000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-6-sol",
+      "display_name": "GPT-6 Sol",
+      "api_model_id": "gpt-6-sol",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-6-sol",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning",
+        "multilingual"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "use_cases": [
+        "vision_understanding"
+      ],
+      "context_window": 1050000,
+      "max_output_tokens": 128000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-5.6-cyber",
+      "display_name": "GPT-5.6-Cyber",
+      "api_model_id": "gpt-5.6-cyber",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-5.6-cyber",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 400000,
+      "max_output_tokens": 128000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-5.6-luna",
+      "display_name": "GPT-5.6 Luna",
+      "api_model_id": "gpt-5.6-luna",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 1050000,
+      "max_output_tokens": 128000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-5.6-sol",
+      "display_name": "GPT-5.6 Sol",
+      "api_model_id": "gpt-5.6-sol",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-5.6-sol",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 1050000,
+      "max_output_tokens": 128000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-5.6-terra",
+      "display_name": "GPT-5.6 Terra",
+      "api_model_id": "gpt-5.6-terra",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-5.6-terra",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 1050000,
+      "max_output_tokens": 128000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-5.5",
+      "display_name": "GPT-5.5",
+      "api_model_id": "gpt-5.5",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-5.5",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 1050000,
+      "max_output_tokens": 128000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-5.4-mini",
+      "display_name": "GPT-5.4 mini",
+      "api_model_id": "gpt-5.4-mini",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-5.4-mini",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 400000,
+      "max_output_tokens": 128000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-5.4-nano",
+      "display_name": "GPT-5.4 nano",
+      "api_model_id": "gpt-5.4-nano",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-5.4-nano",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 400000,
+      "max_output_tokens": 128000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-5.4-pro",
+      "display_name": "GPT-5.4-Pro",
+      "api_model_id": "gpt-5.4-pro",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-5.4-pro",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling"
+      ],
+      "context_window": 1050000,
+      "max_output_tokens": 128000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-5.4",
+      "display_name": "GPT-5.4",
+      "api_model_id": "gpt-5.4",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-5.4",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 1050000,
+      "max_output_tokens": 128000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-5.3-codex",
+      "display_name": "GPT-5.3-Codex",
+      "api_model_id": "gpt-5.3-codex",
+      "id_type": "fixed",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-5.3-codex",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "use_cases": [
+        "coding"
+      ],
+      "context_window": 400000,
+      "max_output_tokens": 128000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-5.2",
+      "display_name": "GPT-5.2",
+      "api_model_id": "gpt-5.2",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-5.2",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 400000,
+      "max_output_tokens": 128000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-5.1",
+      "display_name": "GPT-5.1",
+      "api_model_id": "gpt-5.1",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-5.1",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 400000,
+      "max_output_tokens": 128000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-5-pro",
+      "display_name": "GPT-5 Pro",
+      "api_model_id": "gpt-5-pro",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-5-pro",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 400000,
+      "max_output_tokens": 272000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-5",
+      "display_name": "GPT-5",
+      "api_model_id": "gpt-5",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-5",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 400000,
+      "max_output_tokens": 128000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-5-mini",
+      "display_name": "GPT-5 mini",
+      "api_model_id": "gpt-5-mini",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-5-mini",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 400000,
+      "max_output_tokens": 128000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-5-nano",
+      "display_name": "GPT-5 nano",
+      "api_model_id": "gpt-5-nano",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-5-nano",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 400000,
+      "max_output_tokens": 128000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "o3-pro",
+      "display_name": "o3-pro",
+      "api_model_id": "o3-pro",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/o3-pro",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 200000,
+      "max_output_tokens": 100000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "o3",
+      "display_name": "o3",
+      "api_model_id": "o3",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/o3",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 200000,
+      "max_output_tokens": 100000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "o4-mini",
+      "display_name": "o4-mini",
+      "api_model_id": "o4-mini",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/o4-mini",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 200000,
+      "max_output_tokens": 100000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "o1-pro",
+      "display_name": "o1-pro",
+      "api_model_id": "o1-pro",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/o1-pro",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 200000,
+      "max_output_tokens": 100000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "o3-mini",
+      "display_name": "o3-mini",
+      "api_model_id": "o3-mini",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/o3-mini",
+      "input_modalities": [
+        "text"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 200000,
+      "max_output_tokens": 100000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "o1",
+      "display_name": "o1",
+      "api_model_id": "o1",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/o1",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 200000,
+      "max_output_tokens": 100000
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "o1-preview",
+      "display_name": "o1-preview",
+      "api_model_id": "o1-preview",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/o1-preview",
+      "input_modalities": [
+        "text"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 128000,
+      "max_output_tokens": 32768
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "o1-mini",
+      "display_name": "o1-mini",
+      "api_model_id": "o1-mini",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/o1-mini",
+      "input_modalities": [
+        "text"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "context_window": 128000,
+      "max_output_tokens": 65536
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-4.1-nano",
+      "display_name": "GPT-4.1 nano",
+      "api_model_id": "gpt-4.1-nano",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-4.1-nano",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 1047576,
+      "max_output_tokens": 32768
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-4.1-mini",
+      "display_name": "GPT-4.1 mini",
+      "api_model_id": "gpt-4.1-mini",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-4.1-mini",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 1047576,
+      "max_output_tokens": 32768
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-4.1",
+      "display_name": "GPT-4.1",
+      "api_model_id": "gpt-4.1",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-4.1",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 1047576,
+      "max_output_tokens": 32768
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-4o-mini",
+      "display_name": "GPT-4o mini",
+      "api_model_id": "gpt-4o-mini",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-4o-mini",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 128000,
+      "max_output_tokens": 16384
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-4o",
+      "display_name": "GPT-4o",
+      "api_model_id": "gpt-4o",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-4o",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "context_window": 128000,
+      "max_output_tokens": 16384
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-4-turbo",
+      "display_name": "GPT-4 Turbo",
+      "api_model_id": "gpt-4-turbo",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-4-turbo",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "offering_features": [
+        "tool_calling"
+      ],
+      "context_window": 128000,
+      "max_output_tokens": 4096
+    },
+    {
+      "provider": "openai",
+      "model_external_id": "gpt-4",
+      "display_name": "GPT-4",
+      "api_model_id": "gpt-4",
+      "id_type": "alias",
+      "status": "deprecated",
+      "source_url": "https://developers.openai.com/api/docs/models/gpt-4",
+      "input_modalities": [
+        "text"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "context_window": 8192,
+      "max_output_tokens": 8192
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-fable-5.1",
+      "display_name": "Claude Fable 5.1",
+      "api_model_id": "claude-fable-5-1",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://platform.claude.com/docs/en/models/overview",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning",
+        "multilingual"
+      ],
+      "offering_features": [
+        "tool_calling"
+      ],
+      "use_cases": [
+        "agent",
+        "vision_understanding"
+      ]
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-opus-5.5",
+      "display_name": "Claude Opus 5.5",
+      "api_model_id": "claude-opus-5-5",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://platform.claude.com/docs/en/models/overview",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning",
+        "multilingual"
+      ],
+      "offering_features": [
+        "tool_calling"
+      ],
+      "use_cases": [
+        "coding",
+        "agent",
+        "vision_understanding"
+      ]
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-sonnet-5.5",
+      "display_name": "Claude Sonnet 5.5",
+      "api_model_id": "claude-sonnet-5-5",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://platform.claude.com/docs/en/models/overview",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning",
+        "multilingual"
+      ],
+      "offering_features": [
+        "tool_calling"
+      ],
+      "use_cases": [
+        "vision_understanding"
+      ]
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-haiku-5.5",
+      "display_name": "Claude Haiku 5.5",
+      "api_model_id": "claude-haiku-5-5",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://platform.claude.com/docs/en/models/overview",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning",
+        "multilingual"
+      ],
+      "offering_features": [
+        "tool_calling"
+      ],
+      "use_cases": [
+        "vision_understanding"
+      ]
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-mythos-5.1",
+      "display_name": "Claude Mythos 5.1",
+      "api_model_id": "claude-mythos-5-1",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-fable-5",
+      "display_name": "Claude Fable 5",
+      "api_model_id": "claude-fable-5",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-mythos-5",
+      "display_name": "Claude Mythos 5",
+      "api_model_id": "claude-mythos-5",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-opus-5",
+      "display_name": "Claude Opus 5",
+      "api_model_id": "claude-opus-5",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-sonnet-5",
+      "display_name": "Claude Sonnet 5",
+      "api_model_id": "claude-sonnet-5",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-opus-4.8",
+      "display_name": "Claude Opus 4.8",
+      "api_model_id": "claude-opus-4-8",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-opus-4.7",
+      "display_name": "Claude Opus 4.7",
+      "api_model_id": "claude-opus-4-7",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-opus-4.6",
+      "display_name": "Claude Opus 4.6",
+      "api_model_id": "claude-opus-4-6",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-opus-4.5",
+      "display_name": "Claude Opus 4.5",
+      "api_model_id": "claude-opus-4-5-20251101",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-opus-4.1",
+      "display_name": "Claude Opus 4.1",
+      "api_model_id": "claude-opus-4-1-20250805",
+      "id_type": "fixed",
+      "status": "retired",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-opus-4",
+      "display_name": "Claude Opus 4",
+      "api_model_id": "claude-opus-4-20250514",
+      "id_type": "fixed",
+      "status": "retired",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-sonnet-4.6",
+      "display_name": "Claude Sonnet 4.6",
+      "api_model_id": "claude-sonnet-4-6",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-sonnet-4.5",
+      "display_name": "Claude Sonnet 4.5",
+      "api_model_id": "claude-sonnet-4-5-20250929",
+      "id_type": "fixed",
+      "status": "deprecated",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-sonnet-4",
+      "display_name": "Claude Sonnet 4",
+      "api_model_id": "claude-sonnet-4-20250514",
+      "id_type": "fixed",
+      "status": "retired",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-haiku-4.5",
+      "display_name": "Claude Haiku 4.5",
+      "api_model_id": "claude-haiku-4-5-20251001",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-3-7-sonnet-20250219",
+      "display_name": "Claude 3.7 Sonnet",
+      "api_model_id": "claude-3-7-sonnet-20250219",
+      "id_type": "fixed",
+      "status": "retired",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-3-5-haiku-20241022",
+      "display_name": "Claude 3.5 Haiku",
+      "api_model_id": "claude-3-5-haiku-20241022",
+      "id_type": "fixed",
+      "status": "retired",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-3-haiku-20240307",
+      "display_name": "Claude 3 Haiku",
+      "api_model_id": "claude-3-haiku-20240307",
+      "id_type": "fixed",
+      "status": "retired",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-3-opus-20240229",
+      "display_name": "Claude 3 Opus",
+      "api_model_id": "claude-3-opus-20240229",
+      "id_type": "fixed",
+      "status": "retired",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-3-sonnet",
+      "display_name": "Claude 3 Sonnet",
+      "api_model_id": "claude-3-sonnet-20240229",
+      "id_type": "fixed",
+      "status": "retired",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-2.1",
+      "display_name": "Claude 2.1",
+      "api_model_id": "claude-2.1",
+      "id_type": "fixed",
+      "status": "retired",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-2",
+      "display_name": "Claude 2",
+      "api_model_id": "claude-2.0",
+      "id_type": "fixed",
+      "status": "retired",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-instant-1.2",
+      "display_name": "Claude Instant 1.2",
+      "api_model_id": "claude-instant-1.2",
+      "id_type": "fixed",
+      "status": "retired",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-1",
+      "display_name": "Claude 1",
+      "api_model_id": "claude-1.0",
+      "id_type": "fixed",
+      "status": "retired",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-1",
+      "display_name": "Claude 1",
+      "api_model_id": "claude-1.1",
+      "id_type": "fixed",
+      "status": "retired",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-1",
+      "display_name": "Claude 1",
+      "api_model_id": "claude-1.2",
+      "id_type": "fixed",
+      "status": "retired",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "anthropic",
+      "model_external_id": "claude-1",
+      "display_name": "Claude 1",
+      "api_model_id": "claude-1.3",
+      "id_type": "fixed",
+      "status": "retired",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "provider": "google",
+      "model_external_id": "gemini-2.5-pro-preview-03-25",
+      "display_name": "Gemini 2.5 Pro",
+      "api_model_id": "gemini-2.5-pro",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://ai.google.dev/gemini-api/docs/models",
+      "capabilities": [
+        "reasoning"
+      ],
+      "use_cases": [
+        "coding"
+      ]
+    },
+    {
+      "provider": "google",
+      "model_external_id": "gemini-2.5-flash",
+      "display_name": "Gemini 2.5 Flash",
+      "api_model_id": "gemini-2.5-flash",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://ai.google.dev/gemini-api/docs/models",
+      "capabilities": [
+        "reasoning"
+      ]
+    },
+    {
+      "provider": "google",
+      "model_external_id": "gemini-2.5-flash-lite",
+      "display_name": "Gemini 2.5 Flash-Lite",
+      "api_model_id": "gemini-2.5-flash-lite",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://ai.google.dev/gemini-api/docs/models"
+    },
+    {
+      "provider": "google",
+      "model_external_id": "gemini-3.1-pro",
+      "display_name": "Gemini 3.1 Pro",
+      "api_model_id": "gemini-3.1-pro-preview",
+      "id_type": "alias",
+      "status": "preview",
+      "source_url": "https://ai.google.dev/gemini-api/docs/models"
+    },
+    {
+      "provider": "google",
+      "model_external_id": "gemini-3.1-flash-lite",
+      "display_name": "Gemini 3.1 Flash-Lite",
+      "api_model_id": "gemini-3.1-flash-lite",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://ai.google.dev/gemini-api/docs/models"
+    },
+    {
+      "provider": "google",
+      "model_external_id": "gemini-3.5-flash-lite",
+      "display_name": "Gemini 3.5 Flash-Lite",
+      "api_model_id": "gemini-3.5-flash-lite",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://ai.google.dev/gemini-api/docs/models"
+    },
+    {
+      "provider": "google",
+      "model_external_id": "gemini-3.6-flash",
+      "display_name": "Gemini 3.6 Flash",
+      "api_model_id": "gemini-3.6-flash",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://ai.google.dev/gemini-api/docs/models",
+      "use_cases": [
+        "agent"
+      ]
+    },
+    {
+      "provider": "google",
+      "model_external_id": "gemini-3.8-flash",
+      "display_name": "Gemini 3.8 Flash",
+      "api_model_id": "gemini-3.8-flash",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://ai.google.dev/gemini-api/docs/models",
+      "use_cases": [
+        "coding",
+        "agent"
+      ]
+    },
+    {
+      "provider": "google",
+      "model_external_id": "gemini-4-argon",
+      "display_name": "Gemini 4 Argon",
+      "api_model_id": "gemini-4-argon",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://ai.google.dev/gemini-api/docs/models",
+      "capabilities": [
+        "reasoning"
+      ],
+      "use_cases": [
+        "long_document"
+      ]
+    },
+    {
+      "provider": "google",
+      "model_external_id": "gemini-3.7-flash",
+      "display_name": "Gemini 3.7 Flash",
+      "api_model_id": "gemini-3.7-flash",
+      "id_type": "alias",
+      "status": "legacy",
+      "source_url": "https://ai.google.dev/gemini-api/docs/deprecations"
+    },
+    {
+      "provider": "google",
+      "model_external_id": "gemini-3.5-flash",
+      "display_name": "Gemini 3.5 Flash",
+      "api_model_id": "gemini-3.5-flash",
+      "id_type": "alias",
+      "status": "legacy",
+      "source_url": "https://ai.google.dev/gemini-api/docs/deprecations"
+    },
+    {
+      "provider": "google",
+      "model_external_id": "gemini-3.0-flash",
+      "display_name": "Gemini 3.0 Flash",
+      "api_model_id": "gemini-3-flash-preview",
+      "id_type": "fixed",
+      "status": "deprecated",
+      "source_url": "https://ai.google.dev/gemini-api/docs/deprecations"
+    },
+    {
+      "provider": "google",
+      "model_external_id": "gemini-3.0-pro",
+      "display_name": "Gemini 3.0 Pro",
+      "api_model_id": "gemini-3-pro-preview",
+      "id_type": "fixed",
+      "status": "retired",
+      "source_url": "https://ai.google.dev/gemini-api/docs/deprecations",
+      "capabilities": [
+        "reasoning"
+      ]
+    },
+    {
+      "provider": "google",
+      "model_external_id": "gemini-2.0-flash",
+      "display_name": "Gemini 2.0 Flash",
+      "api_model_id": "gemini-2.0-flash",
+      "id_type": "alias",
+      "status": "retired",
+      "source_url": "https://ai.google.dev/gemini-api/docs/deprecations",
+      "offering_features": [
+        "tool_calling"
+      ],
+      "use_cases": [
+        "long_document"
+      ]
+    },
+    {
+      "provider": "google",
+      "model_external_id": "gemini-2.0-flash-lite",
+      "display_name": "Gemini 2.0 Flash-Lite",
+      "api_model_id": "gemini-2.0-flash-lite",
+      "id_type": "alias",
+      "status": "retired",
+      "source_url": "https://ai.google.dev/gemini-api/docs/deprecations"
+    },
+    {
+      "provider": "deepseek",
+      "model_external_id": "deepseek-v4-pro-0813",
+      "display_name": "DeepSeek-V4-Pro-0813",
+      "api_model_id": "deepseek-v4-pro",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://api-docs.deepseek.com/quick_start/pricing",
+      "input_modalities": [
+        "text"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ]
+    },
+    {
+      "provider": "deepseek",
+      "model_external_id": "deepseek-v4.1-flash-1017",
+      "display_name": "DeepSeek-V4.1-Flash-1017",
+      "api_model_id": "deepseek-flash",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://api-docs.deepseek.com/quick_start/pricing",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "use_cases": [
+        "vision_understanding"
+      ]
+    },
+    {
+      "provider": "deepseek",
+      "model_external_id": "deepseek-v4.1-flash-1017",
+      "display_name": "DeepSeek-V4.1-Flash-1017",
+      "api_model_id": "deepseek-v4-flash",
+      "id_type": "alias",
+      "status": "legacy",
+      "source_url": "https://api-docs.deepseek.com/quick_start/pricing",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "use_cases": [
+        "vision_understanding"
+      ]
+    },
+    {
+      "provider": "deepseek",
+      "model_external_id": "deepseek-v4.1-flash-1017",
+      "display_name": "DeepSeek-V4.1-Flash-1017",
+      "api_model_id": "deepseek-v4-flash-vision-exp",
+      "id_type": "alias",
+      "status": "legacy",
+      "source_url": "https://api-docs.deepseek.com/quick_start/pricing",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "use_cases": [
+        "vision_understanding"
+      ]
+    },
+    {
+      "provider": "meta",
+      "model_external_id": "muse-spark-1.1",
+      "display_name": "Muse Spark 1.1",
+      "api_model_id": "muse-spark-1.1",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://dev.meta.ai/docs/models",
+      "input_modalities": [
+        "text",
+        "image",
+        "video",
+        "audio",
+        "file"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "use_cases": [
+        "coding",
+        "agent",
+        "vision_understanding",
+        "long_document"
+      ]
+    },
+    {
+      "provider": "meta",
+      "model_external_id": "muse-spark-1.2",
+      "display_name": "Muse Spark 1.2",
+      "api_model_id": "muse-spark-1.2",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://dev.meta.ai/docs/models",
+      "input_modalities": [
+        "text",
+        "image",
+        "video",
+        "audio",
+        "file"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "use_cases": [
+        "coding",
+        "agent",
+        "vision_understanding",
+        "long_document"
+      ]
+    },
+    {
+      "provider": "meta",
+      "model_external_id": "muse-spark-1.2",
+      "display_name": "Muse Spark 1.2",
+      "api_model_id": "muse-spark-1.2-contributor",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://dev.meta.ai/docs/models",
+      "input_modalities": [
+        "text",
+        "image",
+        "video",
+        "audio",
+        "file"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "use_cases": [
+        "coding",
+        "agent",
+        "vision_understanding",
+        "long_document"
+      ]
+    },
+    {
+      "provider": "meta",
+      "model_external_id": "muse-spark-1.3",
+      "display_name": "Muse Spark 1.3",
+      "api_model_id": "muse-spark-1.3",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://dev.meta.ai/docs/models",
+      "input_modalities": [
+        "text",
+        "image",
+        "video",
+        "audio",
+        "file"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "use_cases": [
+        "coding",
+        "agent",
+        "vision_understanding",
+        "long_document"
+      ]
+    },
+    {
+      "provider": "meta",
+      "model_external_id": "muse-spark-1.3",
+      "display_name": "Muse Spark 1.3",
+      "api_model_id": "muse-spark-1.3-contributor",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://dev.meta.ai/docs/models",
+      "input_modalities": [
+        "text",
+        "image",
+        "video",
+        "audio",
+        "file"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "use_cases": [
+        "coding",
+        "agent",
+        "vision_understanding",
+        "long_document"
+      ]
+    },
+    {
+      "provider": "meta",
+      "model_external_id": "muse-wonder",
+      "display_name": "Muse Wonder",
+      "api_model_id": "muse-wonder-1.0",
+      "id_type": "fixed",
+      "status": "preview",
+      "source_url": "https://dev.meta.ai/docs/models",
+      "input_modalities": [
+        "text",
+        "image",
+        "video",
+        "audio",
+        "file"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "use_cases": [
+        "coding",
+        "agent",
+        "vision_understanding",
+        "long_document"
+      ]
+    },
+    {
+      "provider": "mistral-ai",
+      "model_external_id": "ministral-3-14b-25-12",
+      "display_name": "Ministral 3 14B-25-12",
+      "api_model_id": "ministral-14b-2512",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://docs.mistral.ai/models/ministral-3-14b-25-12",
+      "input_modalities": [
+        "text",
+        "image",
+        "file"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output",
+        "batch"
+      ],
+      "use_cases": [
+        "vision_understanding",
+        "long_document"
+      ]
+    },
+    {
+      "provider": "mistral-ai",
+      "model_external_id": "ministral-3-3b-25-12",
+      "display_name": "Ministral 3 3B-25-12",
+      "api_model_id": "ministral-3b-2512",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://docs.mistral.ai/models/ministral-3-3b-25-12",
+      "input_modalities": [
+        "text",
+        "image",
+        "file"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output",
+        "batch"
+      ],
+      "use_cases": [
+        "vision_understanding",
+        "long_document"
+      ]
+    },
+    {
+      "provider": "mistral-ai",
+      "model_external_id": "ministral-3-8b-25-12",
+      "display_name": "Ministral 3 8B-25-12",
+      "api_model_id": "ministral-8b-2512",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://docs.mistral.ai/models/ministral-3-8b-25-12",
+      "input_modalities": [
+        "text",
+        "image",
+        "file"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output",
+        "batch"
+      ],
+      "use_cases": [
+        "vision_understanding",
+        "long_document"
+      ]
+    },
+    {
+      "provider": "mistral-ai",
+      "model_external_id": "mistral-large-3",
+      "display_name": "Mistral Large 3",
+      "api_model_id": "mistral-large-2512",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://docs.mistral.ai/models/mistral-large-3-25-12",
+      "input_modalities": [
+        "text",
+        "image",
+        "file"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output",
+        "batch"
+      ],
+      "use_cases": [
+        "agent",
+        "vision_understanding",
+        "long_document"
+      ]
+    },
+    {
+      "provider": "mistral-ai",
+      "model_external_id": "mistral-medium-3.5",
+      "display_name": "Mistral Medium 3.5",
+      "api_model_id": "mistral-medium-3-5",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://docs.mistral.ai/models/mistral-medium-3-5-26-04",
+      "input_modalities": [
+        "text",
+        "image",
+        "file"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output",
+        "batch"
+      ],
+      "use_cases": [
+        "coding",
+        "agent",
+        "vision_understanding",
+        "long_document"
+      ]
+    },
+    {
+      "provider": "mistral-ai",
+      "model_external_id": "mistral-small-4",
+      "display_name": "Mistral Small 4",
+      "api_model_id": "mistral-small-2603",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://docs.mistral.ai/models/mistral-small-4-0-26-03",
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output",
+        "batch"
+      ],
+      "use_cases": [
+        "coding"
+      ]
+    },
+    {
+      "provider": "moonshot-ai",
+      "model_external_id": "kimi-k2.6",
+      "display_name": "Kimi K2.6",
+      "api_model_id": "kimi-k2.6",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://platform.kimi.com/docs/get-api-key",
+      "input_modalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output",
+        "streaming"
+      ],
+      "use_cases": [
+        "agent",
+        "vision_understanding"
+      ]
+    },
+    {
+      "provider": "moonshot-ai",
+      "model_external_id": "kimi-k2.7-code",
+      "display_name": "Kimi K2.7 Code",
+      "api_model_id": "kimi-k2.7-code",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://platform.kimi.com/docs/get-api-key",
+      "input_modalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output",
+        "streaming"
+      ],
+      "use_cases": [
+        "coding"
+      ]
+    },
+    {
+      "provider": "moonshot-ai",
+      "model_external_id": "kimi-k2.7-code",
+      "display_name": "Kimi K2.7 Code",
+      "api_model_id": "kimi-k2.7-code-highspeed",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://platform.kimi.com/docs/get-api-key",
+      "input_modalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output",
+        "streaming"
+      ],
+      "use_cases": [
+        "coding"
+      ]
+    },
+    {
+      "provider": "moonshot-ai",
+      "model_external_id": "kimi-k3",
+      "display_name": "Kimi K3",
+      "api_model_id": "kimi-k3",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://platform.kimi.com/docs/get-api-key",
+      "input_modalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output",
+        "streaming"
+      ],
+      "use_cases": [
+        "coding",
+        "long_document"
+      ]
+    },
+    {
+      "provider": "alibaba",
+      "model_external_id": "qwen3.7-plus",
+      "display_name": "Qwen3.7-Plus",
+      "api_model_id": "qwen3.7-plus",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://www.alibabacloud.com/help/en/model-studio/models"
+    },
+    {
+      "provider": "xai",
+      "model_external_id": "grok-code-fast-1",
+      "display_name": "Grok Code Fast 1",
+      "api_model_id": "grok-code-fast-1",
+      "id_type": "alias",
+      "status": "active",
+      "source_url": "https://docs.x.ai/developers/models",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ],
+      "use_cases": [
+        "coding"
+      ]
+    },
+    {
+      "provider": "xai",
+      "model_external_id": "grok-4.20-beta",
+      "display_name": "Grok 4.20 Beta",
+      "api_model_id": "grok-4.20-beta",
+      "id_type": "alias",
+      "status": "preview",
+      "source_url": "https://docs.x.ai/developers/models",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ]
+    },
+    {
+      "provider": "xai",
+      "model_external_id": "grok-4.3-beta",
+      "display_name": "Grok 4.3 Beta",
+      "api_model_id": "grok-4.3",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://docs.x.ai/developers/models",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ]
+    },
+    {
+      "provider": "xai",
+      "model_external_id": "grok-4.5",
+      "display_name": "Grok 4.5",
+      "api_model_id": "grok-4.5",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://docs.x.ai/developers/models",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ]
+    },
+    {
+      "provider": "xai",
+      "model_external_id": "grok-4.6",
+      "display_name": "Grok 4.6",
+      "api_model_id": "grok-4.6",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://docs.x.ai/developers/models",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ]
+    },
+    {
+      "provider": "xai",
+      "model_external_id": "grok-4.7",
+      "display_name": "Grok 4.7",
+      "api_model_id": "grok-4.7",
+      "id_type": "fixed",
+      "status": "active",
+      "source_url": "https://docs.x.ai/developers/models",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "capabilities": [
+        "reasoning"
+      ],
+      "offering_features": [
+        "tool_calling",
+        "structured_output"
+      ]
+    }
+  ]
+}

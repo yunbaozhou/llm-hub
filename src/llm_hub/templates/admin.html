@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>目录维护 · {{ app_name }}</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/admin.css?v=20261020-5">
+  <script src="/static/admin.js?v=20261020-5" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">跳到维护区</a>
+  <header class="admin-topbar">
+    <a class="admin-brand" href="/" aria-label="返回 LLM Hub 主站">
+      <span class="admin-brand-mark" aria-hidden="true">LH</span>
+      <span class="admin-brand-name">LLM Hub</span>
+      <span class="admin-brand-section">管理控制台</span>
+    </a>
+    <div class="admin-session">
+      <span class="session-indicator" aria-hidden="true"></span>
+      <span id="session-label">未验证</span>
+      <button class="quiet-button" id="lock-button" type="button" hidden>锁定</button>
+    </div>
+  </header>
+
+  <main id="workspace" class="admin-shell">
+    <section class="admin-main" aria-labelledby="page-title">
+      <div class="admin-heading">
+        <div>
+          <p class="admin-kicker">目录控制</p>
+          <h1 id="page-title">模型版本</h1>
+          <p id="page-description">维护模型元数据、发布状态与 API 调用标识。</p>
+        </div>
+        <button class="primary-button" id="create-button" type="button"><span aria-hidden="true">+</span> 新增模型</button>
+      </div>
+
+      <nav class="workspace-tabs" aria-label="维护对象">
+        <button class="workspace-tab is-active" type="button" data-view="models" aria-current="page">模型版本</button>
+        <button class="workspace-tab" type="button" data-view="providers">厂商管理</button>
+      </nav>
+
+      <div class="status-strip" aria-label="目录状态摘要">
+        <div class="status-item status-item-primary"><strong id="result-count">--</strong><span>条结果</span></div>
+        <div class="status-item"><span>有效</span><strong id="active-count">--</strong></div>
+        <div class="status-item"><span>无效</span><strong id="inactive-count">--</strong></div>
+        <div class="status-spacer"></div>
+        <div class="status-security"><span aria-hidden="true"></span>独立密钥保护</div>
+      </div>
+
+      <section class="maintenance-panel" data-workspace="models" aria-label="模型版本列表">
+        <header class="panel-header">
+          <div>
+            <h2>版本目录</h2>
+            <p id="filter-summary">全部厂商，全部状态</p>
+          </div>
+          <button class="quiet-button" id="reset-filters" type="button" hidden>重置筛选</button>
+        </header>
+        <div class="table-tools">
+          <label class="search-control">
+            <span>搜索</span>
+            <input id="search-input" type="search" placeholder="搜索名称、版本或 API ID" autocomplete="off">
+          </label>
+          <label class="compact-control">
+            <span>厂商</span>
+            <select id="provider-filter">
+              <option value="">全部厂商</option>
+            </select>
+          </label>
+          <label class="compact-control">
+            <span>发布状态</span>
+            <select id="publication-filter">
+              <option value="all">全部</option>
+              <option value="active">有效</option>
+              <option value="inactive">无效</option>
+            </select>
+          </label>
+          <label class="compact-control">
+            <span>排序</span>
+            <select id="sort-select">
+              <option value="-updated_at">最近更新</option>
+              <option value="-release_date">发布时间（新到旧）</option>
+              <option value="release_date">发布时间（旧到新）</option>
+              <option value="display_name">名称 A-Z</option>
+              <option value="lifecycle_status">生命周期</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="table-wrap">
+          <table class="model-table">
+            <thead>
+              <tr>
+                <th>模型</th>
+                <th>厂商 / 家族</th>
+                <th>API 模型 ID</th>
+                <th>生命周期</th>
+                <th>发布</th>
+                <th><span class="sr-only">操作</span></th>
+              </tr>
+            </thead>
+            <tbody id="model-rows" aria-live="polite"></tbody>
+          </table>
+        </div>
+        <div id="loading-state" class="table-loading" aria-label="正在读取目录">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div id="empty-state" class="table-state" hidden>
+          <strong>没有匹配记录</strong>
+          <span>调整搜索条件，或新增一条模型版本。</span>
+        </div>
+        <div id="error-state" class="table-state table-state-error" hidden>
+          <strong>目录读取失败</strong>
+          <span id="error-message"></span>
+          <button class="secondary-button" id="retry-button" type="button">重试</button>
+        </div>
+        <nav id="model-pagination" class="table-pagination" aria-label="模型版本分页" hidden>
+          <p id="model-page-summary"></p>
+          <div class="pagination-actions">
+            <button class="secondary-button" id="model-page-previous" type="button" aria-label="上一页">上一页</button>
+            <span id="model-page-position" aria-live="polite"></span>
+            <button class="secondary-button" id="model-page-next" type="button" aria-label="下一页">下一页</button>
+          </div>
+        </nav>
+      </section>
+
+      <section class="maintenance-panel" data-workspace="providers" aria-label="厂商列表" hidden>
+        <header class="panel-header">
+          <div>
+            <h2>厂商目录</h2>
+            <p id="provider-filter-summary">全部厂商，全部状态</p>
+          </div>
+          <button class="quiet-button" id="provider-reset-filters" type="button" hidden>重置筛选</button>
+        </header>
+        <div class="table-tools provider-tools">
+          <label class="search-control">
+            <span>搜索</span>
+            <input id="provider-search-input" type="search" placeholder="搜索名称、Slug 或总部" autocomplete="off">
+          </label>
+          <label class="compact-control">
+            <span>状态</span>
+            <select id="provider-publication-filter">
+              <option value="all">全部</option>
+              <option value="active">有效</option>
+              <option value="inactive">无效</option>
+            </select>
+          </label>
+          <label class="compact-control">
+            <span>排序</span>
+            <select id="provider-sort-select">
+              <option value="name">名称 A-Z</option>
+              <option value="-name">名称 Z-A</option>
+              <option value="-updated_at">最近更新</option>
+              <option value="-created_at">最近创建</option>
+            </select>
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table class="model-table provider-table">
+            <thead>
+              <tr>
+                <th>厂商</th>
+                <th>总部 / 官网</th>
+                <th>模型数据</th>
+                <th>接入配置</th>
+                <th>状态</th>
+                <th><span class="sr-only">操作</span></th>
+              </tr>
+            </thead>
+            <tbody id="provider-rows" aria-live="polite"></tbody>
+          </table>
+        </div>
+        <div id="provider-loading-state" class="table-loading" aria-label="正在读取厂商">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div id="provider-empty-state" class="table-state" hidden>
+          <strong>没有匹配厂商</strong>
+          <span>调整筛选条件，或新增一个厂商。</span>
+        </div>
+        <div id="provider-error-state" class="table-state table-state-error" hidden>
+          <strong>厂商读取失败</strong>
+          <span id="provider-error-message"></span>
+          <button class="secondary-button" id="provider-retry-button" type="button">重试</button>
+        </div>
+        <nav id="provider-pagination" class="table-pagination" aria-label="厂商分页" hidden>
+          <p id="provider-page-summary"></p>
+          <div class="pagination-actions">
+            <button class="secondary-button" id="provider-page-previous" type="button" aria-label="上一页">上一页</button>
+            <span id="provider-page-position" aria-live="polite"></span>
+            <button class="secondary-button" id="provider-page-next" type="button" aria-label="下一页">下一页</button>
+          </div>
+        </nav>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="auth-dialog" class="auth-dialog" aria-labelledby="auth-title">
+    <form id="auth-form" method="dialog">
+      <p class="dialog-kicker">受限访问</p>
+      <h2 id="auth-title">验证管理员身份</h2>
+      <p>密钥仅保存在当前浏览器标签页，关闭标签页后自动清除。</p>
+      <label>
+        <span>管理员密钥</span>
+        <input id="admin-key" type="password" autocomplete="current-password" required>
+      </label>
+      <p id="auth-error" class="form-error" hidden></p>
+      <button class="primary-button full-button" type="submit">进入维护台</button>
+    </form>
+  </dialog>
+
+  <dialog id="editor-dialog" class="editor-dialog" aria-labelledby="editor-title">
+    <form id="model-form">
+      <header class="editor-header">
+        <div>
+          <p class="dialog-kicker">人工兜底</p>
+          <h2 id="editor-title">新增模型版本</h2>
+        </div>
+        <button class="icon-button" id="editor-close" type="button" aria-label="关闭编辑器">×</button>
+      </header>
+      <div class="editor-body">
+        <section class="form-section">
+          <h3>归属关系</h3>
+          <div class="form-grid form-grid-2">
+            <label><span>厂商</span><select name="provider_id" required></select></label>
+            <label><span>模型家族</span><select name="family_id" required></select></label>
+            <label><span>服务渠道</span><select name="channel_id" required></select></label>
+            <label><span>官方来源</span><select name="source_id" required></select></label>
+          </div>
+        </section>
+        <section class="form-section">
+          <h3>版本信息</h3>
+          <div class="form-grid form-grid-2">
+            <label><span>展示名称</span><input name="display_name" required maxlength="240"></label>
+            <label><span>版本名称</span><input name="version_name" required maxlength="240"></label>
+            <label><span>稳定 Slug</span><input name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="180"></label>
+            <label><span>厂商外部 ID</span><input name="external_id" required maxlength="240"></label>
+            <label><span>发布日期</span><input name="release_date" type="date"></label>
+            <label><span>模型类型</span><select name="model_type"></select></label>
+            <label><span>生命周期</span><select name="lifecycle_status"></select></label>
+            <label><span>权重访问</span><select name="weight_access"></select></label>
+            <label><span>上下文窗口</span><input name="context_window" type="number" min="1" inputmode="numeric"></label>
+            <label><span>最大输出 Token</span><input name="max_output_tokens" type="number" min="1" inputmode="numeric"></label>
+            <label><span>总参数量</span><input name="total_parameters" type="number" min="1" inputmode="numeric"></label>
+            <label><span>激活参数量</span><input name="active_parameters" type="number" min="1" inputmode="numeric"></label>
+            <label><span>输入模态</span><input name="input_modalities" placeholder="text, image"></label>
+            <label><span>输出模态</span><input name="output_modalities" placeholder="text"></label>
+            <label class="form-span-2"><span>许可证</span><input name="license_name" maxlength="160"></label>
+            <label class="form-span-2"><span>说明</span><textarea name="description" rows="3" maxlength="4000"></textarea></label>
+          </div>
+        </section>
+        <section class="form-section">
+          <h3>调用标识</h3>
+          <div class="form-grid form-grid-3">
+            <label class="form-grow"><span>API 模型 ID</span><input name="api_model_id" required maxlength="240"></label>
+            <label><span>ID 类型</span><select name="id_type"></select></label>
+            <label><span>提供状态</span><select name="offering_status"></select></label>
+          </div>
+        </section>
+        <section class="form-section form-section-reason">
+          <label><span>操作理由</span><textarea name="reason" rows="2" required minlength="3" maxlength="500" placeholder="说明为何需要人工兜底或本次修改依据"></textarea></label>
+        </section>
+        <p id="form-error" class="form-error" hidden></p>
+      </div>
+      <footer class="editor-footer">
+        <button class="secondary-button" id="cancel-button" type="button">取消</button>
+        <button class="primary-button" id="save-button" type="submit">保存变更</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="provider-editor-dialog" class="editor-dialog provider-editor-dialog" aria-labelledby="provider-editor-title">
+    <form id="provider-form">
+      <header class="editor-header">
+        <div>
+          <p class="dialog-kicker">厂商维护</p>
+          <h2 id="provider-editor-title">新增厂商</h2>
+        </div>
+        <button class="icon-button" id="provider-editor-close" type="button" aria-label="关闭厂商编辑器">×</button>
+      </header>
+      <div class="editor-body">
+        <section class="form-section">
+          <h3>基础信息</h3>
+          <div class="form-grid form-grid-2">
+            <label><span>厂商名称</span><input name="name" required maxlength="160"></label>
+            <label><span>稳定 Slug</span><input name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="80"></label>
+            <label class="form-span-2"><span>官方网站</span><input name="website_url" type="url" required maxlength="500" placeholder="https://example.com"></label>
+            <label><span>总部或地区</span><input name="headquarters" maxlength="120"></label>
+            <label><span>品牌色</span><span class="color-input"><input name="brand_color" type="color" value="#147d64"><input name="brand_color_text" value="#147d64" pattern="#[0-9a-fA-F]{6}" maxlength="7" aria-label="品牌色十六进制值"></span></label>
+            <label class="form-span-2"><span>厂商说明</span><textarea name="description" rows="5" maxlength="4000"></textarea></label>
+          </div>
+        </section>
+        <section class="form-section form-section-reason">
+          <label><span>操作理由</span><textarea name="reason" rows="3" required minlength="3" maxlength="500" placeholder="说明新增或修改厂商的依据"></textarea></label>
+        </section>
+        <p id="provider-form-error" class="form-error" hidden></p>
+      </div>
+      <footer class="editor-footer">
+        <button class="secondary-button" id="provider-cancel-button" type="button">取消</button>
+        <button class="primary-button" id="provider-save-button" type="submit">创建厂商</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="action-dialog" class="action-dialog" aria-labelledby="action-title">
+    <form id="action-form">
+      <p class="dialog-kicker">操作确认</p>
+      <h2 id="action-title">确认操作</h2>
+      <p id="action-description"></p>
+      <label><span>操作理由</span><textarea id="action-reason" rows="3" required minlength="3" maxlength="500"></textarea></label>
+      <p id="action-error" class="form-error" hidden></p>
+      <div class="dialog-actions">
+        <button class="secondary-button" id="action-cancel" type="button">取消</button>
+        <button class="danger-button" id="action-confirm" type="submit">确认</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

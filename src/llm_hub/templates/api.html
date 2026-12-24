@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="浏览、构建并实时测试 LLM Hub 只读 API。">
+  <meta name="theme-color" content="#09090b">
+  <title>{{ app_name }} · API 工作台</title>
+  <link rel="icon" href="{{ url_for('static', path='/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}">
+  <script defer src="{{ url_for('static', path='/api.js') }}"></script>
+</head>
+<body data-page="api-console">
+  <a class="skip-link" href="#api-workspace">跳到 API 工作台</a>
+
+  <div class="ambient ambient-header" aria-hidden="true">
+    <div class="ambient-grid"></div>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="LLM Hub 首页">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-text">LLM Hub</span>
+    </a>
+    <nav class="primary-nav" aria-label="主导航">
+      <a class="nav-link" href="/">目录</a>
+      <a class="nav-link" href="/providers">厂商</a>
+      <a class="nav-link is-active" href="/api">API</a>
+    </nav>
+    <div class="topbar-actions">
+      <button class="icon-button" id="theme-toggle" type="button" title="切换主题" aria-label="切换深浅主题">
+        <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="api-page">
+    <header class="api-hero page-heading" aria-labelledby="api-title">
+      <div class="page-heading-copy">
+        <p class="eyebrow">Developer interface</p>
+        <h1 id="api-title">LLM Hub API</h1>
+        <p class="hero-lead">用稳定、可追溯的 JSON 数据查询模型版本、调用标识、生命周期与增量变更。</p>
+      </div>
+      <dl class="api-facts" aria-label="API 概览">
+        <div><dt>协议</dt><dd>REST / JSON</dd></div>
+        <div><dt>版本</dt><dd>v1</dd></div>
+        <div><dt>访问</dt><dd>只读</dd></div>
+        <div><dt>分页</dt><dd>Cursor</dd></div>
+      </dl>
+    </header>
+
+    <section class="api-workspace" id="api-workspace" aria-label="API 请求工作台">
+      <aside class="endpoint-panel" aria-label="API 端点">
+        <div class="endpoint-panel-head">
+          <h2>端点</h2>
+          <span>9</span>
+        </div>
+        <nav id="endpoint-list" class="endpoint-list" aria-label="选择端点"></nav>
+      </aside>
+
+      <section class="request-panel" aria-labelledby="request-title">
+        <header class="request-heading">
+          <div class="endpoint-kicker"><span>GET</span><code id="selected-path">/v1/providers</code></div>
+          <h2 id="request-title">获取厂商列表</h2>
+          <p id="request-description">返回已发布的模型开发商及其核验摘要。</p>
+        </header>
+
+        <form id="request-form" class="request-form">
+          <div class="parameter-heading">
+            <h3>请求参数</h3>
+            <button id="reset-params" class="text-button" type="button">重置</button>
+          </div>
+          <div id="parameter-fields" class="parameter-fields"></div>
+
+          <details class="auth-settings">
+            <summary>认证设置 <span>可选</span></summary>
+            <label class="api-field" for="api-key">
+              <span class="api-field-label">X-API-Key</span>
+              <input id="api-key" type="password" autocomplete="off" placeholder="本地开发通常无需填写">
+            </label>
+          </details>
+
+          <div class="request-url-block">
+            <span>Request URL</span>
+            <code id="request-url">/v1/providers?limit=50</code>
+          </div>
+          <button class="api-run-button" id="run-request" type="submit">
+            <span>发送请求</span>
+            <kbd>Ctrl ↵</kbd>
+          </button>
+        </form>
+
+        <section class="code-sample" aria-labelledby="code-sample-title">
+          <div class="code-sample-head">
+            <h3 id="code-sample-title">接入示例</h3>
+            <div class="code-language" role="group" aria-label="代码语言">
+              <button type="button" class="is-active" data-language="curl">cURL</button>
+              <button type="button" data-language="javascript">JavaScript</button>
+              <button type="button" data-language="python">Python</button>
+            </div>
+          </div>
+          <div class="code-block">
+            <button class="code-copy" id="copy-code" type="button">复制</button>
+            <pre><code id="code-output"></code></pre>
+          </div>
+        </section>
+      </section>
+
+      <section class="response-panel" aria-labelledby="response-title">
+        <header class="response-toolbar">
+          <div>
+            <h2 id="response-title">响应</h2>
+            <div id="response-meta" class="response-meta" aria-live="polite">
+              <span class="response-idle">等待请求</span>
+            </div>
+          </div>
+          <button class="response-copy" id="copy-response" type="button" disabled>复制响应</button>
+        </header>
+        <div class="response-tabs" role="tablist" aria-label="响应内容">
+          <button id="body-tab" class="is-active" type="button" role="tab" aria-selected="true" aria-controls="response-output">Body</button>
+          <button id="headers-tab" type="button" role="tab" aria-selected="false" aria-controls="response-output">Headers</button>
+        </div>
+        <div class="response-view" id="response-view">
+          <div id="response-placeholder" class="response-placeholder">
+            <span aria-hidden="true">{ }</span>
+            <h3>响应将在这里显示</h3>
+            <p>调整左侧参数并发送请求，查看真实返回数据。</p>
+          </div>
+          <pre id="response-output" tabindex="0" hidden><code></code></pre>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <noscript><div class="noscript">API 工作台需要 JavaScript。你仍可直接访问 <a href="/v1/openapi.json">OpenAPI JSON</a>。</div></noscript>
+</body>
+</html>
