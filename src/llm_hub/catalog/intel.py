@@ -363,7 +363,18 @@ class IntelService:
 
         def rank(entry: tuple[ModelVersion, list[ModelStrength], Any]) -> tuple[Any, ...]:
             version, matched, _ = entry
-            top_score = max((float(item.score) for item in version.benchmark_results), default=0.0)
+            # Scores are only comparable within one benchmark, so the tie-break reads
+            # independent general-intelligence results and nothing else.
+            top_score = max(
+                (
+                    float(item.score)
+                    for item in version.benchmark_results
+                    if item.reported_by == "independent"
+                    and item.benchmark_id in BENCHMARKS
+                    and BENCHMARKS[item.benchmark_id].dimension == "overall_intelligence"
+                ),
+                default=0.0,
+            )
             return (
                 -len(matched),
                 -sum(BASIS_WEIGHT.get(item.basis, 0) for item in matched),

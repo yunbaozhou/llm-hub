@@ -108,6 +108,15 @@ def test_recommendations_rank_by_evidence_and_respect_constraints(client: TestCl
     ]
     assert "No proprietary score" in payload["method"]
 
+    # With nothing requested, only the independent general index breaks ties: a
+    # vendor-run score on a different benchmark must not lift a model to the top.
+    default = client.get("/v1/recommendations", params={"limit": 3}).json()
+    assert [item["name"] for item in default["data"]] == [
+        "Claude Fable 5.2",
+        "GPT-6.3 Astra",
+        "Gemini 4 Neon",
+    ]
+
     task = client.get(
         "/v1/recommendations", params={"task": "cheap image classification", "limit": 20}
     ).json()
