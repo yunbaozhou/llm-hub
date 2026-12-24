@@ -12,6 +12,7 @@ on:
     branches: [main]
     paths:
       - src/llm_hub/pipeline/measurements.py
+      - src/llm_hub/data/flagships/**
       - .github/workflows/measurements.yml
 
 permissions:

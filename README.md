@@ -4,16 +4,31 @@
 [![License MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/)
 
-**What each large language model is good at, with evidence.** LLM Hub collects every model's
-strengths, API identifiers, context limits and prices into one sourced reference. People pick
-a model by task, read its profile and compare candidates. Agents ask the same questions over
-MCP and REST.
+**Which model to use, answered, with a source for every reason.** LLM Hub is a decision layer
+for choosing large language models. Say what the task is and what matters, and get one model,
+the rule that chose it, a cheaper or stronger alternative, and a fallback for when it fails.
+People use it on the web; agents use the same rules through data files, MCP and REST.
 
-[简体中文](README.zh-CN.md) · [Try the demo](https://yunbaozhou.github.io/llm-hub/) · [Quick start](#quick-start) · [Connect an agent](#connect-an-agent-mcp) · [REST API](#rest-api) · [Contributing](CONTRIBUTING.md)
+[简体中文](README.zh-CN.md) · [Use it online](https://yunbaozhou.github.io/llm-hub/) · [Quick start](#quick-start) · [Connect an agent](#connect-an-agent) · [REST API](#rest-api) · [Evolution log](docs/evolution-log.md)
 
-![Home page listing candidate models, with evidence, after choosing software engineering and long-horizon agents](docs/screenshots/home.png)
+![The decision desk answering a request for software engineering and long-horizon agents with one model, reasons, alternatives and fallbacks](docs/screenshots/home.png)
 
-The web interface is in Chinese. The API and MCP tools answer in English or Chinese (`lang`).
+The web interface is in Chinese. The data files, API and MCP tools answer in English or Chinese.
+
+## Four decisions it takes off your hands
+
+| | Problem | What you get |
+| --- | --- | --- |
+| **Decide** | Too many models; leaderboards say who is best, not what fits your task | One answer with reasons, by quality, balance or budget |
+| **Cost** | Per-token prices hide real spend: tiers, caching and currencies change it | Monthly cost of your workload on every model, with the tier that applies |
+| **Staff** | Multi-agent systems overspend by giving every role the largest model | A model per role and a routing table with cross-provider fallbacks |
+| **Check** | Models are deprecated roughly every year and migrations come as a surprise | Status, retirement date and the official replacement for the id you use |
+
+How an answer is reached: keep models that are in service, recently verified and within your
+hard constraints; prefer more and stronger evidence; break ties with Epoch AI's independent
+capability index; when price matters, price your own workload. Fallbacks always come from
+other providers. The rules are public pure functions in [Python](src/llm_hub/catalog/engine.py)
+and [JavaScript](src/llm_hub/static/engine.js), held together by shared test cases.
 
 ## How this differs from a leaderboard
 
@@ -22,7 +37,7 @@ to its source:
 
 | Mark | Basis | Meaning |
 | --- | --- | --- |
-| ● | `benchmark` | A published benchmark score, labelled independent or vendor-run |
+| ● | `benchmark` | In the top third of current models measured on an independent benchmark |
 | ○ | `provider_declared` | Positioning stated in the vendor's official documentation |
 | ◌ | `rule_derived` | Follows from verified specs by a fixed rule; the threshold is stated |
 
@@ -30,13 +45,26 @@ No mark means the catalog holds no evidence for that strength, not that the mode
 Every record also carries a freshness state. Records not verified for over a year are flagged
 and left out of recommendations by default.
 
-**Current data**: 24 flagship models from 11 providers, verified on 2026-12-24, plus 80
-historical records from May 2025. Coverage, sources and known gaps are in the
-[data guide](docs/flagship-data.md) (Chinese). Prices and availability move fast, so check the
-vendor's documentation before you commit to one.
+**Current data**: 27 models in service from 11 providers, plus historical records for lookups
+and migrations. Independent measurements come from the [Epoch AI Benchmarking Hub](https://epoch.ai/benchmarks)
+(CC BY 4.0) and sync automatically every day; provider statements and prices come from official
+documentation and carry a verification date. See the [data guide](docs/flagship-data.md) for
+coverage and known gaps. Prices and availability move fast: confirm with the provider before buying.
 
 <details>
 <summary>More screenshots</summary>
+
+**Agent team**: a model, a reason and cross-provider fallbacks per role, with a routing table to paste.
+
+![The agent team page](docs/screenshots/team.png)
+
+**Cost**: the monthly cost of one workload on every model, cheapest first.
+
+![The cost page](docs/screenshots/cost.png)
+
+**Lifecycle check**: status, retirement date and replacement for the model id you use.
+
+![The lifecycle page](docs/screenshots/lifecycle.png)
 
 **Model profile**: strengths with sources, specs, price tiers and API ids per channel.
 
@@ -80,7 +108,19 @@ run `uv run alembic upgrade head` first.
 | API and MCP guide with a console | `/developers` |
 | Maintenance console | `/admin` |
 
-## Connect an agent (MCP)
+## Connect an agent
+
+**Data files (no dependencies).** The whole catalog is one JSON file published with the site,
+refreshed daily, no key required:
+
+```text
+https://yunbaozhou.github.io/llm-hub/api/catalog.json          every model, evidence, prices, lifecycle, roles and rule texts
+https://yunbaozhou.github.io/llm-hub/api/models/{api-id}.json  one model
+https://yunbaozhou.github.io/llm-hub/api/lifecycle.json        retirement calendar
+https://yunbaozhou.github.io/llm-hub/static/engine.js          the decision engine; with the catalog it reproduces every answer offline
+```
+
+**MCP.**
 
 With the service running, the MCP endpoint is `http://127.0.0.1:8000/mcp` (Streamable HTTP):
 
@@ -107,6 +147,11 @@ Or run it over stdio without the web service. The first start loads the bundled 
 
 | Tool | Use |
 | --- | --- |
+| `decide_model` | One answer: the model, the rule, the reasons, alternatives and cross-provider fallbacks |
+| `plan_agent_team` | A model for each role of a multi-agent team, returned as a routing table |
+| `estimate_cost` | Monthly cost of one workload on every model |
+| `check_model` | Whether a model id is still valid, when it retires and what replaces it |
+| `list_lifecycle` | The retirement calendar |
 | `recommend_models` | Rank models for a task or a set of strengths, within hard constraints on context, modalities, open weights and price |
 | `get_model` | One model's full profile; `model` accepts an API model id |
 | `compare_models` | Two to four models side by side, with a strength matrix |
@@ -121,7 +166,13 @@ resources `llmhub://strengths` and `llmhub://models/{model}` and the prompt `cho
 
 ```sh
 # Which model fits this task?
-curl "http://127.0.0.1:8000/v1/recommendations?task=refactor%20a%20large%20codebase&limit=3"
+curl "http://127.0.0.1:8000/v1/decisions?task=refactor%20a%20large%20codebase&priority=balanced"
+
+# How should a four-role team be staffed?
+curl "http://127.0.0.1:8000/v1/teams?roles=planner,coder,reviewer,extractor"
+
+# How long can I keep using this model?
+curl "http://127.0.0.1:8000/v1/check?model=gpt-4.1"
 
 # What is this model good at? Look it up by API model id.
 curl "http://127.0.0.1:8000/v1/models/claude-opus-5-6/profile"
@@ -132,6 +183,11 @@ curl "http://127.0.0.1:8000/v1/comparisons?models=gpt-6.2-sol,grok-4.7"
 
 | Endpoint | Use |
 | --- | --- |
+| `GET /v1/decisions` | One answer. `priority` is `quality`, `balanced` or `budget`; a workload is optional |
+| `GET /v1/teams` | A model per role, with a `routing` table |
+| `GET /v1/costs` | Monthly cost of a workload on every model |
+| `GET /v1/check`, `/v1/lifecycle` | Check a model id; the retirement calendar |
+| `GET /v1/catalog` | The whole catalog, identical to the data file |
 | `GET /v1/recommendations` | Recommend models for a task. `method` in the response states the ordering rule |
 | `GET /v1/models/{id}/profile` | Strengths with sources, API ids, limits, price and freshness |
 | `GET /v1/comparisons` | Side-by-side comparison |
@@ -152,6 +208,7 @@ and types, and `/llms.txt` for an index written for agents.
 - **Flagship profiles** live in `src/llm_hub/data/flagships/`, one JSON file per provider, each
   naming its verification date and sources. To add or correct a model, follow the
   [data guide](docs/flagship-data.md).
+- **Independent measurements**: a GitHub Actions job downloads Epoch AI's open benchmark data every day, matches it to catalog models, commits the result and republishes the site. Only data whose licence allows redistribution is included.
 - **Daily watch and retirement rules**: a GitHub Actions job looks for new releases, records
   due for re-verification and retirements ahead, and keeps one issue up to date. Deprecation
   and retirement dates take effect on their own. See [data operations](docs/data-operations.md)

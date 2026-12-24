@@ -2,13 +2,15 @@
   "provider": {"slug": "google", "name": "Google", "headquarters": "United States", "website": "https://ai.google.dev"},
   "verified_at": "2026-12-24",
   "sources": {
-    "docs": {"name": "Gemini API pricing", "url": "https://ai.google.dev/gemini-api/docs/pricing", "kind": "official"},
+    "docs": {"name": "Gemini API pricing", "url": "https://aistudio.google.com/docs/pricing", "kind": "official"},
+    "epoch": {"name": "Epoch AI Benchmarking Hub", "url": "https://epoch.ai/benchmarks", "kind": "independent"},
     "models": {"name": "Gemini API models", "url": "https://ai.google.dev/gemini-api/docs/models", "kind": "official"}
   },
   "defaults": {"weight_access": "closed", "features": ["batch", "prompt_caching"]},
   "models": [
     {
       "id": "gemini-4-carbon", "name": "Gemini 4 Carbon", "family": "Gemini 4",
+      "max_output_tokens": 1000000, "release_date": "2026-11-10", "release_source": "epoch",
       "summary": {
         "en": "Google's most capable reasoning model, built for complex software engineering.",
         "zh": "Google 能力最强的推理模型，为复杂软件工程而设计。"
@@ -22,13 +24,42 @@
     },
     {
       "id": "gemini-4-neon", "name": "Gemini 4 Neon", "family": "Gemini 4",
+      "context_window": 1000000, "max_output_tokens": 1000000, "release_date": "2026-11-18", "release_source": "epoch",
       "summary": {
-        "en": "Frontier-level Gemini model tuned for fast end-to-end task completion.",
-        "zh": "前沿水平的 Gemini 模型，强调端到端任务的快速完成。"
+        "en": "Frontier-level Gemini model tuned for fast task completion across coding, knowledge work and science.",
+        "zh": "前沿水平的 Gemini 模型，强调在编码、知识工作和科学任务上快速完成。"
       },
       "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 3, "cached_input": 0.15, "output": 15}]},
       "strengths": [
-        {"dimension": "speed", "en": "Google highlights fast end-to-end task completion at frontier-level intelligence.", "zh": "官方强调在前沿智能水平下端到端任务完成速度快。"}
+        {"dimension": "speed", "en": "Google highlights fast end-to-end task completion at frontier-level intelligence.", "zh": "官方强调在前沿智能水平下端到端任务完成速度快。"},
+        {"dimension": "coding", "en": "Google lists coding among the work it completes quickly.", "zh": "官方把编码列为它能快速完成的工作之一。"},
+        {"dimension": "knowledge_work", "en": "Google lists knowledge work and science among its target tasks.", "zh": "官方把知识工作和科学任务列为它的目标场景。"}
+      ]
+    },
+    {
+      "id": "gemini-helium", "name": "Gemini Helium", "family": "Gemini Helium",
+      "context_window": 1000000, "release_date": "2026-12-18", "release_source": "epoch",
+      "summary": {
+        "en": "Efficient Gemini model for high-volume work, parallel subagents and everyday tasks.",
+        "zh": "高效率的 Gemini 模型，面向大批量任务、并行子智能体和日常工作。"
+      },
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 1.5, "cached_input": 0.075, "output": 7.5}]},
+      "strengths": [
+        {"dimension": "high_volume", "en": "Positioned by Google for high-volume workloads.", "zh": "官方定位于大批量任务。"},
+        {"dimension": "agentic", "en": "Google names parallel subagents as a target use.", "zh": "官方把并行子智能体列为目标用途。"}
+      ]
+    },
+    {
+      "id": "gemini-4-hydrogen", "name": "Gemini 4 Hydrogen", "family": "Gemini 4",
+      "context_window": 1000000, "release_date": "2026-11-12", "release_source": "epoch",
+      "summary": {
+        "en": "Gemini 4 model balancing intelligence, speed and cost for everyday coding and agentic workflows.",
+        "zh": "在智能、速度和成本之间取平衡的 Gemini 4 模型，面向日常编码和智能体工作流。"
+      },
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 1.5, "cached_input": 0.075, "output": 7.5}]},
+      "strengths": [
+        {"dimension": "coding", "en": "Positioned by Google for everyday coding.", "zh": "官方定位于日常编码。"},
+        {"dimension": "agentic", "en": "Positioned by Google for agentic workflows.", "zh": "官方定位于智能体工作流。"}
       ]
     },
     {

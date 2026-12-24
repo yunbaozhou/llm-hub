@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from llm_hub.catalog.intel import freshness
 from llm_hub.catalog.lifecycle import Transition, apply_lifecycle_policy, upcoming_retirements
+from llm_hub.catalog.measurements import load_measurement_files
 from llm_hub.models import ModelVersion
 
 DISCOVERY_URL = "https://openrouter.ai/api/v1/models"
@@ -55,11 +56,18 @@ class WatchReport:
     reverify: list[dict[str, Any]] = field(default_factory=list)
     retiring: list[dict[str, Any]] = field(default_factory=list)
     transitions: list[Transition] = field(default_factory=list)
+    measured_missing: list[dict[str, Any]] = field(default_factory=list)
     discovery_error: str | None = None
 
     @property
     def has_findings(self) -> bool:
-        return bool(self.new_models or self.reverify or self.retiring or self.transitions)
+        return bool(
+            self.new_models
+            or self.reverify
+            or self.retiring
+            or self.transitions
+            or self.measured_missing
+        )
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -69,6 +77,7 @@ class WatchReport:
             "reverify": self.reverify,
             "retiring": self.retiring,
             "transitions": [item.__dict__ for item in self.transitions],
+            "measured_missing": self.measured_missing,
             "discovery_error": self.discovery_error,
         }
 
@@ -89,6 +98,24 @@ class WatchReport:
             lines += [
                 f"| {item['provider']} | `{item['id']}` | {item['name']} | {item['created']} |"
                 for item in self.new_models
+            ]
+            lines.append("")
+        else:
+            lines += ["None.", ""]
+        lines += ["## Measured by Epoch AI but missing here", ""]
+        if self.measured_missing:
+            lines += [
+                "Recent models that have an Epoch Capabilities Index and no catalog record, "
+                "highest index first. A missing strong model makes every answer worse, so add "
+                "these first (official sources only).",
+                "",
+                "| Organization | Model | Released | Index |",
+                "| --- | --- | --- | --- |",
+            ]
+            lines += [
+                f"| {item['organization']} | {item['model']} | {item['released']} "
+                f"| {item['score']} |"
+                for item in self.measured_missing
             ]
             lines.append("")
         else:
@@ -220,15 +247,19 @@ def run_watch(
     report.transitions = apply_lifecycle_policy(session, now)
     report.retiring = upcoming_retirements(session, RETIREMENT_NOTICE_DAYS, now)
     report.reverify = reverification_due(session, now, REVERIFY_AFTER_DAYS)
+    known = known_identifiers(session)
+    for document in load_measurement_files():
+        report.measured_missing += sorted(
+            (lead for lead in document.get("leads", []) if normalize(lead["model"]) not in known),
+            key=lambda lead: -lead["score"],
+        )
     if feed is None and not offline:
         try:
             feed = fetch_discovery_feed()
         except (httpx.HTTPError, ValueError) as exc:
             report.discovery_error = f"{type(exc).__name__}: {exc}"
     if feed is not None:
-        report.new_models = find_new_models(
-            feed, known_identifiers(session), now, NEW_RELEASE_WINDOW_DAYS
-        )
+        report.new_models = find_new_models(feed, known, now, NEW_RELEASE_WINDOW_DAYS)
     return report
 
 

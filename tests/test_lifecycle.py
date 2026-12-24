@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -100,3 +101,41 @@ def test_watch_report_lists_releases_reverification_and_retirements(client: Test
     # Two months on: the deprecated models are retired by date and the flagships are due.
     assert {(item.model, item.current) for item in later.transitions} >= {("gpt-4.1", "retired")}
     assert any(item["provider"] == "openai" for item in later.reverify)
+
+
+def test_watch_lists_measured_models_the_catalog_lacks(client: TestClient) -> None:
+    document = {
+        "source": {"name": "Epoch AI Benchmarking Hub"},
+        "leads": [
+            {
+                "model": "Brand New",
+                "organization": "Newcomer",
+                "released": "2026-12-01",
+                "score": 150.0,
+            },
+            {
+                "model": "Stronger New",
+                "organization": "Newcomer",
+                "released": "2026-12-02",
+                "score": 170.0,
+            },
+            {
+                "model": "GPT-6.3 Astra",
+                "organization": "OpenAI",
+                "released": "2026-12-11",
+                "score": 174.0,
+            },
+        ],
+    }
+    with (
+        SessionLocal() as session,
+        patch("llm_hub.pipeline.release_watch.load_measurement_files", return_value=[document]),
+    ):
+        report = run_watch(session, offline=True)
+        session.rollback()
+    # Highest index first; a model the catalog already has is not reported.
+    assert [item["model"] for item in report.measured_missing] == ["Stronger New", "Brand New"]
+    assert (
+        report.has_findings
+        and "| Newcomer | Stronger New | 2026-12-02 | 170.0 |" in report.as_markdown()
+    )

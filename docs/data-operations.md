@@ -104,3 +104,33 @@ uv run llm-hub lifecycle   # 应用公告和到期日期，打印发生的变化
 - 接口：`GET /v1/changes?event_type=lifecycle_changed`，或 MCP 工具 `list_changes`。
 - 临近下线：巡检 Issue 的「Retirements ahead」提前 60 天列出，并给出替代型号。
 - 画像页：废弃和下线的模型在页面顶部提示，并链接到替代型号。
+
+## 独立实测的每日同步
+
+`.github/workflows/measurements.yml` 每天 00:41 UTC 运行，目录数据或同步代码变化时也会运行：
+
+1. 下载 Epoch AI 的开放基准数据包（`https://epoch.ai/data/benchmark_data.zip`，CC BY 4.0），只允许访问 `epoch.ai`。
+2. `llm-hub sync-measurements` 把其中的模型匹配到目录记录：先按 API ID，再按名称；带日期的快照只匹配同日期或不带日期的记录，同一模型取成绩最好的档位。
+3. 结果写入 `src/llm_hub/data/measurements/epoch.json`。只有成绩或清单变化时才提交，提交后重新发布站点。
+4. 数据包里 Epoch 已实测而目录没有的近期模型写入 `leads`，并出现在每日巡检的「Measured by Epoch AI but missing here」一节，按指数从高到低排列。
+
+目前读取四个文件，都是 Epoch AI 自己运行或合成的数据：
+
+| 基准 | 文件 | 对应长处 |
+| --- | --- | --- |
+| Epoch Capabilities Index | `eci_scores.csv` | 综合智能，同时是证据相同时的决胜指标 |
+| MirrorCode | `mirrorcode.csv` | 代码工程 |
+| FrontierMath Tiers 1-3 | `frontiermath_tiers_1_3_v2.csv` | 复杂推理 |
+| SimpleQA Verified | `simpleqa_verified.csv` | 事实可靠 |
+
+数据包里以 `_external` 结尾的文件是 Epoch 从其他项目收集的，各自保留原许可，逐一确认许可前不读取。要增加一个基准：在 `domain/strengths.py` 的 `_BENCHMARKS` 里登记，在 `pipeline/measurements.py` 的 `MEASURES` 里加一行，`llm-hub sync-measurements --describe` 会打印数据包里每个文件的列名。
+
+基准长处的授予规则：某个基准上有实测的在售模型里，排名前三分之一（至少 3 个）的模型获得该维度的「基准实测」长处。
+
+本地手动运行（需要能访问 epoch.ai）：
+
+```bash
+uv run llm-hub sync-measurements            # 下载、匹配、写入
+uv run llm-hub sync-measurements --check    # 只报告，不写文件
+uv run llm-hub sync-measurements --archive benchmark_data.zip --describe
+```

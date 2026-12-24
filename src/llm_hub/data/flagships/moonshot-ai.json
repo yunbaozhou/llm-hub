@@ -3,7 +3,8 @@
   "verified_at": "2026-12-24",
   "sources": {
     "docs": {"name": "Kimi K3 pricing guide", "url": "https://www.kimi.com/zh-hans/resources/kimi-k3-pricing", "kind": "official"},
-    "platform": {"name": "Kimi API platform K3 pricing", "url": "https://platform.kimi.com/docs/pricing/chat-k3", "kind": "official"}
+    "platform": {"name": "Kimi API platform K3 pricing", "url": "https://platform.kimi.com/docs/pricing/chat-k3", "kind": "official"},
+    "epoch": {"name": "Epoch AI Benchmarking Hub", "url": "https://epoch.ai/benchmarks", "kind": "independent"}
   },
   "models": [
     {
@@ -21,6 +22,18 @@
         {"dimension": "knowledge_work", "en": "Built for end-to-end knowledge work, per Moonshot.", "zh": "官方说明其面向端到端知识工作。"},
         {"dimension": "reasoning", "en": "Moonshot lists reasoning among the frontier tasks the model targets.", "zh": "官方把推理列为该模型面向的前沿任务之一。"}
       ]
+    },
+    {
+      "id": "kimi-k3.1-pro", "name": "Kimi K3.1 Pro", "family": "Kimi K3",
+      "doc_url": "https://platform.kimi.com/docs/pricing/chat-k3",
+      "context_window": 1048576, "release_date": "2026-10-23", "release_source": "epoch",
+      "weight_access": "unknown", "features": ["batch", "prompt_caching"],
+      "evidence": {"context_window": "platform"},
+      "summary": {
+        "en": "K3-series model listed on the Kimi API platform with a 1M-token context. Pricing and positioning are not yet on record here.",
+        "zh": "Kimi 开放平台列出的 K3 系列模型，上下文 100 万 token。价格与官方定位尚未收录。"
+      },
+      "strengths": []
     }
   ]
 }

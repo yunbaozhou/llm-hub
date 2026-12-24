@@ -4,11 +4,22 @@
 [![MIT 许可](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/)
 
-**每个大模型擅长什么，都有出处。** LLM Hub 把各家模型的长处、API ID、上下文和价格整理成一份带证据的资料：人可以按任务选型、看画像、并排对比，智能体可以通过 MCP 和 REST 直接查询。
+**该用哪个模型，直接给你答案，每条理由都有出处。** LLM Hub 是模型决策层：说出任务和看重的东西，得到一个模型、选它的规则、更便宜或更强的替代，以及出问题时的备用。人在网页上用，智能体通过数据文件、MCP 和 REST 用，背后是同一套规则。
 
-[English](README.md) · [在线演示](https://yunbaozhou.github.io/llm-hub/) · [快速启动](#快速启动) · [接入智能体](#接入智能体mcp) · [REST 接口](#rest-接口) · [参与贡献](CONTRIBUTING.md)
+[English](README.md) · [在线使用](https://yunbaozhou.github.io/llm-hub/) · [快速启动](#快速启动) · [接入智能体](#接入智能体) · [REST 接口](#rest-接口) · [演进记录](docs/evolution-log.md)
 
-![首页：选择「代码工程」和「长程智能体」后，按证据列出候选模型](docs/screenshots/home.png)
+![选型台：选择「代码工程」和「长程智能体」后给出一个答案、理由、替代和备用](docs/screenshots/home.png)
+
+## 它解决的四件事
+
+| | 问题 | 做法 |
+| --- | --- | --- |
+| **选** | 模型太多，榜单只说谁最强，不说我的任务用谁 | [选型台](https://yunbaozhou.github.io/llm-hub/)给出一个答案和理由，可选质量优先、均衡或省钱优先 |
+| **算** | 单价比不出真实花费，分档、缓存、币种都会改变结果 | [算成本](https://yunbaozhou.github.io/llm-hub/cost/)按你的用量和适用档位算出每个模型的月成本 |
+| **配** | 多智能体系统让每个角色都用最贵的模型 | [配编队](https://yunbaozhou.github.io/llm-hub/team/)给每个角色单独配模型，生成带跨厂商备用的路由表 |
+| **换** | 模型一年多就被废弃，下线前才发现要迁移 | [查下线](https://yunbaozhou.github.io/llm-hub/lifecycle/)输入在用的 ID，得到状态、下线日期和官方替代 |
+
+答案怎么来的：先保留在售、近期核验过、满足硬约束的模型；优先有更多、更强证据的；证据相同时看 Epoch AI 的独立能力指数；要省钱时按你这份用量比价。备用模型一律来自其他厂商。规则是公开的纯函数，[Python](src/llm_hub/catalog/engine.py) 和 [JavaScript](src/llm_hub/static/engine.js) 各一份，由同一组用例保证结果一致。
 
 ## 它和排行榜有什么不同
 
@@ -16,16 +27,28 @@ LLM Hub 不给模型打分。每条长处只来自三类依据，并且都链接
 
 | 标记 | 依据 | 含义 |
 | --- | --- | --- |
-| ● | `benchmark` 基准实测 | 有公开发布的评测成绩，注明独立机构还是厂商自测 |
+| ● | `benchmark` 基准实测 | 在独立机构的公开评测里，排在有实测的在售模型前三分之一 |
 | ○ | `provider_declared` 厂商声明 | 厂商官方文档里的定位或说明 |
 | ◌ | `rule_derived` 规格推导 | 由已核验的规格按固定规则得出，阈值写在说明里 |
 
 没有标记表示目录里没有这方面的证据，不代表模型做不到。每条记录还带新鲜度：超过一年未核验的记录会明确提示，并且默认不参与推荐。
 
-**当前数据**：11 家厂商的 24 个在售旗舰模型，核验于 2026-12-24；另有 2025-05 的 80 条历史记录。覆盖范围、来源和已知缺口见[数据指南](docs/flagship-data.md)。价格和可用性变化很快，下单前请以厂商文档为准。
+**当前数据**：11 家厂商的 27 个在售模型，另有历史记录供查询和迁移。独立实测来自 [Epoch AI Benchmarking Hub](https://epoch.ai/benchmarks)（CC BY 4.0），每天自动同步；厂商说明和价格来自官方文档，核验日期见每条记录。覆盖范围和已知缺口见[数据指南](docs/flagship-data.md)。价格和可用性变化很快，下单前请以厂商文档为准。
 
 <details>
 <summary>更多截图</summary>
+
+**配编队**：每个角色一个模型、理由和跨厂商备用，附可直接粘贴的路由表。
+
+![配编队页面](docs/screenshots/team.png)
+
+**算成本**：同一份用量在每个模型上的月成本，从便宜到贵。
+
+![算成本页面](docs/screenshots/cost.png)
+
+**查下线**：输入在用的模型 ID，得到状态、下线日期和替代。
+
+![查下线页面](docs/screenshots/lifecycle.png)
 
 **模型画像**：长处与来源、规格、分档价格、各渠道的 API ID。
 
@@ -35,11 +58,11 @@ LLM Hub 不给模型打分。每条长处只来自三类依据，并且都链接
 
 ![三个模型的对比表](docs/screenshots/compare.png)
 
-**API 与 MCP**：接入说明和可直接发请求的试用台（深色模式）。
+**接入**：数据文件、MCP 和 REST 的说明（深色模式）。
 
 ![开发者页的试用台](docs/screenshots/developers.png)
 
-<img src="docs/screenshots/mobile.png" width="320" alt="手机上的模型画像页">
+<img src="docs/screenshots/mobile.png" width="320" alt="手机上的选型台">
 
 </details>
 
@@ -67,7 +90,18 @@ uv run uvicorn llm_hub.main:app --reload
 | API 与 MCP 说明、试用台 | `/developers` |
 | 维护后台 | `/admin` |
 
-## 接入智能体（MCP）
+## 接入智能体
+
+**数据文件（零依赖）。** 整份目录是一个 JSON 文件，随站点发布，每天更新，不需要密钥：
+
+```text
+https://yunbaozhou.github.io/llm-hub/api/catalog.json          全部模型、证据、价格、生命周期、角色与规则文本
+https://yunbaozhou.github.io/llm-hub/api/models/{api-id}.json  单个模型
+https://yunbaozhou.github.io/llm-hub/api/lifecycle.json        下线日历
+https://yunbaozhou.github.io/llm-hub/static/engine.js          决策引擎，配合目录文件可离线复算全部答案
+```
+
+**MCP。**
 
 服务启动后，MCP 端点是 `http://127.0.0.1:8000/mcp`（Streamable HTTP）：
 
@@ -94,7 +128,12 @@ uv run uvicorn llm_hub.main:app --reload
 
 | 工具 | 用途 |
 | --- | --- |
-| `recommend_models` | 按任务或长处推荐模型，可加上下文、模态、开放权重、价格等硬约束 |
+| `decide_model` | 一个答案：模型、规则、理由、替代和跨厂商备用 |
+| `plan_agent_team` | 给多智能体队伍的每个角色配模型，返回路由表 |
+| `estimate_cost` | 同一份用量在各模型上的月成本 |
+| `check_model` | 一个模型 ID 是否还有效、何时下线、换成什么 |
+| `list_lifecycle` | 下线日历 |
+| `recommend_models` | 按任务或长处列出候选，可加上下文、模态、开放权重、价格等硬约束 |
 | `get_model` | 一个模型的完整画像，`model` 可以直接传 API ID |
 | `compare_models` | 2 到 4 个模型并排比较，附长处矩阵 |
 | `search_models` | 按名称、API ID、厂商或长处查找 |
@@ -107,7 +146,13 @@ uv run uvicorn llm_hub.main:app --reload
 
 ```sh
 # 这个任务该用哪个模型？
-curl "http://127.0.0.1:8000/v1/recommendations?task=重构大型代码库&limit=3&lang=zh"
+curl "http://127.0.0.1:8000/v1/decisions?task=重构大型代码库&priority=balanced&lang=zh"
+
+# 四个角色的队伍怎么配？
+curl "http://127.0.0.1:8000/v1/teams?roles=planner,coder,reviewer,extractor&lang=zh"
+
+# 我在用的模型还能用多久？
+curl "http://127.0.0.1:8000/v1/check?model=gpt-4.1&lang=zh"
 
 # 某个模型擅长什么？直接用 API ID 查
 curl "http://127.0.0.1:8000/v1/models/claude-opus-5-6/profile?lang=zh"
@@ -118,7 +163,12 @@ curl "http://127.0.0.1:8000/v1/comparisons?models=gpt-6.2-sol,grok-4.7&lang=zh"
 
 | 接口 | 用途 |
 | --- | --- |
-| `GET /v1/recommendations` | 为任务推荐模型。返回值里的 `method` 说明排序规则 |
+| `GET /v1/decisions` | 一个答案。`priority` 取 `quality`、`balanced`、`budget`，可带用量 |
+| `GET /v1/teams` | 按角色配模型，返回 `routing` 路由表 |
+| `GET /v1/costs` | 用量在各模型上的月成本 |
+| `GET /v1/check`、`/v1/lifecycle` | 检查模型 ID；下线日历 |
+| `GET /v1/catalog` | 整份目录，和数据文件相同 |
+| `GET /v1/recommendations` | 为任务列出候选。返回值里的 `method` 说明排序规则 |
 | `GET /v1/models/{id}/profile` | 模型画像：长处与来源、API ID、上下文、价格、新鲜度 |
 | `GET /v1/comparisons` | 并排比较 |
 | `GET /v1/models` | 精简的模型卡片，可按 `q`、`provider`、`strength` 过滤 |
@@ -132,6 +182,7 @@ curl "http://127.0.0.1:8000/v1/comparisons?models=gpt-6.2-sol,grok-4.7&lang=zh"
 ## 数据来源与维护
 
 - **旗舰画像**放在 `src/llm_hub/data/flagships/`，每家厂商一个 JSON 文件，写明核验日期和来源。新增或修正模型见[数据指南](docs/flagship-data.md)。
+- **独立实测**：GitHub Actions 每天下载 Epoch AI 的开放基准数据，匹配到目录里的模型并提交，随后重新发布站点；只收录许可允许再分发的数据。
 - **每日巡检与下架标准**：GitHub Actions 每天查找新发布的模型、到期需要复核的记录和临近下线的型号，汇总成一个 Issue；废弃和下线日期一到自动生效。规则见[数据运营](docs/data-operations.md)。
 - **自动采集**：调度器定期检查已登记的官方来源，流水线在发布前校验变更；空批次或数量异常减少的批次进入隔离区，单次抓取缺失不会让模型下线。按厂商标识设置 JSON 格式的 `LLM_HUB_PROVIDER_API_KEYS` 可接入受支持的模型列表接口。
 - **可选导入**：[AI Release Tracker 导入](docs/aireleasetracker/README.md)、[原生 API 标识](docs/api-model-codes/README.md)、[数据审计记录](docs/data-completeness/README.md)。

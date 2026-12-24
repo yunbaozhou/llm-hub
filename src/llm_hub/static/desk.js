@@ -180,7 +180,8 @@
     const query = new URLSearchParams(location.search);
     if (![...query.keys()].length) return;
     for (const element of form.elements) {
-      if (!element.name) continue;
+      // Only fields named in the address are restored; the rest keep their defaults.
+      if (!element.name || !query.has(element.name)) continue;
       const values = query.getAll(element.name).flatMap((value) => value.split(","));
       if (element.type === "checkbox" || element.type === "radio") element.checked = values.includes(element.value);
       else if (values.length) element.value = values[0];

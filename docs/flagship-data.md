@@ -20,7 +20,7 @@
 | Mistral AI | Mistral Large 4 | docs.mistral.ai 模型页 |
 | Meta | Muse Spark 1.3 | developer.meta.com 模型页 |
 
-独立基准只收录了 Artificial Analysis Intelligence Index v5.1（2026-12-18 发布文章中点名的分数）。厂商自测成绩只收录了 MiniMax 公布的 BrowseComp。
+独立实测不写在这些文件里：它们来自 Epoch AI Benchmarking Hub（CC BY 4.0），由每日任务同步到 `src/llm_hub/data/measurements/epoch.json`，见[数据运营](data-operations.md)。条款限制转载的榜单（例如 Artificial Analysis）只能作为核对线索，不能录入。厂商自测成绩目前只收录了 MiniMax 公布的 BrowseComp。
 
 ### 已知缺口
 
@@ -39,7 +39,7 @@
   "verified_at": "2026-12-24",
   "sources": {
     "docs": {"name": "OpenAI API model pages", "url": "https://…", "kind": "official"},
-    "aa": {"name": "Artificial Analysis Intelligence Index v5.1", "url": "https://…", "kind": "independent"}
+    "epoch": {"name": "Epoch AI Benchmarking Hub", "url": "https://epoch.ai/benchmarks", "kind": "independent"}
   },
   "defaults": {"weight_access": "closed", "features": ["tool_calling"]},
   "models": [
