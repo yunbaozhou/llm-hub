@@ -1,0 +1,38 @@
+name: Bug report
+description: Report a reproducible problem in LLM Hub
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing issues first. Do not include secrets or private data.
+        For vulnerabilities, follow the [security policy](https://github.com/yunbaozhou/llm-hub/security/policy).
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Which release or commit shows the problem?
+      placeholder: 0.1.0 or 027bb9d
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Include the smallest reproducible example.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true

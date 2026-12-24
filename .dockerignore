@@ -1,10 +1,15 @@
 .git
+.env
+.tmp-*
+.uv-cache
 .venv
 __pycache__
 .pytest_cache
+.pytest-tmp
 .mypy_cache
 .ruff_cache
 *.pyc
 *.db
+docs/**/raw
 var
 

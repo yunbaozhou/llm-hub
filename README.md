@@ -1,109 +1,116 @@
 # LLM Hub
 
-Product requirements are defined in `docs/product-requirements.md`. The manual
-fallback policy in `docs/manual-maintenance-addendum.md` supersedes the earlier
-statements that prohibited all manual record maintenance.
+[![CI](https://github.com/yunbaozhou/llm-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/yunbaozhou/llm-hub/actions/workflows/ci.yml)
+[![License MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/)
 
-LLM Hub is a traceable catalog of large-language-model releases. It normalizes provider names, model families, concrete versions, API identifiers, capabilities, lifecycle states, official evidence, and change history for human and machine consumers.
+Find the API identifier for a model release, check its lifecycle, and follow
+each capability back to its source. LLM Hub exposes the same catalog through
+a searchable web interface and a versioned, read-only JSON API.
 
-The bootstrap catalog covers 25 globally influential providers across North America, Europe, China, South Korea, Israel, and the United Arab Emirates. It includes major historical and current model versions from OpenAI, Anthropic, Google, Meta, Microsoft, Amazon, Mistral AI, Cohere, Alibaba Cloud, DeepSeek, xAI, AI21 Labs, NVIDIA, Baidu, Zhipu AI, Tencent, ByteDance, Moonshot AI, MiniMax, IBM, Databricks, Writer, Technology Innovation Institute, LG AI Research, and Upstage. Bootstrap facts carry an explicit `2025-05-08` verification timestamp. Scheduled jobs monitor every registered official page and retain immutable snapshots. Configure provider API keys to publish new IDs from supported structured model-list APIs; document-only sources are monitored without guessing facts from prose.
+[Quick start](#quick-start) · [API examples](#api-examples) · [Data sources](#data-sources) · [Contributing](CONTRIBUTING.md) · [License](#license)
 
-## Product Surface
+**Status** — Alpha. The bundled catalog covers 25 providers and carries a
+verification date of `2025-05-08`. Check the evidence dates before relying on
+availability or pricing. The initial dataset works offline without provider keys.
 
-- Responsive catalog for desktop, tablet, and mobile
-- Keyword search plus provider, lifecycle, capability, date, and sort filters
-- Model detail view with API IDs, lifecycle, official sources, and field evidence
-- Versioned read-only API with signed seek cursors and stable error envelopes
-- Immutable snapshots, record and batch validation, quarantine, idempotent events, and atomic publishing
-- Optional API-key authentication, fixed-window rate limiting, registered-domain checks, and private-address blocking
-- Protected manual-fallback console for audited create, edit, invalidate, restore, and delete operations
+## Quick start
 
-## Local Development
+Install [uv](https://docs.astral.sh/uv/) and Git. The project uses Python 3.12
+or newer. Run these commands in a fresh checkout to start with SQLite.
 
-Python 3.12 or newer and `uv` are recommended.
-
-```powershell
-uv sync --extra dev
+```sh
+git clone https://github.com/yunbaozhou/llm-hub.git
+cd llm-hub
+uv sync --locked --extra dev
 uv run alembic upgrade head
 uv run llm-hub init-db
-uv run llm-hub import-airelease docs/aireleasetracker/raw/2026-10-20
 uv run uvicorn llm_hub.main:app --reload
 ```
 
-Open `http://127.0.0.1:8000`. API documentation is at `http://127.0.0.1:8000/docs/api`.
+Open the [catalog](http://127.0.0.1:8000/), browse
+[providers](http://127.0.0.1:8000/providers), or try the
+[interactive API](http://127.0.0.1:8000/api). Repeating `init-db` is safe.
 
-The maintenance console is available at `http://127.0.0.1:8000/admin`. Set
-`LLM_HUB_ADMIN_API_KEY` before using it. The key is independent from public API
-keys and is kept only in the browser tab session.
+## API examples
 
-Run quality checks with:
+Find OpenAI releases with a tool-calling offering, most recent first.
 
-```powershell
-uv run pytest
-uv run ruff check .
-uv run mypy src
+```sh
+curl "http://127.0.0.1:8000/v1/model-versions?provider=openai&offering_feature=tool_calling&sort=-release_date&limit=10"
 ```
 
-## Docker Deployment
+Read the results from `data`. If `page.has_more` is true, pass
+`page.next_cursor` as `cursor` with the same filters and sort order.
+Use the returned model `id` to look up its offerings and evidence.
 
-Copy `.env.example` to `.env`, replace secrets, then run:
+| Resource | What you can look up |
+| --- | --- |
+| `GET /v1/providers` and `GET /v1/channels` | Who developed a model and who serves it |
+| `GET /v1/model-families` | Related model releases |
+| `GET /v1/model-versions` | Releases by provider, lifecycle, modality or capability |
+| `GET /v1/model-versions/{id}` | A specific release, its offerings and field evidence |
+| `GET /v1/offerings` | Channel-specific API identifiers, features and pricing |
+| `GET /v1/changes` | Catalog changes for incremental sync |
 
-```powershell
-docker compose up --build
-```
+A model's `capabilities` describe the release itself. An offering's `features`
+describe what a particular API channel exposes. A missing assessment means
+unknown. See the [OpenAPI schema](http://127.0.0.1:8000/v1/openapi.json)
+for filters, validation errors and field types.
 
-This starts a local full stack with PostgreSQL, Redis, the API, a Celery worker, and the scheduler. Production deployments must set `LLM_HUB_ENVIRONMENT=production`, use a random `LLM_HUB_CURSOR_SECRET`, store credentials outside Compose, and configure API authentication at the service or gateway boundary. Enabling `LLM_HUB_REQUIRE_API_KEY` protects every `/v1` request, including requests made by the browser catalog.
+## Data sources
 
-Provider keys are supplied as one JSON object:
+The scheduler queues checks for registered sources. Connectors preserve
+snapshots and the pipeline validates changes before publication. Empty or
+abnormally small batches go into quarantine. A single missing fetch never
+retires a model.
 
-```text
-LLM_HUB_PROVIDER_API_KEYS={"openai":"...","mistral-ai":"...","deepseek":"...","xai":"..."}
-```
+- Configure `LLM_HUB_PROVIDER_API_KEYS` as a JSON object keyed by provider
+  slug for supported model-list APIs. Document monitors preserve evidence
+  without inferring identifiers from prose.
+- [AI Release Tracker imports](docs/aireleasetracker/README.md) are optional
+  and labeled as third-party evidence. Run `uv run llm-hub import-airelease <snapshot-directory>`
+  only if you have the local snapshot. The repository excludes raw captures.
+- [Verified API identifiers](docs/api-model-codes/README.md) map releases to
+  native model IDs. The [data audit](docs/data-completeness/README.md)
+  explains how gaps and conflicts are handled.
 
-Keys are never included in snapshots or API responses.
+## Local services and configuration
 
-## API
+For PostgreSQL, Redis, the API, a Celery worker and the scheduler, copy
+[.env.example](.env.example) to `.env`, replace the placeholders, and run
+`docker compose up --build`. The Compose file uses local development defaults.
 
-The stable v1 surface includes:
+| Setting | Purpose |
+| --- | --- |
+| `LLM_HUB_REQUIRE_API_KEY` | Require an `X-API-Key` header on catalog requests, including browser requests |
+| `LLM_HUB_BOOTSTRAP_API_KEY` | Supply an initial key for the read API |
+| `LLM_HUB_ADMIN_API_KEY` | Enable the [maintenance console](http://127.0.0.1:8000/admin) data endpoints with a separate key in the local Python setup |
+| `LLM_HUB_CURSOR_SECRET` | Sign pagination cursors |
 
-```text
-GET /v1/providers
-GET /v1/channels
-GET /v1/model-families
-GET /v1/model-versions
-GET /v1/model-versions/{id}
-GET /v1/offerings
-GET /v1/changes
-```
+For production, set `LLM_HUB_ENVIRONMENT=production`, supply a random cursor
+secret, replace development credentials and configure authentication at the
+service or gateway. Keep secrets outside version control.
 
-Example:
+**Upgrading an early development database?** The old flat capability arrays
+have no migration path. Back up that database and start with a fresh database
+for the current schema.
 
-```text
-GET /v1/model-versions?provider=openai&offering_feature=tool_calling&sort=-release_date&limit=10
-```
+## Contributing
 
-Model dimensions are intentionally separate:
+Start with the [contribution guide](CONTRIBUTING.md) and
+[code of conduct](CODE_OF_CONDUCT.md). Use the
+[issue tracker](https://github.com/yunbaozhou/llm-hub/issues/new/choose)
+for bugs, feature requests and catalog corrections. Follow the
+[security policy](SECURITY.md) for vulnerabilities.
 
-- `model_type` identifies generative, embedding, reranker, moderation, image, or audio models.
-- `input_modalities` and `output_modalities` describe data flow independently.
-- `capabilities` contains evidence-backed intrinsic model capabilities such as reasoning.
-- each offering contains evidence-backed channel `features`, such as tool calling or structured output.
-- `limits` contains numeric context and output limits; `distribution` contains weight access and license data.
-- `parameters` contains total and active parameter counts when a single value is available.
-- each offering may contain temporal, tiered `pricing` with fixed-precision token rates.
+The [product requirements](docs/product-requirements.md) and
+[technical design](docs/technical-design.md) are in Chinese. The
+[maintenance addendum](docs/manual-maintenance-addendum.md) supersedes
+their original restriction on manual edits.
 
-Each capability and offering feature includes its support status, evidence basis, official URL, and verification time. An absent assessment means unknown, not unsupported. Query parameters use controlled identifiers and reject unknown values.
+## License
 
-The capability schema was reset before production use. Development databases created with the earlier flat capability arrays must be recreated before starting this revision; no data migration is provided.
-
-When authentication is enabled, send `X-API-Key`. See the generated OpenAPI document for schemas, filters, and validation errors.
-
-## Data Integrity
-
-Only registered HTTPS sources are fetched. Official connector facts link to official evidence;
-records imported from AI Release Tracker are explicitly labeled as third-party catalog evidence.
-Empty or abnormally reduced batches are quarantined and cannot replace published data. Missing
-information remains `null`; a single missing fetch never marks a model as retired. The local
-filesystem snapshot adapter is intentionally replaceable with an S3-compatible implementation at
-the same pipeline boundary.
-
+Original LLM Hub code and documentation are available under the
+[MIT License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md)
+for provider logos, trademarks and external source material.

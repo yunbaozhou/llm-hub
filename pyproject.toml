@@ -7,6 +7,16 @@ name = "llm-hub"
 version = "0.1.0"
 description = "Traceable, machine-readable catalog of large language model releases"
 readme = "README.md"
+authors = [{ name = "yunbaozhou" }]
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+keywords = ["llm", "catalog", "model-metadata", "fastapi", "provenance"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: Libraries",
+]
 requires-python = ">=3.12"
 dependencies = [
   "alembic>=1.14,<2",
@@ -31,6 +41,12 @@ dev = [
 
 [project.scripts]
 llm-hub = "llm_hub.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/yunbaozhou/llm-hub"
+Repository = "https://github.com/yunbaozhou/llm-hub"
+Issues = "https://github.com/yunbaozhou/llm-hub/issues"
+Documentation = "https://github.com/yunbaozhou/llm-hub#readme"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/llm_hub"]

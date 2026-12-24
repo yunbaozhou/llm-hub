@@ -1,0 +1,25 @@
+name: Catalog correction
+description: Report an incorrect or missing model fact with evidence
+title: "[Catalog] "
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Provider, exact model version and API channel
+      placeholder: OpenAI GPT-4.1, native API
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: Affected field and proposed correction
+      description: Include the current value, expected value and relevant date.
+    validations:
+      required: true
+  - type: input
+    id: evidence
+    attributes:
+      label: Public evidence URL
+      description: Prefer official documentation or a dated release announcement.
+    validations:
+      required: true
