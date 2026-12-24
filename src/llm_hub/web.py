@@ -8,11 +8,18 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse,
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
+from llm_hub.catalog import engine
 from llm_hub.catalog.intel import MAX_COMPARE, IntelService
 from llm_hub.catalog.service import CatalogService
 from llm_hub.config import PACKAGE_ROOT, get_settings
 from llm_hub.database import get_session
-from llm_hub.domain.strengths import BASIS_LABELS, DIMENSIONS, GROUPS
+from llm_hub.domain.strengths import (
+    AGENT_ROLES,
+    BASIS_LABELS,
+    DIMENSIONS,
+    GROUPS,
+    PRIORITY_TEXT,
+)
 
 router = APIRouter(include_in_schema=False)
 templates = Jinja2Templates(directory=PACKAGE_ROOT / "templates")
@@ -133,6 +140,9 @@ def render(request: Request, name: str, status_code: int = 200, **context: Any) 
             "static_site": settings.static_site,
             "public_base_url": settings.public_base_url.rstrip("/"),
             "page": name.removesuffix(".html"),
+            "catalog_url": f"{base}/api/catalog.json"
+            if settings.static_site
+            else f"{base}/v1/catalog",
             "status_code": status_code,
             **context,
         },
@@ -172,8 +182,32 @@ def home(
         min_context=min_context,
         open_weights=open_weights,
         finder=[DIMENSIONS[item] for item in FINDER_DIMENSIONS],
+        priorities=PRIORITY_TEXT,
         health=CatalogService(session).health(),
         fresh_count=len(service.search(include_stale=False, limit=500, lang="zh")),
+    )
+
+
+@router.get("/cost", response_class=HTMLResponse)
+def cost_page(request: Request, service: IntelService = Depends(intel)) -> HTMLResponse:
+    return render(request, "cost.html", index=service.strengths_index("zh"))
+
+
+@router.get("/team", response_class=HTMLResponse)
+def team_page(request: Request) -> HTMLResponse:
+    return render(request, "team.html", roles=list(AGENT_ROLES.values()))
+
+
+@router.get("/lifecycle", response_class=HTMLResponse)
+def lifecycle_page(request: Request, service: IntelService = Depends(intel)) -> HTMLResponse:
+    document = service.catalog()
+    rows = engine.lifecycle_calendar(document["models"], document["today"])
+    return render(
+        request,
+        "lifecycle.html",
+        upcoming=[row for row in rows if row["days_left"] is not None and row["days_left"] >= 0],
+        past=[row for row in rows if row["days_left"] is None or row["days_left"] < 0],
+        today=document["today"],
     )
 
 
@@ -219,9 +253,7 @@ def models(
 
 
 @router.get("/models/{slug}", response_class=HTMLResponse)
-def model_profile(
-    request: Request, slug: str, session: Session = Depends(get_session)
-) -> Response:
+def model_profile(request: Request, slug: str, session: Session = Depends(get_session)) -> Response:
     service = IntelService(session)
     profile = service.profile(slug, "zh")
     if not profile:

@@ -22,9 +22,10 @@ def test_pages_site_is_self_contained(
     demo.main()
 
     home = (tmp_path / "index.html").read_text(encoding="utf-8")
-    assert "每个模型擅长什么" in home
-    assert 'id="finder-form"' not in home  # multi-select needs the running service
-    assert (tmp_path / "pick" / "coding" / "index.html").exists()
+    assert "直接给你答案" in home and 'id="desk-form"' in home
+    assert 'data-catalog="/llm-hub/api/catalog.json"' in home
+    for name in ("cost", "team", "lifecycle"):
+        assert (tmp_path / name / "index.html").exists()
     assert (tmp_path / "models" / "openai-gpt-6-2-sol" / "index.html").exists()
     assert (tmp_path / "models" / "openai-gpt-4-1-mini" / "index.html").exists()
     assert (tmp_path / "compare" / "index.html").exists()
@@ -32,8 +33,12 @@ def test_pages_site_is_self_contained(
     assert not list(tmp_path.rglob("*.db"))
     assert not list(tmp_path.rglob("admin.*"))
 
-    flagships = json.loads((tmp_path / "data" / "flagships.json").read_text(encoding="utf-8"))
-    assert all(item["strengths"] for item in flagships["data"] if item["slug"].endswith("sol"))
+    catalog = json.loads((tmp_path / "api" / "catalog.json").read_text(encoding="utf-8"))
+    assert len(catalog["models"]) > 100 and catalog["roles"] and catalog["texts"]["reasons"]
+    by_id = json.loads((tmp_path / "api" / "models" / "gpt-6.2-sol.json").read_text("utf-8"))
+    assert by_id["slug"] == "openai-gpt-6-2-sol" and by_id["strengths"]
+    assert (tmp_path / "api" / "lifecycle.json").exists()
+    assert (tmp_path / "static" / "engine.js").exists()
 
     base = demo.BASE_PATH
     for page in tmp_path.rglob("*.html"):

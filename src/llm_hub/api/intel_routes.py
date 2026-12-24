@@ -14,10 +14,17 @@ from llm_hub.api.intel_schemas import (
 )
 from llm_hub.api.routes import _csv, throttle
 from llm_hub.api.security import require_api_key
-from llm_hub.catalog.intel import MAX_COMPARE, IntelService
+from llm_hub.catalog import engine
+from llm_hub.catalog.intel import MAX_COMPARE, IntelService, localize_decision, routing_table
 from llm_hub.catalog.service import validate_modalities, validate_offering_features
 from llm_hub.database import get_session
-from llm_hub.domain.strengths import validate_dimensions
+from llm_hub.domain.strengths import (
+    AGENT_ROLES,
+    COST_NOTE_TEXT,
+    VERDICT_TEXT,
+    interpret_task,
+    validate_dimensions,
+)
 
 router = APIRouter(
     prefix="/v1", tags=["strengths"], dependencies=[Depends(require_api_key), Depends(throttle)]
@@ -138,3 +145,196 @@ def comparisons(
             status_code=422, detail=f"Provide between 2 and {MAX_COMPARE} models to compare."
         )
     return service.compare(identifiers, lang)
+
+
+# --- Decisions: one answer instead of a list ------------------------------------
+
+Priority = Annotated[
+    Literal["quality", "balanced", "budget"],
+    Query(
+        description="quality: strongest evidence. balanced: cheapest among the strongest. "
+        "budget: cheapest that meets every requirement."
+    ),
+]
+
+
+def _workload(
+    input_tokens: int | None, output_tokens: int | None, requests: int | None, cached: float
+) -> dict[str, Any] | None:
+    if input_tokens is None and output_tokens is None and requests is None:
+        return None
+    return {
+        "input_tokens": input_tokens if input_tokens is not None else 3000,
+        "output_tokens": output_tokens if output_tokens is not None else 1000,
+        "requests": requests if requests is not None else 1000,
+        "cached_fraction": cached,
+    }
+
+
+@router.get("/catalog", summary="Whole catalog as one document")
+def catalog(service: IntelService = Depends(intel)) -> dict[str, Any]:
+    """Every model with strengths, evidence, prices and lifecycle, plus the vocabulary
+    (dimensions, roles, rule texts) the decision engine uses. Fetch once and decide offline."""
+    return service.catalog()
+
+
+@router.get("/decisions", summary="Decide: one model for a task")
+def decisions(
+    strength: str | None = Query(default=None, description="Comma-separated strength ids."),
+    task: str | None = Query(default=None, max_length=400, description="Free-text task."),
+    priority: Priority = "balanced",
+    provider: str | None = None,
+    min_context: int | None = Query(default=None, ge=1),
+    input_modality: str | None = None,
+    feature: str | None = None,
+    open_weights: bool | None = None,
+    max_input_price: float | None = Query(default=None, ge=0),
+    input_tokens: int | None = Query(default=None, ge=0, description="Input tokens per request."),
+    output_tokens: int | None = Query(default=None, ge=0, description="Output tokens per request."),
+    requests: int | None = Query(default=None, ge=1, description="Requests per month."),
+    cached_fraction: float = Query(default=0, ge=0, le=1),
+    lang: Lang = "en",
+    service: IntelService = Depends(intel),
+) -> dict[str, Any]:
+    """Return one pick with the rule that chose it, a cheaper and a stronger alternative
+    when they exist, a fallback chain from other providers, and the workload's cost."""
+    try:
+        wanted = validate_dimensions(_csv(strength))
+        modalities = validate_modalities(_csv(input_modality))
+        features = validate_offering_features(_csv(feature))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    interpreted = interpret_task(task) if task else []
+    wanted = list(dict.fromkeys([*wanted, *interpreted]))
+    document = service.catalog()
+    decision = engine.decide(
+        document["models"],
+        wanted,
+        document["today"],
+        priority,
+        {
+            "provider": provider,
+            "min_context": min_context,
+            "inputs": modalities,
+            "features": features,
+            "open_weights": open_weights,
+            "max_input_price": max_input_price,
+        },
+        _workload(input_tokens, output_tokens, requests, cached_fraction),
+    )
+    return {"task": task, "interpreted_from_task": interpreted, **localize_decision(decision, lang)}
+
+
+@router.get("/costs", summary="Price a workload on every model")
+def costs(
+    input_tokens: int = Query(ge=0, description="Input tokens per request."),
+    output_tokens: int = Query(ge=0, description="Output tokens per request."),
+    requests: int = Query(default=1000, ge=1, description="Requests per month."),
+    cached_fraction: float = Query(default=0, ge=0, le=1),
+    strength: str | None = Query(default=None, description="Keep models with these strengths."),
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    lang: Lang = "en",
+    service: IntelService = Depends(intel),
+) -> dict[str, Any]:
+    """Monthly cost of the workload on each current, priced model, cheapest first. Uses the
+    price tier that applies to the request size and date; notes say what was assumed."""
+    try:
+        wanted = validate_dimensions(_csv(strength))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    document = service.catalog()
+    workload = {
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "requests": requests,
+        "cached_fraction": cached_fraction,
+    }
+    rows = engine.cost_table(document["models"], workload, document["today"], wanted)
+    return {
+        "workload": workload,
+        "reference_rates": engine.REFERENCE_RATES,
+        "total": len(rows),
+        "data": [
+            {
+                **engine.brief(row["model"]),
+                "cost": {
+                    **row["cost"],
+                    "notes": [COST_NOTE_TEXT[note][lang] for note in row["cost"]["notes"]],
+                },
+                "context": row["model"]["context"],
+            }
+            for row in rows[:limit]
+        ],
+    }
+
+
+@router.get("/teams", summary="Assign models to agent roles")
+def teams(
+    roles: str | None = Query(
+        default=None, description="Comma-separated role ids; all roles when omitted."
+    ),
+    priority: Literal["quality", "balanced", "budget"] | None = Query(
+        default=None, description="Override every role's own default priority."
+    ),
+    provider: str | None = None,
+    open_weights: bool | None = None,
+    lang: Lang = "en",
+    service: IntelService = Depends(intel),
+) -> dict[str, Any]:
+    """For a multi-agent system: one decision per role (planner, coder, extractor...),
+    each with fallbacks from other providers, plus a routing table ready to paste."""
+    wanted_roles = _csv(roles) or list(AGENT_ROLES)
+    unknown = sorted(set(wanted_roles) - AGENT_ROLES.keys())
+    if unknown:
+        raise HTTPException(status_code=422, detail=f"Unsupported role: {', '.join(unknown)}")
+    document = service.catalog()
+    selected = [role for role in document["roles"] if role["id"] in wanted_roles]
+    plan = engine.plan_team(
+        document["models"],
+        selected,
+        document["today"],
+        {"provider": provider, "open_weights": open_weights},
+        None,
+        priority,
+    )
+    return {
+        "roles": [
+            {
+                "role": item["role"],
+                "label": AGENT_ROLES[item["role"]].zh
+                if lang == "zh"
+                else AGENT_ROLES[item["role"]].en,
+                "needs": list(AGENT_ROLES[item["role"]].strengths),
+                **localize_decision(item["decision"], lang),
+            }
+            for item in plan
+        ],
+        "routing": routing_table(plan),
+    }
+
+
+@router.get("/check", summary="Check a model id before calling it")
+def check(
+    model: str = Query(description="Any model id, alias or name, e.g. gpt-4.1."),
+    lang: Lang = "en",
+    service: IntelService = Depends(intel),
+) -> dict[str, Any]:
+    """Is this id current, deprecated or retired; when does it retire; what does the provider
+    say to use instead; and what the catalog would pick for the same strengths."""
+    document = service.catalog()
+    result = engine.check(document["models"], model, document["today"])
+    result["message"] = VERDICT_TEXT[result["verdict"]][lang]
+    if result.get("alternatives"):
+        result["alternatives"] = localize_decision(result["alternatives"], lang)
+    return result
+
+
+@router.get("/lifecycle", summary="Deprecations and retirements")
+def lifecycle(service: IntelService = Depends(intel)) -> dict[str, Any]:
+    """Deprecated and retired models with dates and the replacements providers name:
+    upcoming retirements first, soonest at the top."""
+    document = service.catalog()
+    return {
+        "today": document["today"],
+        "data": engine.lifecycle_calendar(document["models"], document["today"]),
+    }

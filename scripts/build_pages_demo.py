@@ -28,7 +28,6 @@ def main() -> None:
 
     from llm_hub.config import PACKAGE_ROOT, get_settings
     from llm_hub.main import app
-    from llm_hub.web import FINDER_DIMENSIONS
 
     settings = get_settings()
     previous = (settings.base_path, settings.static_site)
@@ -65,8 +64,8 @@ def main() -> None:
                 raise ValueError("Incomplete bootstrap catalog")
 
             write("index.html", get("/"))
-            for dimension in FINDER_DIMENSIONS:
-                write(f"pick/{dimension}/index.html", get(f"/?strength={dimension}"))
+            for name in ("cost", "team", "lifecycle"):
+                write(f"{name}/index.html", get(f"/{name}"))
             write("models/index.html", get("/models"))
             for version in versions:
                 write(f"models/{version['slug']}/index.html", get(f"/models/{version['slug']}"))
@@ -78,12 +77,17 @@ def main() -> None:
             write("developers/index.html", get("/developers"))
             write("llms.txt", get("/llms.txt"))
 
-            profiles = [client.get(f"/v1/models/{card['slug']}/profile").json() for card in cards]
-            write("data/strengths.json", get("/v1/strengths"))
-            write(
-                "data/flagships.json",
-                json.dumps({"data": profiles}, ensure_ascii=False, indent=1),
-            )
+            # A static, read-only data API: the whole catalog, one file per model id,
+            # the lifecycle calendar and the strength taxonomy.
+            catalog = client.get("/v1/catalog").json()
+            write("api/catalog.json", json.dumps(catalog, ensure_ascii=False))
+            write("api/strengths.json", get("/v1/strengths"))
+            write("api/lifecycle.json", get("/v1/lifecycle"))
+            for model in catalog["models"]:
+                payload = json.dumps(model, ensure_ascii=False, indent=1)
+                for name in {item["id"] for item in model["call"]} | {model["slug"]}:
+                    if "/" not in name:
+                        write(f"api/models/{name}.json", payload)
     finally:
         settings.base_path, settings.static_site = previous
 

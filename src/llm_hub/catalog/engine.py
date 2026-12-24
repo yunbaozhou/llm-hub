@@ -1,0 +1,464 @@
+"""Decision engine: pick a model, price a workload, staff an agent team, check an id.
+
+Every function here is pure and works on the catalog document (see
+``IntelService.catalog``), so the same rules run in three places: the REST
+API, the MCP server, and the browser (``static/engine.js`` is a line-for-line
+port, held to this module by shared test cases).
+
+The engine never scores models. It orders them by how much evidence backs the
+strengths you asked for and, when you say price matters, by what your workload
+would cost. Each decision returns the rule that produced it.
+"""
+
+import re
+from datetime import date
+from typing import Any
+
+BASIS_WEIGHT = {"benchmark": 3, "provider_declared": 2, "rule_derived": 1}
+SUGGESTABLE = ("active", "preview")
+CALLABLE = ("active", "preview", "legacy", "deprecated")
+PRIORITIES = ("quality", "balanced", "budget")
+# Used to compare prices when the caller gives no workload: one thousand
+# requests a month of 3,000 input and 1,000 output tokens.
+REFERENCE_WORKLOAD = {
+    "input_tokens": 3000,
+    "output_tokens": 1000,
+    "requests": 1000,
+    "cached_fraction": 0,
+}
+# Fixed reference rates for putting prices side by side; not live exchange rates.
+REFERENCE_RATES = {"USD": 1.0, "CNY": 7.0}
+_VARIANT = re.compile(r":[a-z0-9-]+$")
+_DATE_SUFFIX = re.compile(r"-(20\d{6}|\d{4}-\d{2}-\d{2}|\d{4})$")
+_NON_ALNUM = re.compile(r"[^a-z0-9]+")
+
+
+def normalize(identifier: str) -> str:
+    """Reduce a model id to a comparable key."""
+    value = str(identifier).lower().split("/")[-1]
+    value = _VARIANT.sub("", value)
+    value = _DATE_SUFFIX.sub("", value)
+    return _NON_ALNUM.sub("", value)
+
+
+def best_claims(model: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Strongest claim per dimension."""
+    best: dict[str, dict[str, Any]] = {}
+    for claim in model["strengths"]:
+        current = best.get(claim["dimension"])
+        if current is None or BASIS_WEIGHT[claim["basis"]] > BASIS_WEIGHT[current["basis"]]:
+            best[claim["dimension"]] = claim
+    return best
+
+
+def recency(model: dict[str, Any]) -> str:
+    return max(model.get("verified") or "", model.get("released") or "")
+
+
+def to_usd(amount: float | None, currency: str) -> float | None:
+    rate = REFERENCE_RATES.get(currency)
+    return None if amount is None or rate is None else amount / rate
+
+
+def eligible(model: dict[str, Any], constraints: dict[str, Any]) -> bool:
+    if model["status"] not in SUGGESTABLE:
+        return False
+    if model["archived"] and not constraints.get("include_stale"):
+        return False
+    if constraints.get("provider") and model["provider"] != constraints["provider"]:
+        return False
+    if constraints.get("exclude") and model["slug"] in constraints["exclude"]:
+        return False
+    if constraints.get("min_context") and (model.get("context") or 0) < constraints["min_context"]:
+        return False
+    inputs = model.get("inputs") or []
+    if any(item not in inputs for item in constraints.get("inputs") or []):
+        return False
+    if any(item not in model["features"] for item in constraints.get("features") or []):
+        return False
+    open_weights = constraints.get("open_weights")
+    if open_weights is not None and (model["weights"] == "open") != open_weights:
+        return False
+    ceiling = constraints.get("max_input_price")
+    if ceiling is not None:
+        price = model.get("price")
+        first = to_usd(price["tiers"][0]["input"], price["currency"]) if price else None
+        if first is None or first > ceiling:
+            return False
+    return True
+
+
+def match(model: dict[str, Any], wanted: list[str]) -> list[dict[str, Any]]:
+    claims = best_claims(model)
+    return [claims[dimension] for dimension in wanted if dimension in claims]
+
+
+def weight_of(claims: list[dict[str, Any]]) -> int:
+    return sum(BASIS_WEIGHT[claim["basis"]] for claim in claims)
+
+
+def rank(
+    models: list[dict[str, Any]], wanted: list[str], constraints: dict[str, Any] | None = None
+) -> list[dict[str, Any]]:
+    """Order eligible models by evidence for the wanted strengths.
+
+    Rule: more wanted strengths evidenced, then stronger evidence, then (only when
+    nothing or general intelligence is requested) the independent general index,
+    then the most recently released or verified, then name.
+    """
+    constraints = constraints or {}
+    use_index = not wanted or "overall_intelligence" in wanted
+    entries = []
+    for model in models:
+        if not eligible(model, constraints):
+            continue
+        matched = match(model, wanted)
+        if wanted and not matched:
+            continue
+        entries.append({"model": model, "matched": matched, "weight": weight_of(matched)})
+
+    def key(entry: dict[str, Any]) -> tuple[Any, ...]:
+        model = entry["model"]
+        return (
+            -len(entry["matched"]),
+            -entry["weight"],
+            -(model.get("index") or 0) if use_index else 0,
+            _descending(recency(model)),
+            model["name"],
+        )
+
+    return sorted(entries, key=key)
+
+
+def pick_tier(price: dict[str, Any], input_tokens: float, today: str) -> dict[str, Any]:
+    """The price tier that applies to one request of ``input_tokens`` on ``today``."""
+    for tier in price["tiers"]:
+        conditions = tier.get("conditions") or {}
+        low = _first(conditions, ("min_input_tokens", "min_prompt_tokens", "min_tokens"), 0)
+        high = _first(conditions, ("max_input_tokens", "max_prompt_tokens", "max_tokens"), None)
+        if input_tokens < low or (high is not None and input_tokens > high):
+            continue
+        if conditions.get("effective_from") and today < conditions["effective_from"]:
+            continue
+        if conditions.get("effective_until") and today > conditions["effective_until"]:
+            continue
+        return tier
+    return price["tiers"][0]
+
+
+def estimate_cost(
+    model: dict[str, Any], workload: dict[str, Any], today: str
+) -> dict[str, Any] | None:
+    """Monthly cost of a workload on one model, or None when no price is on record."""
+    price = model.get("price")
+    if not price or not price["tiers"]:
+        return None
+    tier = pick_tier(price, workload["input_tokens"], today)
+    if tier.get("input") is None or tier.get("output") is None:
+        return None
+    cached = min(max(workload.get("cached_fraction") or 0, 0), 1)
+    cached_rate = tier["cached"] if tier.get("cached") is not None else tier["input"]
+    input_cost = (
+        workload["input_tokens"] * ((1 - cached) * tier["input"] + cached * cached_rate) / 1e6
+    )
+    output_cost = workload["output_tokens"] * tier["output"] / 1e6
+    per_request = input_cost + output_cost
+    monthly = per_request * workload["requests"]
+    notes = []
+    if len(price["tiers"]) > 1:
+        notes.append("tiered")
+    if any((item.get("conditions") or {}).get("window") for item in price["tiers"]):
+        notes.append("peak_pricing")
+    if (tier.get("conditions") or {}).get("note"):
+        notes.append("starting_price")
+    if price["currency"] != "USD":
+        notes.append("converted")
+    return {
+        "currency": price["currency"],
+        "tier": tier["name"],
+        "per_request": per_request,
+        "monthly": monthly,
+        "monthly_usd": to_usd(monthly, price["currency"]),
+        "notes": notes,
+    }
+
+
+def cost_table(
+    models: list[dict[str, Any]],
+    workload: dict[str, Any],
+    today: str,
+    wanted: list[str] | None = None,
+    constraints: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Every eligible, priced model with the workload's monthly cost, cheapest first."""
+    rows = []
+    for entry in rank(models, wanted or [], constraints):
+        cost = estimate_cost(entry["model"], workload, today)
+        if cost is None or cost["monthly_usd"] is None:
+            continue
+        rows.append({"model": entry["model"], "matched": entry["matched"], "cost": cost})
+    return sorted(rows, key=lambda row: (row["cost"]["monthly_usd"], row["model"]["name"]))
+
+
+def decide(
+    models: list[dict[str, Any]],
+    wanted: list[str],
+    today: str,
+    priority: str = "balanced",
+    constraints: dict[str, Any] | None = None,
+    workload: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Choose one model, with alternatives, a fallback chain and the rule that chose it."""
+    priority = priority if priority in PRIORITIES else "balanced"
+    load = workload or REFERENCE_WORKLOAD
+    ranked = rank(models, wanted, constraints)
+    result: dict[str, Any] = {
+        "priority": priority,
+        "wanted": wanted,
+        "workload": load,
+        "workload_is_reference": workload is None,
+        "pick": None,
+        "coverage": "none",
+        "reasons": [],
+        "alternatives": {},
+        "fallbacks": [],
+        "considered": len(ranked),
+    }
+    if not ranked:
+        result["reasons"].append({"code": "no_candidates"})
+        return result
+
+    top = len(ranked[0]["matched"])
+    pool = [entry for entry in ranked if len(entry["matched"]) == top]
+    for entry in ranked:
+        entry["cost"] = estimate_cost(entry["model"], load, today)
+    # Within the pool, order by evidence strength, then the independent index, then recency.
+    pool.sort(
+        key=lambda entry: (
+            -entry["weight"],
+            -(entry["model"].get("index") or 0),
+            _descending(recency(entry["model"])),
+            entry["model"]["name"],
+        )
+    )
+    result["coverage"] = (
+        "unrequested" if not wanted else "full" if top == len(wanted) else "partial"
+    )
+    if result["coverage"] == "partial":
+        result["reasons"].append(
+            {"code": "partial_coverage", "matched": top, "wanted": len(wanted)}
+        )
+
+    strongest = pool[0]["weight"]
+    priced = [entry for entry in pool if _usd(entry) is not None]
+    if priority == "quality":
+        pick = pool[0]
+        result["reasons"].append({"code": "strongest_evidence"})
+        if pick["model"].get("index") is not None and len(pool) > 1:
+            result["reasons"].append({"code": "highest_index", "index": pick["model"]["index"]})
+    elif priority == "budget":
+        pick = min(priced, key=_usd) if priced else pool[0]
+        result["reasons"].append({"code": "cheapest_meeting_all" if priced else "no_prices"})
+    else:
+        group = [entry for entry in pool if entry["weight"] == strongest]
+        group_priced = [entry for entry in group if _usd(entry) is not None]
+        pick = min(group_priced, key=_usd) if group_priced else group[0]
+        result["reasons"].append(
+            {"code": "cheapest_among_strongest" if group_priced else "strongest_evidence"}
+        )
+    unpriced = len(pool) - len(priced)
+    if unpriced and priority != "quality":
+        result["reasons"].append({"code": "unpriced_skipped", "count": unpriced})
+
+    rest = [entry for entry in pool if entry is not pick]
+    pick_cost = _usd(pick)
+    cheaper = [
+        entry
+        for entry in rest
+        if pick_cost is not None and _usd(entry) is not None and _usd(entry) < pick_cost
+    ]
+    stronger = [
+        entry
+        for entry in rest
+        if entry["weight"] > pick["weight"]
+        or (
+            entry["weight"] == pick["weight"]
+            and (entry["model"].get("index") or 0) > (pick["model"].get("index") or 0)
+        )
+    ]
+    if cheaper:
+        result["alternatives"]["cheaper"] = _entry(min(cheaper, key=_usd))
+    if stronger:
+        result["alternatives"]["stronger"] = _entry(stronger[0])
+    # Fallbacks come from other providers: first models with the same coverage, then,
+    # if those run out, the next best coverage, so an outage never leaves the role empty.
+    providers = {pick["model"]["provider"]}
+    for entry in rest + [item for item in ranked if len(item["matched"]) < top]:
+        if entry["model"]["provider"] in providers:
+            continue
+        providers.add(entry["model"]["provider"])
+        result["fallbacks"].append(_entry(entry))
+        if len(result["fallbacks"]) == 2:
+            break
+    result["pick"] = _entry(pick)
+    return result
+
+
+def plan_team(
+    models: list[dict[str, Any]],
+    roles: list[dict[str, Any]],
+    today: str,
+    constraints: dict[str, Any] | None = None,
+    workload: dict[str, Any] | None = None,
+    priority: str | None = None,
+) -> list[dict[str, Any]]:
+    """One decision per agent role. ``priority`` overrides each role's own default."""
+    plan = []
+    for role in roles:
+        decision = decide(
+            models,
+            role["strengths"],
+            today,
+            priority or role["priority"],
+            constraints,
+            workload,
+        )
+        plan.append({"role": role["id"], "decision": decision})
+    return plan
+
+
+def resolve(models: list[dict[str, Any]], identifier: str) -> dict[str, Any] | None:
+    """Find the model an id, slug or name refers to; prefer current records."""
+    lowered = str(identifier).lower()
+    exact = [
+        model
+        for model in models
+        if lowered == model["slug"] or any(lowered == item["id"].lower() for item in model["call"])
+    ]
+    if not exact:
+        key = normalize(identifier)
+        exact = [
+            model
+            for model in models
+            if key
+            and (
+                key == normalize(model["name"])
+                or key == normalize(model["slug"])
+                or any(key == normalize(item["id"]) for item in model["call"])
+            )
+        ]
+    if not exact:
+        return None
+    return sorted(exact, key=lambda model: (model["archived"], _descending(recency(model))))[0]
+
+
+def check(models: list[dict[str, Any]], identifier: str, today: str) -> dict[str, Any]:
+    """Is this model id safe to keep using, and what should replace it if not?"""
+    model = resolve(models, identifier)
+    if model is None:
+        return {"query": identifier, "found": False, "verdict": "unknown"}
+    status = model["status"]
+    if status == "retired":
+        verdict = "retired"
+    elif status == "deprecated":
+        verdict = "deprecated"
+    elif status in SUGGESTABLE:
+        verdict = "current" if model["fresh"] in ("fresh", "aging") else "unverified"
+    else:
+        verdict = status
+    replacement = resolve(models, model["replaced_by"]) if model.get("replaced_by") else None
+    dimensions = [
+        claim["dimension"] for claim in model["strengths"] if claim["basis"] != "rule_derived"
+    ] or [claim["dimension"] for claim in model["strengths"]]
+    dimensions = list(dict.fromkeys(dimensions))
+    alternatives = None
+    if verdict != "current":
+        alternatives = decide(models, dimensions, today, "balanced", {"exclude": [model["slug"]]})
+    return {
+        "query": identifier,
+        "found": True,
+        "verdict": verdict,
+        "callable": status in CALLABLE,
+        "model": brief(model),
+        "status": status,
+        "deprecated": model.get("deprecated"),
+        "retires": model.get("retires"),
+        "days_left": _days_between(today, model["retires"]) if model.get("retires") else None,
+        "replaced_by": model.get("replaced_by"),
+        "replacement": brief(replacement) if replacement else None,
+        "alternatives": alternatives,
+    }
+
+
+def lifecycle_calendar(models: list[dict[str, Any]], today: str) -> list[dict[str, Any]]:
+    """Deprecated and retired models, soonest upcoming retirement first, then most recent."""
+    rows = []
+    for model in models:
+        if model["status"] not in ("deprecated", "retired") and not model.get("retires"):
+            continue
+        replacement = resolve(models, model["replaced_by"]) if model.get("replaced_by") else None
+        rows.append(
+            {
+                "model": brief(model),
+                "status": model["status"],
+                "deprecated": model.get("deprecated"),
+                "retires": model.get("retires"),
+                "days_left": _days_between(today, model["retires"])
+                if model.get("retires")
+                else None,
+                "replaced_by": model.get("replaced_by"),
+                "replacement": brief(replacement) if replacement else None,
+            }
+        )
+
+    def key(row: dict[str, Any]) -> tuple[Any, ...]:
+        upcoming = row["days_left"] is not None and row["days_left"] >= 0
+        return (
+            0 if upcoming else 1,
+            row["retires"] or "" if upcoming else _descending(row["retires"] or ""),
+            row["model"]["name"],
+        )
+
+    return sorted(rows, key=key)
+
+
+def brief(model: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": model["id"],
+        "slug": model["slug"],
+        "name": model["name"],
+        "provider": model["provider"],
+        "provider_name": model["provider_name"],
+    }
+
+
+def _entry(entry: dict[str, Any]) -> dict[str, Any]:
+    return {
+        **brief(entry["model"]),
+        "matched": entry["matched"],
+        "evidence_weight": entry["weight"],
+        "index": entry["model"].get("index"),
+        "cost": entry.get("cost"),
+        "context": entry["model"].get("context"),
+    }
+
+
+def _usd(entry: dict[str, Any]) -> float | None:
+    cost = entry.get("cost")
+    return cost["monthly_usd"] if cost else None
+
+
+def _first(conditions: dict[str, Any], keys: tuple[str, ...], default: Any) -> Any:
+    for name in keys:
+        if conditions.get(name) is not None:
+            return conditions[name]
+    return default
+
+
+def _descending(text: str) -> tuple[int, ...]:
+    """Sort key that orders strings from high to low."""
+    return tuple(-ord(character) for character in text) + (0,)
+
+
+def _days_between(start: str, end: str) -> int:
+    return (date.fromisoformat(end[:10]) - date.fromisoformat(start[:10])).days

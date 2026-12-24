@@ -39,16 +39,9 @@
     setTimeout(() => { button.textContent = label; }, 1600);
   });
 
-  // Finder: selecting a strength or constraint refreshes results in place.
-  const finder = $("#finder-form");
-  finder?.addEventListener("change", () => {
-    const query = new URLSearchParams(new FormData(finder));
-    for (const [key, value] of [...query]) if (!value) query.delete(key);
-    location.assign(`${base}/${query.size ? `?${query}` : ""}#results`);
-  });
-
   // Compare tray: up to four models, kept across pages.
   const MAX = 4;
+  const comparePath = `${base}/compare${document.body.hasAttribute("data-static") ? "/" : ""}`;
   const tray = $("#compare-tray");
   const picked = () => store.get("llm-hub-compare", []);
   function renderTray() {
@@ -66,7 +59,7 @@
       entry.textContent = item.name;
       return entry;
     }));
-    $("#tray-go").href = `${base}/compare?models=${items.map((item) => item.slug).join(",")}`;
+    $("#tray-go").href = `${comparePath}?models=${items.map((item) => item.slug).join(",")}`;
   }
   document.addEventListener("click", (event) => {
     const button = event.target.closest("[data-compare]");
@@ -86,13 +79,15 @@
   });
   $("#tray-clear")?.addEventListener("click", () => { store.set("llm-hub-compare", []); renderTray(); });
   renderTray();
+  window.addEventListener("llmhub:rendered", renderTray);
 
   // Compare page: add and remove models, then reload with the new set.
   const compareForm = $("#compare-form");
   if (compareForm) {
     const field = $("#compare-models");
     const current = () => field.value.split(",").filter(Boolean);
-    const go = (slugs) => { location.assign(`${base}/compare${slugs.length ? `?models=${slugs.join(",")}` : ""}`); };
+    const go = (slugs) => { location.assign(`${comparePath}${slugs.length ? `?models=${slugs.join(",")}` : ""}`); };
+    compareForm.addEventListener("submit", (event) => { event.preventDefault(); go(current()); });
     $("#compare-add").addEventListener("change", (event) => {
       const slugs = current();
       if (event.target.value && !slugs.includes(event.target.value) && slugs.length < MAX) go([...slugs, event.target.value]);

@@ -21,7 +21,8 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from llm_hub.api.security import hash_api_key, rate_limiter
-from llm_hub.catalog.intel import MAX_COMPARE, IntelService
+from llm_hub.catalog import engine
+from llm_hub.catalog.intel import MAX_COMPARE, IntelService, localize_decision, routing_table
 from llm_hub.catalog.service import (
     CatalogService,
     validate_modalities,
@@ -29,7 +30,13 @@ from llm_hub.catalog.service import (
 )
 from llm_hub.config import get_settings
 from llm_hub.database import SessionLocal
-from llm_hub.domain.strengths import DIMENSIONS, validate_dimensions
+from llm_hub.domain.strengths import (
+    AGENT_ROLES,
+    DIMENSIONS,
+    VERDICT_TEXT,
+    interpret_task,
+    validate_dimensions,
+)
 from llm_hub.models import ApiKey
 
 Lang = Annotated[Literal["en", "zh"], Field(description="Language of labels and summaries.")]
@@ -44,7 +51,9 @@ Every strength carries a basis: "benchmark" (a published score), "provider_decla
 (the vendor's own documentation) or "rule_derived" (follows from verified specs).
 Each record also carries freshness.state: treat "stale" records as historical.
 
-Typical flow: recommend_models -> get_model for the finalists -> compare_models.
+To get one answer use decide_model; to staff a multi-agent system use plan_agent_team;
+before calling a model id you were given, use check_model; to price a workload use
+estimate_cost. For a ranked list use recommend_models, then get_model and compare_models.
 Strength ids: {", ".join(DIMENSIONS)}."""
 
 
@@ -209,6 +218,162 @@ def build_mcp() -> FastMCP:
             return {"error": "since must be an ISO 8601 timestamp."}
         with SessionLocal() as session:
             return _json(CatalogService(session).changes(moment, None, limit, None))
+
+    @server.tool(title="Decide: one model for a task", annotations=READ_ONLY)
+    def decide_model(
+        task: Annotated[str | None, Field(description="Plain description of the job.")] = None,
+        strengths: Annotated[
+            list[str] | None, Field(description="Strength ids the model must evidence.")
+        ] = None,
+        priority: Annotated[
+            Literal["quality", "balanced", "budget"],
+            Field(
+                description="quality: strongest evidence. balanced: cheapest among the "
+                "strongest. budget: cheapest that meets every requirement."
+            ),
+        ] = "balanced",
+        provider: Annotated[str | None, Field(description="Provider slug.")] = None,
+        min_context: Annotated[int | None, Field(description="Minimum context tokens.")] = None,
+        open_weights: Annotated[bool | None, Field(description="Require open weights.")] = None,
+        input_tokens: Annotated[
+            int | None, Field(description="Input tokens per request, to price the workload.")
+        ] = None,
+        output_tokens: Annotated[
+            int | None, Field(description="Output tokens per request.")
+        ] = None,
+        requests_per_month: Annotated[int | None, Field(description="Requests per month.")] = None,
+        lang: Lang = "en",
+    ) -> dict[str, Any]:
+        """Make the call: return ONE model for the task, the rule that chose it, a cheaper
+        and a stronger alternative when they exist, and a fallback chain from other
+        providers. Use this when you want an answer; use recommend_models for a ranked list."""
+        try:
+            wanted = validate_dimensions(strengths or [])
+        except ValueError as exc:
+            return {"error": str(exc)}
+        interpreted = interpret_task(task) if task else []
+        wanted = list(dict.fromkeys([*wanted, *interpreted]))
+        workload = None
+        if input_tokens is not None or output_tokens is not None or requests_per_month is not None:
+            workload = {
+                "input_tokens": input_tokens if input_tokens is not None else 3000,
+                "output_tokens": output_tokens if output_tokens is not None else 1000,
+                "requests": requests_per_month or 1000,
+                "cached_fraction": 0,
+            }
+        with SessionLocal() as session:
+            document = IntelService(session).catalog()
+        decision = engine.decide(
+            document["models"],
+            wanted,
+            document["today"],
+            priority,
+            {"provider": provider, "min_context": min_context, "open_weights": open_weights},
+            workload,
+        )
+        return _json({"interpreted_from_task": interpreted, **localize_decision(decision, lang)})
+
+    @server.tool(title="Price a workload", annotations=READ_ONLY)
+    def estimate_cost(
+        input_tokens: Annotated[int, Field(ge=0, description="Input tokens per request.")],
+        output_tokens: Annotated[int, Field(ge=0, description="Output tokens per request.")],
+        requests_per_month: Annotated[int, Field(ge=1)] = 1000,
+        cached_fraction: Annotated[float, Field(ge=0, le=1)] = 0,
+        models: Annotated[
+            list[str] | None,
+            Field(description="Only these model ids; all priced models if omitted."),
+        ] = None,
+        strengths: Annotated[list[str] | None, Field(description="Keep models with these.")] = None,
+        limit: Annotated[int, Field(ge=1, le=100)] = 15,
+    ) -> dict[str, Any]:
+        """Monthly cost of a workload on current models, cheapest first, using the price
+        tier that applies to the request size and date. Costs in other currencies are also
+        given in USD at a fixed reference rate."""
+        try:
+            wanted = validate_dimensions(strengths or [])
+        except ValueError as exc:
+            return {"error": str(exc)}
+        workload = {
+            "input_tokens": input_tokens,
+            "output_tokens": output_tokens,
+            "requests": requests_per_month,
+            "cached_fraction": cached_fraction,
+        }
+        with SessionLocal() as session:
+            document = IntelService(session).catalog()
+        if models:
+            rows = []
+            for identifier in models:
+                found = engine.resolve(document["models"], identifier)
+                cost = engine.estimate_cost(found, workload, document["today"]) if found else None
+                summary = engine.brief(found) if found else {}
+                rows.append({"query": identifier, **summary, "cost": cost})
+            return _json({"workload": workload, "data": rows})
+        table = engine.cost_table(document["models"], workload, document["today"], wanted)
+        data = [{**engine.brief(row["model"]), "cost": row["cost"]} for row in table[:limit]]
+        return _json({"workload": workload, "total": len(table), "data": data})
+
+    @server.tool(title="Assign models to agent roles", annotations=READ_ONLY)
+    def plan_agent_team(
+        roles: Annotated[
+            list[str] | None,
+            Field(description=f"Role ids; all when omitted. One of: {', '.join(AGENT_ROLES)}."),
+        ] = None,
+        priority: Annotated[
+            Literal["quality", "balanced", "budget"] | None,
+            Field(description="Override every role's default priority."),
+        ] = None,
+        provider: Annotated[str | None, Field(description="Keep the team on one provider.")] = None,
+        open_weights: Annotated[bool | None, Field(description="Require open weights.")] = None,
+        lang: Lang = "en",
+    ) -> dict[str, Any]:
+        """For a multi-agent system: pick a model per role (planner, coder, researcher,
+        reviewer, vision, writer, extractor, summarizer) so expensive models go only where
+        the role needs them. Returns each decision with its rule and a `routing` table of
+        role -> model with fallbacks from other providers."""
+        wanted_roles = roles or list(AGENT_ROLES)
+        unknown = sorted(set(wanted_roles) - AGENT_ROLES.keys())
+        if unknown:
+            return {"error": f"Unknown role: {', '.join(unknown)}"}
+        with SessionLocal() as session:
+            document = IntelService(session).catalog()
+        selected = [role for role in document["roles"] if role["id"] in wanted_roles]
+        plan = engine.plan_team(
+            document["models"],
+            selected,
+            document["today"],
+            {"provider": provider, "open_weights": open_weights},
+            None,
+            priority,
+        )
+        decisions = [
+            {"role": item["role"], **localize_decision(item["decision"], lang)} for item in plan
+        ]
+        return _json({"roles": decisions, "routing": routing_table(plan)})
+
+    @server.tool(title="Check a model id", annotations=READ_ONLY)
+    def check_model(
+        model: Annotated[str, Field(description="Any model id, alias or name, e.g. 'gpt-4.1'.")],
+        lang: Lang = "en",
+    ) -> dict[str, Any]:
+        """Before calling a model, check whether its id is current, deprecated or retired,
+        when it retires, which replacement the provider names, and what to use instead."""
+        with SessionLocal() as session:
+            document = IntelService(session).catalog()
+        result = engine.check(document["models"], model, document["today"])
+        result["message"] = VERDICT_TEXT[result["verdict"]][lang]
+        if result.get("alternatives"):
+            result["alternatives"] = localize_decision(result["alternatives"], lang)
+        return _json(result)
+
+    @server.tool(title="List deprecations and retirements", annotations=READ_ONLY)
+    def list_lifecycle() -> dict[str, Any]:
+        """Deprecated and retired models with dates and named replacements; upcoming
+        retirements first. Use it to audit a model list for ids about to stop working."""
+        with SessionLocal() as session:
+            document = IntelService(session).catalog()
+        rows = engine.lifecycle_calendar(document["models"], document["today"])
+        return _json({"today": document["today"], "data": rows})
 
     @server.resource("llmhub://strengths", title="Strength taxonomy", mime_type="application/json")
     def strengths_resource() -> dict[str, Any]:

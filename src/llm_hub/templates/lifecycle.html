@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}查下线 · {{ app_name }}{% endblock %}
+{% block main %}
+<header class="page-head">
+  <h1>查下线</h1>
+  <p class="lede">模型平均一年多就会被废弃。输入你正在用的模型 ID，看它是否还有效、什么时候下线、官方建议换成什么。</p>
+</header>
+<form class="filters" id="check-form">
+  <label class="field field-search"><span>模型 ID 或名称</span><input type="text" name="model" placeholder="例如 gpt-4.1 或 claude-3-7-sonnet" autocomplete="off" spellcheck="false"></label>
+  <button class="button" type="submit">检查</button>
+</form>
+<section id="check-output" aria-live="polite"></section>
+
+<section aria-labelledby="upcoming-title">
+  <header class="section-head"><h2 id="upcoming-title">即将下线</h2><p>厂商已公告、下线日期还没到。今天是 {{ today }}。</p></header>
+  {% if upcoming %}
+  <table class="reference">
+    <thead><tr><th scope="col">模型</th><th scope="col">下线日期</th><th scope="col">还剩</th><th scope="col">官方建议改用</th></tr></thead>
+    <tbody>
+      {% for row in upcoming %}
+      <tr>
+        <th scope="row"><a href="{{ base }}/models/{{ row.model.slug }}">{{ row.model.name }}</a><small>{{ row.model.provider_name }} · <code>{{ row.model.id }}</code></small></th>
+        <td class="num">{{ row.retires }}</td>
+        <td class="num stale">{{ row.days_left }} 天</td>
+        <td>{% if row.replacement %}<a href="{{ base }}/models/{{ row.replacement.slug }}">{{ row.replacement.name }}</a>{% elif row.replaced_by %}<code>{{ row.replaced_by }}</code>{% else %}未说明{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="empty"><h3>没有已公告的下线</h3><p>目录里的在售模型目前都没有下线日期。</p></div>{% endif %}
+</section>
+
+<section aria-labelledby="past-title">
+  <header class="section-head"><h2 id="past-title">已经下线</h2><p>按下线时间从近到远。画像页保留，可以查到当时的规格。</p></header>
+  <table class="reference">
+    <thead><tr><th scope="col">模型</th><th scope="col">下线日期</th><th scope="col">官方建议改用</th></tr></thead>
+    <tbody>
+      {% for row in past %}
+      <tr>
+        <th scope="row"><a href="{{ base }}/models/{{ row.model.slug }}">{{ row.model.name }}</a><small>{{ row.model.provider_name }} · <code>{{ row.model.id }}</code></small></th>
+        <td class="num">{{ row.retires or '日期未公布' }}</td>
+        <td>{% if row.replacement %}<a href="{{ base }}/models/{{ row.replacement.slug }}">{{ row.replacement.name }}</a>{% elif row.replaced_by %}<code>{{ row.replaced_by }}</code>{% else %}未说明{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}算成本 · {{ app_name }}{% endblock %}
+{% block main %}
+<header class="page-head">
+  <h1>算成本</h1>
+  <p class="lede">填入一次请求的大小和每月的请求量，看同一份工作在每个模型上要花多少钱。按请求长度和日期自动套用对应的价格档位。</p>
+</header>
+<form class="filters" id="cost-form">
+  <label class="field"><span>每次请求输入 tokens</span><input type="number" name="input_tokens" min="0" step="100" value="3000" inputmode="numeric"></label>
+  <label class="field"><span>每次请求输出 tokens</span><input type="number" name="output_tokens" min="0" step="100" value="1000" inputmode="numeric"></label>
+  <label class="field"><span>每月请求数</span><input type="number" name="requests" min="1" step="1000" value="100000" inputmode="numeric"></label>
+  <label class="field"><span>命中缓存的输入比例 %</span><input type="number" name="cached" min="0" max="100" step="5" value="0" inputmode="numeric"></label>
+  <label class="field"><span>只看有这项长处的</span>
+    <select name="strength">
+      <option value="">全部模型</option>
+      {% for item in index.dimensions %}<option value="{{ item.id }}">{{ item.label }}</option>{% endfor %}
+    </select>
+  </label>
+</form>
+<section id="cost-output" aria-live="polite">
+  <div class="empty"><h3>需要 JavaScript 来计算</h3><p>也可以调用接口：<code>GET /v1/costs?input_tokens=3000&amp;output_tokens=1000&amp;requests=100000</code>。</p></div>
+</section>
+{% endblock %}

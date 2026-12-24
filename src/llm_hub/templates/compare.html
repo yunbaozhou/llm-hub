@@ -7,7 +7,6 @@
   <p class="lede">最多并排四个模型。每一格显示该模型在这一项上最强的那条证据，空格表示没有证据。</p>
 </header>
 
-{% if not static_site %}
 <form class="filters" method="get" action="{{ base }}/compare" id="compare-form">
   <input type="hidden" name="models" id="compare-models" value="{{ selected|join(',') }}">
   <label class="field field-search"><span>添加模型</span>
@@ -23,8 +22,8 @@
   </ul>
   <button class="button" type="submit">更新对比</button>
 </form>
-{% endif %}
 
+<div id="compare-root">
 {% if comparison and comparison.models|length >= 2 %}
 <div class="compare-scroll">
 <table class="compare compare-{{ comparison.models|length }}">
@@ -62,12 +61,13 @@
   </tbody>
 </table>
 </div>
-{{ legend() }}
 {% if comparison.not_found %}<p class="notice">没有找到：{{ comparison.not_found|join('、') }}</p>{% endif %}
 {% else %}
 <div class="empty">
   <h3>选两个以上的模型开始对比</h3>
-  <p>从上面的下拉框添加，或在任意模型旁点「对比」。也可以直接看一组示例：<a href="{{ base }}/compare?models=gpt-6.2-sol,claude-sonnet-5-6,gemini-3.8-flash">GPT-6.2 Sol、Claude Sonnet 5.6 与 Gemini 3.8 Flash</a>。</p>
+  <p>从上面的下拉框添加，或在任意模型旁点「对比」。也可以直接看一组示例：<a href="{{ base }}/compare{{ '/' if static_site else '' }}?models=openai-gpt-6-2-sol,anthropic-claude-sonnet-5-6,google-gemini-3-8-flash">GPT-6.2 Sol、Claude Sonnet 5.6 与 Gemini 3.8 Flash</a>。</p>
 </div>
 {% endif %}
+</div>
+{{ legend() }}
 {% endblock %}

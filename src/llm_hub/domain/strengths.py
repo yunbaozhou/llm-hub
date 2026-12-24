@@ -434,3 +434,186 @@ def validate_dimensions(values: list[str]) -> list[str]:
     if invalid:
         raise ValueError(f"Unsupported strength: {', '.join(invalid)}")
     return values
+
+
+# --- Decisions -----------------------------------------------------------------
+
+PRIORITY_TEXT: dict[str, dict[str, dict[str, str]]] = {
+    "quality": {
+        "label": {"en": "Quality first", "zh": "质量优先"},
+        "rule": {
+            "en": "Strongest evidence wins; price is ignored.",
+            "zh": "证据最强的胜出，不看价格。",
+        },
+    },
+    "balanced": {
+        "label": {"en": "Balanced", "zh": "均衡"},
+        "rule": {
+            "en": "Among the models with the strongest evidence, the cheapest wins.",
+            "zh": "在证据最强的一组里选最便宜的。",
+        },
+    },
+    "budget": {
+        "label": {"en": "Budget first", "zh": "省钱优先"},
+        "rule": {
+            "en": "The cheapest model that meets every requirement wins.",
+            "zh": "满足全部要求的模型里选最便宜的。",
+        },
+    },
+}
+
+REASON_TEXT: dict[str, dict[str, str]] = {
+    "no_candidates": {
+        "en": "No model meets these constraints.",
+        "zh": "没有模型同时满足这些条件。",
+    },
+    "partial_coverage": {
+        "en": "No model evidences all {wanted} strengths; the best covers {matched}.",
+        "zh": "没有模型覆盖全部 {wanted} 项长处，最多命中 {matched} 项。",
+    },
+    "strongest_evidence": {
+        "en": "It has the strongest evidence among the models that qualify.",
+        "zh": "在符合条件的模型里，它的证据最强。",
+    },
+    "highest_index": {
+        "en": "Among equally evidenced models it has the highest independent general index "
+        "({index}).",
+        "zh": "证据同样强的模型中，它的独立综合指数最高（{index}）。",
+    },
+    "cheapest_meeting_all": {
+        "en": "It is the cheapest model that meets the requirements for this workload.",
+        "zh": "在满足要求的模型里，按这份用量它最便宜。",
+    },
+    "cheapest_among_strongest": {
+        "en": "Among the models with the strongest evidence, it is the cheapest for this workload.",
+        "zh": "在证据最强的一组里，按这份用量它最便宜。",
+    },
+    "no_prices": {
+        "en": "No candidate has a price on record, so evidence decided.",
+        "zh": "候选模型都没有价格记录，改按证据强弱选择。",
+    },
+    "unpriced_skipped": {
+        "en": "{count} candidate(s) without a price on record were left out of the price "
+        "comparison.",
+        "zh": "有 {count} 个候选没有价格记录，没有参与比价。",
+    },
+}
+
+COST_NOTE_TEXT: dict[str, dict[str, str]] = {
+    "tiered": {"en": "Price depends on request size or date.", "zh": "价格随请求长度或日期分档。"},
+    "peak_pricing": {
+        "en": "Off-peak rate shown; peak hours cost more.",
+        "zh": "按非高峰价计算，高峰时段更贵。",
+    },
+    "starting_price": {"en": "Published as a starting price.", "zh": "官方标注为起步价。"},
+    "converted": {
+        "en": "Converted to USD at a fixed reference rate of 7 CNY.",
+        "zh": "按 1 美元 = 7 元的固定参考汇率折算。",
+    },
+}
+
+VERDICT_TEXT: dict[str, dict[str, str]] = {
+    "current": {"en": "Current: safe to keep using.", "zh": "在售：可以继续使用。"},
+    "unverified": {
+        "en": "Not re-verified for over a year: confirm with the provider before relying on it.",
+        "zh": "超过一年没有复核：使用前请向厂商确认。",
+    },
+    "deprecated": {
+        "en": "Deprecated: still callable, but plan the move now.",
+        "zh": "已废弃：目前还能调用，但应尽快安排迁移。",
+    },
+    "retired": {"en": "Retired: calls will fail.", "zh": "已下线：调用会失败。"},
+    "unknown": {"en": "Not in the catalog.", "zh": "目录里没有这个模型。"},
+}
+
+
+@dataclass(frozen=True)
+class AgentRole:
+    id: str
+    en: str
+    zh: str
+    description_en: str
+    description_zh: str
+    strengths: tuple[str, ...]
+    priority: str
+
+
+# Roles a multi-agent system commonly splits work into. Each maps to the
+# strengths it needs and how much price should weigh for that kind of work.
+AGENT_ROLES: dict[str, AgentRole] = {
+    role.id: role
+    for role in [
+        AgentRole(
+            "planner",
+            "Planner",
+            "规划与调度",
+            "Breaks a goal into steps and delegates them.",
+            "拆解目标、制定步骤、分派任务。",
+            ("reasoning", "agentic"),
+            "quality",
+        ),
+        AgentRole(
+            "coder",
+            "Coder",
+            "编码执行",
+            "Writes and changes code across a repository.",
+            "在代码库里编写和修改代码。",
+            ("coding", "agentic"),
+            "balanced",
+        ),
+        AgentRole(
+            "researcher",
+            "Researcher",
+            "研究与资料整理",
+            "Reads long material and produces analysis.",
+            "阅读长篇资料并产出分析。",
+            ("knowledge_work", "long_context"),
+            "balanced",
+        ),
+        AgentRole(
+            "reviewer",
+            "Reviewer",
+            "审查与把关",
+            "Checks other agents' work for errors.",
+            "检查其他智能体的产出是否有误。",
+            ("reasoning", "coding"),
+            "quality",
+        ),
+        AgentRole(
+            "vision",
+            "Vision reader",
+            "看图与读屏",
+            "Reads images, charts, screenshots and documents.",
+            "读取图片、图表、截图与文档。",
+            ("vision",),
+            "balanced",
+        ),
+        AgentRole(
+            "writer",
+            "Writer",
+            "写作与润色",
+            "Drafts and revises text for people.",
+            "为人起草和改写文字。",
+            ("writing",),
+            "balanced",
+        ),
+        AgentRole(
+            "extractor",
+            "Extractor / router",
+            "分类、抽取与路由",
+            "High-volume classification, extraction and routing.",
+            "大批量的分类、抽取与请求路由。",
+            ("high_volume", "speed"),
+            "budget",
+        ),
+        AgentRole(
+            "summarizer",
+            "Summarizer",
+            "长文摘要",
+            "Condenses long inputs cheaply.",
+            "低成本地压缩长输入。",
+            ("long_context", "cost_efficiency"),
+            "budget",
+        ),
+    ]
+}

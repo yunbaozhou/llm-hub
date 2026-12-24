@@ -287,7 +287,72 @@ tbody th { font-weight: 600; }
 .console-status { margin-top: 18px; color: var(--ink-3); font-size: 0.875rem; }
 .console-output { margin-top: 8px; max-height: 460px; overflow: auto; font-size: 0.8125rem; }
 
-body[data-static] .pick, body[data-static] .tray { display: none !important; }
+/* Decision desk */
+.desk { margin-top: 44px; display: grid; gap: 26px; }
+.desk fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.desk legend, .segmented legend { float: left; width: 100%; margin-bottom: 12px; padding: 0; color: var(--ink-2); font-size: 0.9375rem; }
+.desk legend + * { clear: both; }
+.desk .chips { display: block; }
+.desk .chips .chip { margin: 0 10px 10px 0; }
+.segmented { display: flex; flex-wrap: wrap; align-items: center; gap: 0; }
+.segmented label { position: relative; display: inline-flex; margin-right: -1px; }
+.segmented input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.segmented label span { padding: 10px 22px; border: 1px solid var(--line); background: var(--surface); line-height: 1.3; }
+.segmented label:first-of-type span { border-radius: 3px 0 0 3px; }
+.segmented label:last-of-type span { border-radius: 0 3px 3px 0; }
+.segmented input:checked + span { position: relative; z-index: 1; border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.segmented input:focus-visible + span { outline: 2px solid var(--lapis); outline-offset: 3px; z-index: 2; }
+.segmented-rule { flex-basis: 100%; margin-top: 10px; color: var(--ink-2); font-size: 0.9375rem; }
+.desk .constraints { margin-top: 0; }
+.workload summary { cursor: pointer; color: var(--ink-2); font-size: 0.9375rem; }
+.workload-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 20px; margin-top: 16px; }
+input[type="number"] { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); }
+
+.answer { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 24px 64px; padding-block: 28px 40px; border-bottom: 1px solid var(--line); }
+.answer-name { margin-top: 2px; font: 600 clamp(2.25rem, 4.4vw, 3.5rem)/1.15 var(--serif); letter-spacing: -0.012em; }
+.answer-name a { text-decoration: none; }
+.answer-summary { margin-top: 10px; max-width: 38em; color: var(--ink-2); font-size: 1.0625rem; }
+.answer-id { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
+.answer-why { margin-top: 24px; padding-left: 16px; border-left: 3px solid var(--lapis); font-size: 1.0625rem; }
+.answer-why li + li { margin-top: 4px; }
+.evidence-compact { margin-top: 20px; }
+.evidence-compact li { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.5fr); padding-block: 14px; }
+.evidence-compact li:first-child { border-top: 1px solid var(--line); }
+.evidence-compact .evidence-what b { font-size: 1.0625rem; }
+.evidence-compact .evidence-source { grid-column: 2; text-align: left; }
+.answer-facts div { padding-block: 13px; border-bottom: 1px solid var(--line); }
+.answer-facts div:first-child { border-top: 2px solid var(--ink); }
+.answer-facts dt { color: var(--ink-3); font-size: 0.8125rem; }
+.answer-facts dd { margin-top: 2px; font-size: 1.0625rem; }
+.answer-facts dd b { font: 600 1.5rem/1.2 var(--serif); }
+.answer-side h4 { margin: 28px 0 4px; color: var(--ink-3); font-size: 0.8125rem; font-weight: 400; }
+.side-list li { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: 0 12px; padding-block: 10px; border-bottom: 1px solid var(--line); }
+.side-list .side-label { grid-row: span 2; color: var(--ink-3); font-size: 0.875rem; padding-top: 2px; }
+.side-list a { font-weight: 600; text-decoration: none; }
+.side-list .muted { font-size: 0.875rem; }
+.list-title { margin-top: 44px; padding-top: 16px; border-top: 2px solid var(--ink); font: 600 1.375rem/1.3 var(--serif); }
+.section-head-gap { margin-top: 56px; }
+
+/* Cost, team, lifecycle */
+.cost th small code, .reference th small code { font-size: 0.75rem; }
+.bar-cell { width: 22%; vertical-align: middle; }
+meter { width: 100%; height: 8px; border: 0; background: var(--line); border-radius: 0; }
+meter::-webkit-meter-bar { background: var(--line); border: 0; border-radius: 0; height: 8px; }
+meter::-webkit-meter-optimum-value { background: var(--lapis); }
+meter::-moz-meter-bar { background: var(--lapis); }
+.team td .claims { margin-top: 6px; font-size: 0.875rem; }
+.team-pick { font: 600 1.25rem/1.3 var(--serif); text-decoration: none; }
+.snippet-wide { position: relative; margin-top: 12px; }
+.snippet-wide pre { max-height: 420px; padding-right: 110px; font-size: 0.8125rem; }
+.snippet-wide .copy { position: absolute; top: 12px; right: 12px; background: var(--surface); }
+.verdict { margin-top: 28px; padding: 20px 24px; border-left: 4px solid var(--ink-3); background: var(--surface); }
+.verdict h2 { margin: 2px 0 8px; font: 600 1.5rem/1.35 var(--serif); }
+.verdict h2 a { text-decoration: none; }
+.verdict p + p { margin-top: 4px; }
+.verdict-current { border-left-color: var(--green); }
+.verdict-deprecated, .verdict-unverified { border-left-color: var(--amber); }
+.verdict-retired { border-left-color: #b3261e; }
+#desk-form + .results, #answer { margin-top: 56px; }
 
 /* Compare tray */
 .tray { position: fixed; z-index: 10; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; width: max-content; max-width: calc(100vw - 32px); padding: 12px 14px 12px 20px; border-radius: 4px; background: var(--ink); color: var(--paper); box-shadow: 0 18px 44px rgb(13 27 42 / 28%); font-size: 0.9375rem; }
@@ -301,7 +366,11 @@ body[data-static] .pick, body[data-static] .tray { display: none !important; }
 .colophon p:last-child a:first-child { margin-left: 0; }
 
 @media (max-width: 900px) {
-  .section-head, .facts-grid, .snippets, .legend, .makers { grid-template-columns: minmax(0, 1fr); }
+  .section-head, .facts-grid, .snippets, .legend, .makers, .answer { grid-template-columns: minmax(0, 1fr); }
+  .workload-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .segmented label span { padding-inline: 14px; }
+  .bar-cell { display: none; }
+  .evidence-compact .evidence-source { grid-column: 1; }
   .legend div { padding-block: 14px; }
   .row, .row:has(.row-rank) { grid-template-columns: minmax(0, 1fr) auto; gap: 14px 16px; }
   .row-rank { grid-column: 1 / -1; font-size: 1.25rem; }

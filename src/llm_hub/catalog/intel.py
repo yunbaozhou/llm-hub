@@ -12,13 +12,19 @@ from typing import Any
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from llm_hub.catalog import engine
 from llm_hub.catalog.provider_metadata import provider_logo_url
 from llm_hub.domain.strengths import (
+    AGENT_ROLES,
     BASIS_LABELS,
     BASIS_WEIGHT,
     BENCHMARKS,
+    COST_NOTE_TEXT,
     DIMENSIONS,
     GROUPS,
+    PRIORITY_TEXT,
+    REASON_TEXT,
+    VERDICT_TEXT,
     interpret_task,
 )
 from llm_hub.models import (
@@ -248,6 +254,18 @@ class IntelService:
             )
         )
         return list(self.session.scalars(statement).unique().all())
+
+    def catalog(self) -> dict[str, Any]:
+        """The whole catalog as one document: what the decision engine and static site read."""
+        versions = sorted(self._versions(), key=_recency, reverse=True)
+        now = datetime.now(UTC)
+        return {
+            "generated_at": now.isoformat(timespec="seconds"),
+            "today": now.date().isoformat(),
+            "license": "Data compiled from the linked sources; see each evidence_url.",
+            **catalog_vocabulary(),
+            "models": [catalog_entry(version) for version in versions],
+        }
 
     def find(self, identifier: str) -> ModelVersion | None:
         """Resolve a catalog id, slug or API model id to one version."""
@@ -534,12 +552,223 @@ class IntelService:
         return rows
 
 
+def _day(value: datetime | Any | None) -> str | None:
+    return value.isoformat()[:10] if value else None
+
+
+def catalog_entry(version: ModelVersion) -> dict[str, Any]:
+    """One model as the decision engine reads it: flat, language-neutral, with evidence."""
+    price = headline_price(version)
+    offerings = sorted(
+        version.offerings,
+        key=lambda item: (item.channel.channel_type != "native", item.id_type != "fixed"),
+    )
+    index_scores = [
+        float(item.score)
+        for item in version.benchmark_results
+        if item.reported_by == "independent"
+        and item.benchmark_id in BENCHMARKS
+        and BENCHMARKS[item.benchmark_id].dimension == "overall_intelligence"
+    ]
+    return {
+        "id": offerings[0].api_model_id if offerings else version.slug,
+        "slug": version.slug,
+        "name": version.display_name,
+        "provider": version.provider.slug,
+        "provider_name": version.provider.name,
+        "logo": provider_logo_url(version.provider.slug, version.provider.website_url),
+        "family": version.family.name,
+        "summary": {"en": version.description, "zh": version.summary_zh or version.description},
+        "status": version.lifecycle_status,
+        "archived": is_archived(version),
+        "fresh": freshness(version.verified_at)["state"],
+        "verified": _day(version.verified_at),
+        "released": _day(version.release_date),
+        "deprecated": _day(version.deprecated_at),
+        "retires": _day(version.retirement_at),
+        "replaced_by": version.replaced_by,
+        "context": version.context_window,
+        "max_output": version.max_output_tokens,
+        "inputs": version.input_modalities,
+        "features": sorted(
+            {
+                feature.feature_id
+                for offering in version.offerings
+                for feature in offering.features
+                if feature.status != "unsupported"
+            }
+        ),
+        "capabilities": sorted(
+            item.capability_id for item in version.capabilities if item.status != "unsupported"
+        ),
+        "weights": version.weight_access,
+        "license": version.license_name,
+        "price": {
+            "currency": price["currency"],
+            "tiers": [
+                {
+                    "name": tier["name"],
+                    "conditions": tier["conditions"],
+                    "input": tier["input"],
+                    "cached": tier["cached_input"],
+                    "output": tier["output"],
+                }
+                for tier in price["tiers"]
+            ],
+            "source": price["source_url"],
+            "verified": _day(price["verified_at"]),
+        }
+        if price
+        else None,
+        "strengths": [
+            {
+                "dimension": item.dimension_id,
+                "basis": item.basis,
+                "summary": {"en": item.summary_en, "zh": item.summary_zh},
+                "evidence_url": item.evidence_url,
+                "source_name": item.source_name,
+            }
+            for item in sorted_strengths(version)
+        ],
+        "benchmarks": [
+            {
+                "id": item.benchmark_id,
+                "name": BENCHMARKS[item.benchmark_id].name
+                if item.benchmark_id in BENCHMARKS
+                else item.benchmark_id,
+                "score": float(item.score),
+                "setting": item.setting or None,
+                "reported_by": item.reported_by,
+                "evidence_url": item.evidence_url,
+            }
+            for item in sorted(
+                version.benchmark_results, key=lambda item: (item.benchmark_id, -item.score)
+            )
+        ],
+        "index": max(index_scores) if index_scores else None,
+        "call": [
+            {
+                "channel": offering.channel.slug,
+                "channel_name": offering.channel.name,
+                "channel_type": offering.channel.channel_type,
+                "id": offering.api_model_id,
+                "id_type": offering.id_type,
+            }
+            for offering in offerings
+        ],
+    }
+
+
+def catalog_vocabulary() -> dict[str, Any]:
+    """Labels and rule texts shared by every client of the decision engine."""
+    return {
+        "dimensions": [
+            {
+                "id": item.id,
+                "group": item.group,
+                "label": {"en": item.en, "zh": item.zh},
+                "description": {"en": item.description_en, "zh": item.description_zh},
+            }
+            for item in DIMENSIONS.values()
+        ],
+        "groups": [{"id": key, "label": value} for key, value in GROUPS.items()],
+        "bases": [
+            {"id": key, "label": value, "weight": BASIS_WEIGHT[key]}
+            for key, value in BASIS_LABELS.items()
+        ],
+        "priorities": [{"id": key, **value} for key, value in PRIORITY_TEXT.items()],
+        "roles": [
+            {
+                "id": role.id,
+                "label": {"en": role.en, "zh": role.zh},
+                "description": {"en": role.description_en, "zh": role.description_zh},
+                "strengths": list(role.strengths),
+                "priority": role.priority,
+            }
+            for role in AGENT_ROLES.values()
+        ],
+        "texts": {"reasons": REASON_TEXT, "cost_notes": COST_NOTE_TEXT, "verdicts": VERDICT_TEXT},
+        "reference_workload": engine.REFERENCE_WORKLOAD,
+        "reference_rates": engine.REFERENCE_RATES,
+    }
+
+
+def explain(reasons: list[dict[str, Any]], lang: str) -> list[str]:
+    """Render reason codes as sentences."""
+    def tidy(value: Any) -> Any:
+        return int(value) if isinstance(value, float) and value.is_integer() else value
+
+    return [
+        REASON_TEXT[reason["code"]][lang].format(
+            **{key: tidy(value) for key, value in reason.items()}
+        )
+        for reason in reasons
+    ]
+
+
+def localize_decision(decision: dict[str, Any], lang: str) -> dict[str, Any]:
+    """Add readable text to an engine decision and trim claim summaries to one language."""
+
+    def entry(item: dict[str, Any] | None) -> dict[str, Any] | None:
+        if not item:
+            return item
+        cost = item.get("cost")
+        return {
+            **item,
+            "matched": [
+                {
+                    "dimension": claim["dimension"],
+                    "label": DIMENSIONS[claim["dimension"]].label(lang),
+                    "basis": claim["basis"],
+                    "summary": claim["summary"][lang],
+                    "evidence_url": claim["evidence_url"],
+                    "source_name": claim["source_name"],
+                }
+                for claim in item["matched"]
+            ],
+            "cost": {**cost, "notes": [COST_NOTE_TEXT[note][lang] for note in cost["notes"]]}
+            if cost
+            else None,
+            "links": {
+                "profile": f"/v1/models/{item['slug']}/profile",
+                "html": f"/models/{item['slug']}",
+            },
+        }
+
+    return {
+        **decision,
+        "rule": PRIORITY_TEXT[decision["priority"]]["rule"][lang],
+        "explanation": explain(decision["reasons"], lang),
+        "pick": entry(decision["pick"]),
+        "alternatives": {key: entry(value) for key, value in decision["alternatives"].items()},
+        "fallbacks": [entry(item) for item in decision["fallbacks"]],
+    }
+
+
+def routing_table(plan: list[dict[str, Any]]) -> dict[str, Any]:
+    """A role -> model map with fallbacks, in a shape agent frameworks can load."""
+    routes = {}
+    for item in plan:
+        pick = item["decision"]["pick"]
+        if not pick:
+            continue
+        routes[item["role"]] = {
+            "model": pick["id"],
+            "provider": pick["provider"],
+            "fallbacks": [
+                {"model": fallback["id"], "provider": fallback["provider"]}
+                for fallback in item["decision"]["fallbacks"]
+            ],
+        }
+    return {"source": "LLM Hub", "routes": routes}
+
+
 def is_archived(version: ModelVersion) -> bool:
     """Retired, or unverified for a year: still reachable, but left out of default lists."""
-    return (
-        version.lifecycle_status == "retired"
-        or freshness(version.verified_at)["state"] in {"stale", "unverified"}
-    )
+    return version.lifecycle_status == "retired" or freshness(version.verified_at)["state"] in {
+        "stale",
+        "unverified",
+    }
 
 
 def card(version: ModelVersion, lang: str = "en") -> dict[str, Any]:
