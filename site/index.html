@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="查询 LLM Hub 示例目录中的模型版本、API ID、上下文与官方来源。">
+  <title>LLM Hub · 模型目录演示</title>
+  <link rel="icon" href="./favicon.svg">
+  <link rel="stylesheet" href="./app.css">
+  <link rel="stylesheet" href="./demo.css">
+  <script defer src="./demo.js"></script>
+</head>
+<body data-page="catalog">
+  {% set providers = models | map(attribute="provider") | unique(attribute="slug") | sort(attribute="name") %}
+  {% set states = {"active":"正常可用", "preview":"预览", "announced":"已公布", "deprecated":"已废弃", "retired":"已下线", "legacy":"旧版", "unknown":"待确认"} %}
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-mark"></span>LLM Hub</a>
+    <a href="https://github.com/yunbaozhou/llm-hub">GitHub 源码 ↗</a>
+  </header>
+  <main class="page-shell">
+    <section class="hero page-heading">
+      <div class="page-heading-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span>只读演示 · READ-ONLY DEMO</p>
+        <h1>大模型版本目录</h1>
+        <p class="hero-lead">搜索模型，展开查看 API ID 和字段来源。示例数据按核验日保留，当前可用性请查阅厂商文档。</p>
+      </div>
+      <dl class="summary-metrics">
+        <div><dt>厂商</dt><dd>{{ providers|length }}</dd></div>
+        <div><dt>模型版本</dt><dd>{{ models|length }}</dd></div>
+        <div><dt>核验日</dt><dd>{{ verified }}</dd></div>
+      </dl>
+    </section>
+    <form id="filters" hidden>
+      <label class="search-field">
+        <span class="visually-hidden">搜索模型、厂商或 API ID</span>
+        <input id="query" type="search" placeholder="搜索模型、厂商或 API ID" autocomplete="off">
+      </label>
+      <label class="select-field">
+        <select id="provider" aria-label="厂商">
+          <option value="">全部厂商</option>
+          {% for provider in providers %}
+          <option value="{{ provider.slug }}">{{ provider.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="secondary-button" type="reset">重置</button>
+    </form>
+    <p id="count" aria-live="polite">{{ models|length }} 个结果</p>
+    <div class="model-list">
+      {% for model in models %}
+      <details class="model-row" data-provider="{{ model.provider.slug }}">
+        <summary class="model-row-content">
+          <span class="model-identity">
+            <span class="provider-line">
+              {% if model.provider.logo_url.startswith('/static/provider-logos/') %}
+              <img src="./{{ model.provider.logo_url.removeprefix('/static/') }}" width="20" height="20" alt="">
+              {% endif %}
+              {{ model.provider.name }} / {{ model.family.name }}
+            </span>
+            <strong class="model-name">{{ model.display_name }}</strong>
+            <code class="model-id">{{ model.offerings|map(attribute="api_model_id")|join(" · ") or "暂无公开 API ID" }}</code>
+          </span>
+          <span class="context-cell"><span class="cell-label">上下文 · tokens</span>{{ "{:,}".format(model.limits.context_window) if model.limits.context_window else "未公开" }}</span>
+          <span class="release-cell">
+            <span class="release-value">{{ model.release_date or "未公开" }}</span>
+            <span class="status status-{{ model.lifecycle.status }}">{{ states[model.lifecycle.status] }}</span>
+          </span>
+          <span class="row-arrow" aria-hidden="true">›</span>
+        </summary>
+        <div class="facts">
+          <p>{{ model.description or "暂无描述" }}</p>
+          <p>发布于 {{ model.release_date or "未知日期" }} · {{ states[model.lifecycle.status] }} · 上下文 {{ "{:,} tokens".format(model.limits.context_window) if model.limits.context_window else "未公开" }}</p>
+          {% for offer in model.offerings %}
+          <p>{{ offer.channel_name }} · <code>{{ offer.api_model_id }}</code></p>
+          {% endfor %}
+          <h3>来源与核验字段</h3>
+          {% for url, evidence in model.evidence|groupby("source_url", case_sensitive=true) %}
+          {% if url.startswith("https://") %}
+          <p><a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ evidence[0].source_name }} ↗</a>
+            <br>{{ evidence | map(attribute="field_name") | unique | join(" · ") }}</p>
+          {% endif %}
+          {% else %}
+          <p>暂无字段证据</p>
+          {% endfor %}
+        </div>
+      </details>
+      {% endfor %}
+    </div>
+  </main>
+  <footer class="site-footer">
+    <p><a href="https://github.com/yunbaozhou/llm-hub/blob/main/README.zh-CN.md">本地运行与 API 文档</a>
+      · <a href="https://github.com/yunbaozhou/llm-hub/blob/main/THIRD_PARTY_NOTICES.md">第三方声明</a></p>
+  </footer>
+</body>
+</html>

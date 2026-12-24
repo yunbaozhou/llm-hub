@@ -8,16 +8,41 @@ Find the API identifier for a model release, check its lifecycle, and follow
 each capability back to its source. LLM Hub exposes the same catalog through
 a searchable web interface and a versioned, read-only JSON API.
 
-[Quick start](#quick-start) · [API examples](#api-examples) · [Data sources](#data-sources) · [Contributing](CONTRIBUTING.md) · [License](#license)
+[简体中文](README.zh-CN.md) · [Try the demo](https://yunbaozhou.github.io/llm-hub/) · [Quick start](#quick-start) · [API examples](#api-examples) · [Releases](https://github.com/yunbaozhou/llm-hub/releases) · [Contributing](CONTRIBUTING.md)
 
-**Status** — Alpha. The bundled catalog covers 25 providers and carries a
-verification date of `2025-05-08`. Check the evidence dates before relying on
-availability or pricing. The initial dataset works offline without provider keys.
+**Alpha** · The [read-only demo](https://yunbaozhou.github.io/llm-hub/) uses
+80 model versions from 25 providers, verified on `2025-05-08`. Search for
+`gpt-4.1-mini` and expand the result to see the source behind each field.
+Check current availability and pricing with the provider.
+
+![Local model catalog with filters, API IDs, context windows and release dates](docs/screenshots/catalog.png)
+
+<details>
+<summary>More screenshots of the local app</summary>
+
+**Provider directory** — Filter by region and country to find a provider's releases.
+
+![Provider directory showing region filters and coverage](docs/screenshots/providers.png)
+
+**API workbench** — Inspect a real response from the local FastAPI server.
+
+![Interactive providers request and JSON response in dark mode](docs/screenshots/api.png)
+
+**Mobile catalog**
+
+<img src="docs/screenshots/mobile.png" width="320" alt="Mobile catalog with search and filters in dark mode">
+
+</details>
+
+The screenshots show the local application in Chinese. GitHub Pages serves
+a static preview with in-browser search and filtering. Run the full app for
+the interactive API, provider pages and scheduled collection.
 
 ## Quick start
 
 Install [uv](https://docs.astral.sh/uv/) and Git. The project uses Python 3.12
 or newer. Run these commands in a fresh checkout to start with SQLite.
+The bundled data works without provider keys.
 
 ```sh
 git clone https://github.com/yunbaozhou/llm-hub.git
