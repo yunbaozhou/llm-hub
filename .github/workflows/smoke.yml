@@ -37,11 +37,13 @@ jobs:
           fetch api/changes.json | jq -e '.events != null'
           leaving=$(fetch api/lifecycle.json | jq -r '.data[0].model.id')
           fetch "api/check/$leaving.json" | jq -e '.found == true and (.message.en != null)'
-          fetch llms.txt | grep -q "## Command line"
-          fetch feed.xml | grep -q "<feed"
-          fetch sitemap.xml | grep -q "/en/"
-          fetch en/ | grep -q '<html lang="en">'
-          fetch static/briefs.js | grep -q "migrationLines"
+          # Saved first: a search that stops at the first hit would close the pipe on curl.
+          has() { fetch "$1" > page.txt && grep -q "$2" page.txt; }
+          has llms.txt "## Command line"
+          has feed.xml "<feed"
+          has sitemap.xml "/en/"
+          has en/ '<html lang="en">'
+          has static/briefs.js "migrationLines"
       - name: Run the command line from GitHub against the live catalog
         run: |
           set -euo pipefail
