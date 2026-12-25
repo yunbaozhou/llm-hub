@@ -25,6 +25,7 @@
     {% else %}{% if model.lifecycle.retirement_at %}{{ t("厂商已宣布废弃这个模型，将于 {date} 下线。新项目不要再选它。", date=model.lifecycle.retirement_at|day) }}{% else %}{{ t("厂商已宣布废弃这个模型。新项目不要再选它。") }}{% endif %}{% endif %}
     {% if model.lifecycle.replaced_by %}{% set successor %}{% if replacement %}<a href="{{ prefix }}/models/{{ replacement.slug }}">{{ replacement.name }}</a>{% else %}<code>{{ model.lifecycle.replaced_by }}</code>{% endif %}{% endset %}{{ t("官方建议改用 {model}。", model=successor) }}{% endif %}
   </p>
+  <div id="migration-brief" data-model="{{ model.slug }}"><p class="source-note"><a href="{{ prefix }}/lifecycle?model={{ model.slug }}">{{ t("查看换到替代型号会有哪些变化") }}</a></p></div>
   {% elif model.freshness.state == 'stale' %}
   <p class="notice">{{ t("这条记录超过一年没有重新核验，价格、可用性和生命周期可能已经变化。请以厂商当前文档为准。") }}</p>
   {% endif %}

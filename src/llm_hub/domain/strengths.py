@@ -786,10 +786,16 @@ MIGRATION_TEXT: dict[str, dict[str, str]] = {
         "en": "The provider names {to} as the replacement.",
         "zh": "厂商指定的替代型号是 {to}。",
     },
-    "target_suggested": {
-        "en": "The provider names no replacement. For the same strengths the catalog "
-        "suggests {to}.",
-        "zh": "厂商没有指定替代型号。按同样的长处，目录建议换成 {to}。",
+    "target_same_provider": {
+        "en": "Compared with {to}: the same provider's current model for the same strengths. "
+        "The provider's own replacement is not named, or not in this catalog yet.",
+        "zh": "这里和 {to} 比较：它是同一厂商里按同样长处选出的当前型号。"
+        "厂商没有指定替代型号，或指定的型号还没有收录。",
+    },
+    "target_catalog": {
+        "en": "Compared with {to}: the pick for the same strengths across every provider, "
+        "because this provider has no current model on record that fits.",
+        "zh": "这里和 {to} 比较：同一厂商没有合适的当前型号，它是整个目录里按同样长处选出的。",
     },
     "price": {
         "en": "Price per million tokens: input {input_from} to {input_to} (x{input_factor}), "
@@ -838,9 +844,17 @@ MIGRATION_TEXT: dict[str, dict[str, str]] = {
         "en": "No evidence for the new model on: {items}.",
         "zh": "新型号在这些长处上没有证据：{items}。",
     },
-    "gained": {
-        "en": "The new model adds: {items}.",
-        "zh": "新型号多出：{items}。",
+    "inputs_gained": {
+        "en": "Newly accepted as input: {items}.",
+        "zh": "新增可接受的输入：{items}。",
+    },
+    "features_gained": {
+        "en": "On record for the new model only: {items}.",
+        "zh": "只有新型号有记录的接口能力：{items}。",
+    },
+    "strengths_gained": {
+        "en": "The new model has evidence the old one lacks on: {items}.",
+        "zh": "新型号多出这些长处的证据：{items}。",
     },
     "index": {
         "en": "Independent capability index: {from} to {to}.",

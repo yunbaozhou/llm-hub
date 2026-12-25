@@ -79,8 +79,8 @@ def cases() -> list[dict[str, Any]]:
     for lang in ("en", "zh"):
         found.append({"kind": "cliffs", "cliffs": CLIFFS, "lang": lang})
         for target in MIGRATIONS.values():
-            for official in (True, False):
-                brief = engine.migration(OLD, target, "2026-12-25", official)
+            for basis in ("official", "same_provider", "catalog"):
+                brief = engine.migration(OLD, target, "2026-12-25", basis)
                 found.append({"kind": "migration", "migration": brief, "lang": lang})
         found.append({"kind": "migration", "migration": None, "lang": lang})
     return found
@@ -92,8 +92,8 @@ def run(case: dict[str, Any]) -> Any:
     return briefs.migration_lines(case["migration"], TEXTS, DIMENSION_LABELS, case["lang"])
 
 
-def lines(name: str, lang: str = "en", official: bool = True) -> dict[str, dict[str, str]]:
-    brief = engine.migration(OLD, MIGRATIONS[name], "2026-12-25", official)
+def lines(name: str, lang: str = "en", basis: str = "official") -> dict[str, dict[str, str]]:
+    brief = engine.migration(OLD, MIGRATIONS[name], "2026-12-25", basis)
     found = briefs.migration_lines(brief, TEXTS, DIMENSION_LABELS, lang)
     return {line["code"]: line for line in found}
 
@@ -106,6 +106,7 @@ def test_a_dearer_narrower_replacement_is_spelled_out_as_warnings() -> None:
     assert "200,000 to 128,000" in found["context_smaller"]["text"]
     assert "32,000 to 16,000" in found["output_smaller"]["text"]
     assert found["inputs_lost"]["text"] == "No longer accepted as input: image."
+    assert found["strengths_lost"]["text"].endswith("on: software engineering, visual understanding.")
     assert "batch" in found["features_lost"]["text"]
     assert {found[code]["tone"] for code in ("inputs_lost", "features_lost", "strengths_lost")} == {
         "warn"
@@ -118,15 +119,17 @@ def test_a_cheaper_wider_replacement_reads_as_good_news() -> None:
     assert found["price"]["tone"] == "good" and "0.25 倍" in found["price"]["text"]
     assert found["cost"]["tone"] == "good"
     assert "1,000,000" in found["context_larger"]["text"]
-    assert "音频" in found["gained"]["text"] and "结构化输出" in found["gained"]["text"]
+    assert "音频" in found["inputs_gained"]["text"]
+    assert "结构化输出" in found["features_gained"]["text"]
     assert not {"inputs_lost", "features_lost", "context_smaller"} & set(found)
     assert found["index"]["tone"] == "warn"
 
 
 def test_the_brief_says_who_chose_the_target_and_what_it_cannot_tell() -> None:
     official = lines("same price")
-    suggested = lines("same price", official=False)
-    assert "target_official" in official and "target_suggested" in suggested
+    assert "target_official" in official
+    assert "target_same_provider" in lines("same price", basis="same_provider")
+    assert "target_catalog" in lines("same price", basis="catalog")
     assert "price_same" in official and "cost" not in official
     assert list(official)[-1] == "not_covered"
     assert "price_unknown" in lines("no price")
@@ -174,7 +177,7 @@ def test_check_endpoint_returns_a_migration_brief(client: TestClient) -> None:
     leaving = next(row for row in calendar if row["status"] in {"deprecated", "retired"})
     result = client.get("/v1/check", params={"model": leaving["model"]["id"], "lang": "zh"}).json()
     brief = result["migration"]["brief"]
-    assert brief[0]["code"] in {"target_official", "target_suggested"}
+    assert brief[0]["code"] == f"target_{result['migration']['basis']}"
     assert brief[-1]["code"] == "not_covered"
     assert all(line["tone"] in {"info", "warn", "good"} and line["text"] for line in brief)
     catalog = client.get("/v1/catalog").json()

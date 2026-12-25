@@ -412,6 +412,18 @@ textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--line); borde
   body { background: #fff; }
 }
 
+/* Briefs: what a move changes, price steps, notes under exported configuration */
+.brief-title { margin-top: 18px; font: 600 1rem/1.4 var(--sans); }
+.brief-title a { text-decoration: none; }
+.brief { display: grid; gap: 6px; max-width: 54em; margin-top: 10px; padding: 0; list-style: none; color: var(--ink-2); font-size: 0.9375rem; }
+.brief li { position: relative; padding-left: 18px; }
+.brief li::before { content: ""; position: absolute; top: 0.6em; left: 1px; width: 7px; height: 7px; border: 1.5px solid var(--ink-3); border-radius: 50%; }
+.brief .brief-warn { color: var(--ink); }
+.brief .brief-warn::before { border-color: var(--amber); background: var(--amber); }
+.brief .brief-good::before { border-color: var(--green); background: var(--green); }
+small.cliff { color: var(--amber); }
+#migration-brief { max-width: 46em; }
+
 /* Change history */
 .changes .day th { border-bottom-color: var(--ink); font: 600 1.25rem/1.3 var(--serif); }
 .changes td:nth-child(2) { color: var(--ink-2); white-space: nowrap; }

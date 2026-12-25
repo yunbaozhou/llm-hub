@@ -5,6 +5,9 @@
   "use strict";
 
   const E = window.LLMHubEngine;
+  // Wording for price steps and migration briefs, and gateway configuration.
+  const B = window.LLMHubBriefs;
+  const X = window.LLMHubExporters;
   // Interface texts (texts.js): the Chinese source on Chinese pages, English under /en.
   const T = window.LLMHubT || ((zh, vars) => (vars ? zh.replace(/\{(\w+)\}/g, (match, key) => (key in vars ? vars[key] : match)) : zh));
   const lang = document.documentElement.lang.toLowerCase().startsWith("en") ? "en" : "zh";
@@ -96,6 +99,29 @@
   const listOf = (text) => [...new Set(text.split(/[\n,，;；]+/).map((item) => item.trim()).filter(Boolean))];
   const reasons = (list) => list.map((reason) => loc(doc.texts.reasons[reason.code]).replace(/\{(\w+)\}/g, (_, key) => reason[key]));
   const notes = (cost, keep = () => true) => (cost ? cost.notes.filter(keep).map((note) => loc(doc.texts.cost_notes[note])) : []);
+  // Where the price jumps for this workload: a size threshold crossed or close, a dated rise, peak hours.
+  const cliffs = (cost) => (cost && B && doc.texts.cliffs ? B.cliffMessages(cost.cliffs, doc.texts, lang).map((line) => `<small class="cliff">${esc(line)}</small>`).join("") : "");
+
+  // What moving to another model changes. The page already says which replacement the provider names,
+  // so that line is dropped; a target chosen here keeps its line, which says why it was chosen.
+  function migrationHtml(migration) {
+    if (!migration || !B || !doc.texts.migration) return "";
+    const labels = Object.fromEntries(doc.dimensions.map((item) => [item.id, item.label]));
+    const lines = B.migrationLines(migration, doc.texts, labels, lang).filter((line) => line.code !== "target_official");
+    const target = `<a href="${href(`/models/${migration.to.slug}`)}">${esc(migration.to.name)}</a>`;
+    return `<h3 class="brief-title">${T("换到 {model} 会有这些变化", { model: target })}</h3><ul class="brief">${lines.map((line) => `<li class="brief-${esc(line.tone)}">${esc(line.text)}</li>`).join("")}</ul>`;
+  }
+
+  // The routing block as plain JSON, or as configuration for the gateway or SDK chosen in the form.
+  function configHtml(target, json, make) {
+    if (!target || !X || !X.TARGETS[target]) {
+      return `<figure class="snippet-wide"><pre><code>${esc(json)}</code></pre><button class="copy" type="button" data-copy="${esc(json)}">${T("复制 JSON")}</button></figure>`;
+    }
+    const result = make(target);
+    return `<figure class="snippet-wide"><pre><code>${esc(result.content)}</code></pre><button class="copy" type="button" data-copy="${esc(result.content)}">${T("复制配置")}</button></figure>
+      <ul class="brief">${result.notes.map((note) => `<li>${esc(loc(note))}</li>`).join("")}</ul>
+      <p class="source-note"><a href="${esc(result.doc)}" target="_blank" rel="noopener noreferrer">${T("{tool} 的官方文档", { tool: esc(result.title) })}</a></p>`;
+  }
 
   function claims(matched, withSummary) {
     if (!matched.length) return "";
@@ -204,7 +230,7 @@
         </div>
         <aside class="answer-side">
           <dl class="answer-facts">
-            <div><dt>${T("成本")}</dt><dd>${costText(pick.cost, decision.workload_is_reference)}${notes(pick.cost).map((line) => `<small>${esc(line)}</small>`).join("")}</dd></div>
+            <div><dt>${T("成本")}</dt><dd>${costText(pick.cost, decision.workload_is_reference)}${notes(pick.cost).map((line) => `<small>${esc(line)}</small>`).join("")}${cliffs(pick.cost)}</dd></div>
             ${indexFact(model)}
             <div><dt>${T("上下文")}</dt><dd>${tokens(model.context)}${model.context ? " tokens" : ""}</dd></div>
             <div><dt>${T("单价")}</dt><dd>${model.price ? `${T("{input} 入 · {output} 出", { input: rate(model.price.tiers[0].input, model.price.currency), output: rate(model.price.tiers[0].output, model.price.currency) })}<small>${T("每百万 tokens，首档")}</small>` : T("未收录")}</dd></div>
@@ -280,7 +306,7 @@
             <td class="num"><b>${money(cost.monthly_usd)}</b>${cost.currency === "USD" ? "" : `<small>${money(cost.monthly, cost.currency)}</small>`}</td>
             <td class="bar-cell"><meter min="0" max="${top}" value="${cost.monthly_usd}">${money(cost.monthly_usd)}</meter></td>
             <td class="num">${money(cost.per_request, cost.currency)}</td>
-            <td>${esc(tierLabel(model, cost))}${notes(cost, (note) => model.price.tiers.length > 1 || note !== "tiered").map((line) => `<small>${esc(line)}</small>`).join("")}</td></tr>`
+            <td>${esc(tierLabel(model, cost))}${notes(cost, (note) => model.price.tiers.length > 1 || note !== "tiered").map((line) => `<small>${esc(line)}</small>`).join("")}${cliffs(cost)}</td></tr>`
         )
         .join("")}</tbody></table></div>`;
   }
@@ -299,11 +325,14 @@
     const constraints = { open_weights: form.elements.open_weights.checked ? true : null, only };
     const plan = E.planTeam(doc.models, roles, doc.today, constraints, null, form.elements.priority.value || null);
     const routing = { source: "LLM Hub", generated: doc.today, routes: {} };
+    // Each role's models in order, primary first, for the gateway export.
+    const chains = {};
     const rows = plan.map(({ role, decision }) => {
       const info = doc.roles.find((item) => item.id === role);
       const priority = doc.priorities.find((item) => item.id === decision.priority);
       if (!decision.pick) return `<tr><th scope="row">${esc(loc(info.label))}<small>${esc(loc(info.description))}</small></th><td colspan="3">${esc(reasons(decision.reasons).join(GAP))}</td></tr>`;
       routing.routes[role] = { model: decision.pick.id, provider: decision.pick.provider, fallbacks: decision.fallbacks.map((item) => ({ model: item.id, provider: item.provider })) };
+      chains[role] = [decision.pick, ...decision.fallbacks].map((item) => ({ id: item.id, provider: item.provider, query: item.id }));
       return `<tr><th scope="row">${esc(loc(info.label))}<small>${esc(loc(info.description))}</small><small>${T("需要：{list}", { list: info.strengths.map((id) => esc(dims[id])).join(LIST) })}</small></th>
         <td><a class="team-pick" href="${href(`/models/${decision.pick.slug}`)}">${esc(decision.pick.name)}</a><small>${esc(decision.pick.provider_name)} · <code>${esc(decision.pick.id)}</code></small>${claims(decision.pick.matched, false)}</td>
         <td>${esc(loc(priority.label))}<small>${esc(reasons(decision.reasons).join(GAP))}</small></td>
@@ -313,7 +342,7 @@
     output.innerHTML = `${missing.length ? `<p class="notice">${T("目录里没有找到：{list}。其余 {count} 个模型参与配置。", { list: missing.map(esc).join(LIST), count: only.length })}</p>` : ""}<header class="section-head"><h2>${T("{count} 个角色的配置", { count: roles.length })}</h2><p>${only ? T("每个角色单独决策。备用模型优先取其他厂商里同样符合要求的；只在你给的模型里选。") : T("每个角色单独决策。备用模型优先取其他厂商里同样符合要求的。")}</p></header>
       <div class="table-scroll"><table class="reference team"><thead><tr><th scope="col">${T("角色")}</th><th scope="col">${T("用这个模型")}</th><th scope="col">${T("为什么")}</th><th scope="col">${T("不可用时")}</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>
       <header class="section-head section-head-gap"><h2>${T("路由表")}</h2><p>${T("角色到模型的映射，带备用顺序。可以直接放进你的智能体框架配置。")}</p></header>
-      <figure class="snippet-wide"><pre><code>${esc(json)}</code></pre><button class="copy" type="button" data-copy="${esc(json)}">${T("复制 JSON")}</button></figure>`;
+      ${Object.keys(chains).length ? configHtml(form.elements.export.value, json, (target) => X.exportTeam(chains, target)) : ""}`;
   }
 
   /* ---- Route: order the caller's own models ----------------------------- */
@@ -367,8 +396,8 @@
     output.innerHTML = `${warnings}<header class="section-head"><h2>${T("先用 {model}", { model: esc(result.primary.name) })}</h2><p>${esc(loc(priority.label))}${T("：")}${esc(reasons(result.reasons).join(GAP))}${GAP}${form.elements.diversify.checked ? T("每一步回退尽量换一家厂商，已废弃的排在最后。") : T("已废弃的排在最后。")}</p></header>
       <div class="table-scroll"><table class="reference team"><thead><tr><th scope="col">${T("顺序")}</th><th scope="col">${T("模型", null, "column")}</th><th scope="col">${T("能力指数")}</th><th scope="col">${T("参考用量")}</th></tr></thead><tbody>${rows}</tbody></table></div>
       ${excluded}
-      <header class="section-head section-head-gap"><h2>${T("路由配置")}</h2><p>${T("沿用你自己的写法，可以直接放进网关或路由器的主备配置。")}</p></header>
-      <figure class="snippet-wide"><pre><code>${esc(json)}</code></pre><button class="copy" type="button" data-copy="${esc(json)}">${T("复制 JSON")}</button></figure>`;
+      <header class="section-head section-head-gap"><h2>${T("路由配置")}</h2><p>${form.elements.export.value ? T("按所选工具的写法生成，首选在前。粘贴前看一下下面的说明。") : T("沿用你自己的写法，可以直接放进网关或路由器的主备配置。")}</p></header>
+      ${configHtml(form.elements.export.value, json, (target) => X.exportRoute(steps, target))}`;
   }
 
   /* ---- Lifecycle check -------------------------------------------------- */
@@ -392,7 +421,13 @@
       const fallbacks = result.alternatives.fallbacks.map((item) => esc(item.name)).join(LIST);
       lines.push(fallbacks ? T("按同样的长处在当前模型里选，会是 {model}，备用 {fallbacks}。", { model, fallbacks }) : T("按同样的长处在当前模型里选，会是 {model}。", { model }));
     }
-    output.innerHTML = `<div class="verdict verdict-${esc(result.verdict)}"><p class="row-provider">${esc(result.model.provider_name)} · <code>${esc(result.model.id)}</code></p><h2><a href="${href(`/models/${result.model.slug}`)}">${esc(result.model.name)}</a>${T("：")}${esc(message)}</h2>${lines.map((line) => `<p>${line}</p>`).join("")}</div>`;
+    output.innerHTML = `<div class="verdict verdict-${esc(result.verdict)}"><p class="row-provider">${esc(result.model.provider_name)} · <code>${esc(result.model.id)}</code></p><h2><a href="${href(`/models/${result.model.slug}`)}">${esc(result.model.name)}</a>${T("：")}${esc(message)}</h2>${lines.map((line) => `<p>${line}</p>`).join("")}${migrationHtml(result.migration)}</div>`;
+  }
+
+  // A deprecated or retired model's own page: what moving to its replacement changes.
+  function renderMigration(root) {
+    const html = migrationHtml(E.check(doc.models, root.dataset.model, doc.today).migration);
+    if (html) root.innerHTML = html;
   }
 
   /* ---- Compare ---------------------------------------------------------- */
@@ -451,8 +486,10 @@
       if (form.elements.model.value) renderCheck(form, $("#check-output"));
     },
     compare: () => renderCompare($("#compare-root")),
+    model: () => renderMigration($("#migration-brief")),
   };
-  if (!E || !targets[page]) return;
+  // A model page needs the catalog only when the model is leaving.
+  if (!E || !targets[page] || (page === "model" && !$("#migration-brief"))) return;
   fetch(body.dataset.catalog, { headers: { Accept: "application/json" } })
     .then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.json(); })
     .then((data) => {

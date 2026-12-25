@@ -51,10 +51,11 @@
     const comma = lang === "zh" ? "、" : ", ";
     const lines = [];
     const add = (code, tone, values) => lines.push({ code, tone, text: fill(words[code][lang], values || {}) });
-    const label = (table, item) => (table[item] && table[item][lang]) || item;
-    const named = (table, items) => items.map((item) => label(table, item)).join(comma);
+    // A label inside a sentence: English labels lose their capital, acronyms keep it.
+    const inList = (text) => (lang === "en" && /^[A-Z][a-z]/.test(text) ? text[0].toLowerCase() + text.slice(1) : text);
+    const named = (table, items) => items.map((item) => inList((table[item] && table[item][lang]) || item)).join(comma);
 
-    add(migration.official ? "target_official" : "target_suggested", "info", { to: migration.to.name });
+    add(`target_${migration.basis}`, "info", { to: migration.to.name });
 
     const price = migration.price;
     if (price == null) add("price_unknown", "info");
@@ -93,12 +94,9 @@
     if (migration.features_lost.length) add("features_lost", "warn", { items: named(texts.features, migration.features_lost) });
     if (migration.strengths_lost.length) add("strengths_lost", "warn", { items: named(dimensions, migration.strengths_lost) });
 
-    const gained = [
-      ...migration.inputs_gained.map((item) => label(texts.inputs, item)),
-      ...migration.features_gained.map((item) => label(texts.features, item)),
-      ...migration.strengths_gained.map((item) => label(dimensions, item)),
-    ];
-    if (gained.length) add("gained", "good", { items: gained.join(comma) });
+    if (migration.inputs_gained.length) add("inputs_gained", "good", { items: named(texts.inputs, migration.inputs_gained) });
+    if (migration.features_gained.length) add("features_gained", "good", { items: named(texts.features, migration.features_gained) });
+    if (migration.strengths_gained.length) add("strengths_gained", "good", { items: named(dimensions, migration.strengths_gained) });
 
     const index = migration.index;
     if (index.from != null && index.to != null && index.from !== index.to) {

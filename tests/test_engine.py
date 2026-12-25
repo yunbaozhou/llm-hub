@@ -535,10 +535,13 @@ def test_price_cliffs_warn_where_the_price_jumps() -> None:
     }
     assert engine.price_cliffs(price, 10_000, "2026-12-25") == []
     near = engine.price_cliffs(price, 180_000, "2026-12-25")
+    # The tier starts at 200,001 tokens; the warning names the round number it lies above.
     assert near == [
-        {"kind": "size", "state": "near", "at": 200_001, "input_factor": 2.0, "output_factor": 1.5}
+        {"kind": "size", "state": "near", "at": 200_000, "input_factor": 2.0, "output_factor": 1.5}
     ]
     assert engine.price_cliffs(price, 300_000, "2026-12-25")[0]["state"] == "above"
+    assert engine.price_cliffs(price, 200_000, "2026-12-25")[0]["state"] == "near"
+    assert engine.price_cliffs(price, 200_001, "2026-12-25")[0]["state"] == "above"
 
     dated = {
         "currency": "USD",

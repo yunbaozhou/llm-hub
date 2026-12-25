@@ -296,7 +296,9 @@ test("check_model says what moving to the replacement changes", () => {
 
   const adrift = tools.checkModel(context, { model: "drifter-1", lang: "zh" });
   assert.equal(adrift.migration.official, false);
-  assert.match(adrift.migration.brief[0].text, /^zh:target_suggested /);
+  // Its own provider has nothing current, so the comparison is with the pick from every provider.
+  assert.equal(adrift.migration.basis, "catalog");
+  assert.match(adrift.migration.brief[0].text, /^zh:target_catalog /);
   assert.equal(tools.checkModel(context, { model: "acme-large" }).migration, undefined);
 
   const bare = { ...context, catalog: { ...context.catalog, texts: {} } };

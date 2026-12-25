@@ -22,6 +22,12 @@
   </fieldset>
   <div class="constraints">
     <label class="check"><input type="checkbox" name="open_weights" value="true">{{ t("只用开放权重模型") }}</label>
+    <label>{{ t("配置格式") }}
+      <select name="export">
+        <option value="">{{ t("通用 JSON") }}</option>
+        <option value="litellm">{{ EXPORT_TARGETS.litellm }}</option>
+      </select>
+    </label>
   </div>
   <details class="workload">
     <summary>{{ t("只从我有的模型里配") }}</summary>

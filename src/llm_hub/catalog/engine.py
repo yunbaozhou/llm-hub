@@ -246,7 +246,9 @@ def price_cliffs(price: dict[str, Any], input_tokens: float, today: str) -> list
                 else None
             )
             if state:
-                cliffs.append({"kind": "size", "state": state, "at": low, **factors})
+                # Tiers written as "272,001 and up" read better as "above 272,000".
+                at = low - 1 if low % 1000 == 1 else low
+                cliffs.append({"kind": "size", "state": state, "at": at, **factors})
         elif conditions.get("effective_from"):
             days = _days_between(today, conditions["effective_from"])
             if 0 < days <= CLIFF_DAYS:
@@ -676,10 +678,22 @@ def check(models: list[dict[str, Any]], identifier: str, today: str) -> dict[str
     alternatives = None
     if verdict != "current":
         alternatives = decide(models, dimensions, today, "balanced", {"exclude": [model["slug"]]})
-    # What moving costs: to the provider's named replacement, else to our pick.
-    target = replacement
-    if target is None and alternatives and alternatives["pick"]:
-        target = resolve(models, alternatives["pick"]["slug"])
+    # What moving costs: to the provider's named replacement; when the catalog does not
+    # hold it, to the same provider's current model for the same strengths (the move most
+    # teams make); failing that, to the pick from the whole catalog.
+    target, basis = replacement, "official"
+    if target is None and alternatives:
+        near = decide(
+            models,
+            dimensions,
+            today,
+            "balanced",
+            {"exclude": [model["slug"]], "provider": model["provider"]},
+        )
+        for found, name in ((near, "same_provider"), (alternatives, "catalog")):
+            if found["pick"]:
+                target, basis = resolve(models, found["pick"]["slug"]), name
+                break
     return {
         "query": identifier,
         "found": True,
@@ -693,7 +707,7 @@ def check(models: list[dict[str, Any]], identifier: str, today: str) -> dict[str
         "replaced_by": model.get("replaced_by"),
         "replacement": brief(replacement) if replacement else None,
         "alternatives": alternatives,
-        "migration": migration(model, target, today, replacement is not None)
+        "migration": migration(model, target, today, basis)
         if verdict != "current" and target is not None
         else None,
     }
@@ -703,13 +717,15 @@ def migration(
     source: dict[str, Any],
     target: dict[str, Any],
     today: str,
-    official: bool,
+    basis: str = "official",
     workload: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """What changes when moving from one model to another: price, limits, abilities.
 
-    ``official`` says whether the target is the replacement the provider names.
-    Prices compare the first tier; ``cost`` prices the same workload on both.
+    ``basis`` says why this target: ``official`` (the replacement the provider names),
+    ``same_provider`` (the provider's current model for the same strengths) or
+    ``catalog`` (the pick from every provider). Prices compare the first tier;
+    ``cost`` prices the same workload on both.
     """
     load = workload or REFERENCE_WORKLOAD
 
@@ -731,7 +747,8 @@ def migration(
     return {
         "from": brief(source),
         "to": brief(target),
-        "official": official,
+        "basis": basis,
+        "official": basis == "official",
         "price": {
             "from": before,
             "to": after,

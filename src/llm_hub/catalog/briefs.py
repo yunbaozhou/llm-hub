@@ -38,6 +38,13 @@ def fill(template: str, values: dict[str, Any]) -> str:
     return template
 
 
+def in_list(label: str, lang: str) -> str:
+    """A label inside a sentence: English labels lose their capital, acronyms keep it."""
+    if lang == "en" and len(label) > 1 and label[0].isupper() and label[1].islower():
+        return label[0].lower() + label[1:]
+    return label
+
+
 def cliff_messages(cliffs: list[dict[str, Any]], texts: dict[str, Any], lang: str) -> list[str]:
     """Render ``engine.price_cliffs`` output as sentences."""
     messages = []
@@ -70,13 +77,9 @@ def migration_lines(
         lines.append({"code": code, "tone": tone, "text": fill(words[code][lang], values)})
 
     def named(table: dict[str, dict[str, str]], items: list[str]) -> str:
-        return comma.join(table.get(item, {}).get(lang, item) for item in items)
+        return comma.join(in_list(table.get(item, {}).get(lang, item), lang) for item in items)
 
-    add(
-        "target_official" if migration["official"] else "target_suggested",
-        "info",
-        to=migration["to"]["name"],
-    )
+    add(f"target_{migration['basis']}", "info", to=migration["to"]["name"])
 
     price = migration["price"]
     if price is None:
@@ -128,13 +131,11 @@ def migration_lines(
     if migration["strengths_lost"]:
         add("strengths_lost", "warn", items=named(dimensions, migration["strengths_lost"]))
 
-    gained = [
-        *[texts["inputs"].get(item, {}).get(lang, item) for item in migration["inputs_gained"]],
-        *[texts["features"].get(item, {}).get(lang, item) for item in migration["features_gained"]],
-        *[dimensions.get(item, {}).get(lang, item) for item in migration["strengths_gained"]],
-    ]
-    if gained:
-        add("gained", "good", items=comma.join(gained))
+    for field, table in (("inputs", texts["inputs"]), ("features", texts["features"])):
+        if migration[f"{field}_gained"]:
+            add(f"{field}_gained", "good", items=named(table, migration[f"{field}_gained"]))
+    if migration["strengths_gained"]:
+        add("strengths_gained", "good", items=named(dimensions, migration["strengths_gained"]))
 
     index = migration["index"]
     if index["from"] is not None and index["to"] is not None and index["from"] != index["to"]:

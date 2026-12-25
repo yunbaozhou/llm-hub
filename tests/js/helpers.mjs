@@ -152,7 +152,8 @@ export function fakeCatalog(today = TODAY, extra = []) {
       migration: table(
         [
           "target_official",
-          "target_suggested",
+          "target_same_provider",
+          "target_catalog",
           "price",
           "price_same",
           "price_unknown",
@@ -164,17 +165,20 @@ export function fakeCatalog(today = TODAY, extra = []) {
           "inputs_lost",
           "features_lost",
           "strengths_lost",
-          "gained",
+          "inputs_gained",
+          "features_gained",
+          "strengths_gained",
           "index",
           "not_covered",
         ],
         {
           target_official: " {to}",
-          target_suggested: " {to}",
+          target_same_provider: " {to}",
+          target_catalog: " {to}",
           price: " {input_from}>{input_to} x{input_factor}",
           cost: " {from}>{to} x{factor}",
           strengths_lost: " {items}",
-          gained: " {items}",
+          strengths_gained: " {items}",
         }
       ),
       inputs: table(["text", "image"]),

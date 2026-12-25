@@ -43,6 +43,14 @@ gpt-4.1</textarea>
     </label>
     <label class="check"><input type="checkbox" name="vision" value="true">{{ t("必须能看图") }}</label>
     <label class="check"><input type="checkbox" name="diversify" value="true" checked>{{ t("每一步回退尽量换一家厂商") }}</label>
+    <label>{{ t("配置格式") }}
+      <select name="export">
+        <option value="">{{ t("通用 JSON") }}</option>
+        {% for id, name in EXPORT_TARGETS.items() %}
+        <option value="{{ id }}">{{ name }}</option>
+        {% endfor %}
+      </select>
+    </label>
   </div>
 </form>
 <section id="route-output" aria-live="polite">

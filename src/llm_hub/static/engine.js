@@ -174,7 +174,8 @@
       const low = first(conditions, ["min_input_tokens", "min_prompt_tokens", "min_tokens"], 0);
       if (low) {
         const state = inputTokens >= low ? "above" : inputTokens >= low * CLIFF_NEAR ? "near" : null;
-        if (state) cliffs.push({ kind: "size", state, at: low, ...factors });
+        // Tiers written as "272,001 and up" read better as "above 272,000".
+        if (state) cliffs.push({ kind: "size", state, at: low % 1000 === 1 ? low - 1 : low, ...factors });
       } else if (conditions.effective_from) {
         const days = daysBetween(today, conditions.effective_from);
         if (days > 0 && days <= CLIFF_DAYS) cliffs.push({ kind: "date", from: conditions.effective_from, days, ...factors });
@@ -493,9 +494,21 @@
     dimensions = [...new Set(dimensions)];
     const alternatives =
       verdict !== "current" ? decide(models, dimensions, today, "balanced", { exclude: [model.slug] }) : null;
-    // What moving costs: to the provider's named replacement, else to our pick.
+    // What moving costs: to the provider's named replacement; when the catalog does not
+    // hold it, to the same provider's current model for the same strengths (the move most
+    // teams make); failing that, to the pick from the whole catalog.
     let target = replacement;
-    if (!target && alternatives && alternatives.pick) target = resolve(models, alternatives.pick.slug);
+    let basis = "official";
+    if (!target && alternatives) {
+      const near = decide(models, dimensions, today, "balanced", { exclude: [model.slug], provider: model.provider });
+      for (const [found, name] of [[near, "same_provider"], [alternatives, "catalog"]]) {
+        if (found.pick) {
+          target = resolve(models, found.pick.slug);
+          basis = name;
+          break;
+        }
+      }
+    }
     return {
       query: identifier,
       found: true,
@@ -509,13 +522,14 @@
       replaced_by: model.replaced_by || null,
       replacement: replacement ? brief(replacement) : null,
       alternatives,
-      migration: verdict !== "current" && target ? migration(model, target, today, Boolean(replacement)) : null,
+      migration: verdict !== "current" && target ? migration(model, target, today, basis) : null,
     };
   }
 
   // What changes when moving from one model to another: price, limits, abilities.
-  // `official` says whether the target is the replacement the provider names.
-  function migration(source, target, today, official, workload) {
+  // `basis` says why this target: "official" (the replacement the provider names),
+  // "same_provider" (the provider's current model for the same strengths) or "catalog".
+  function migration(source, target, today, basis, workload) {
     const load = workload || REFERENCE_WORKLOAD;
     const firstTier = (model) => {
       const price = model.price;
@@ -535,7 +549,8 @@
     return {
       from: brief(source),
       to: brief(target),
-      official,
+      basis: basis || "official",
+      official: (basis || "official") === "official",
       price:
         before && after
           ? {

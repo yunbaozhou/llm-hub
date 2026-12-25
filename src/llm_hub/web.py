@@ -17,7 +17,7 @@ from jinja2.runtime import Context
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from llm_hub.catalog import engine, history
+from llm_hub.catalog import engine, exporters, history
 from llm_hub.catalog.intel import MAX_COMPARE, IntelService
 from llm_hub.catalog.service import CatalogService
 from llm_hub.config import PACKAGE_ROOT, get_settings
@@ -174,7 +174,9 @@ def parameters(value: int | None) -> str:
 
 
 templates.env.filters.update(tokens=tokens, money=money, day=day, parameters=parameters)
-templates.env.globals.update(DIMENSIONS=DIMENSIONS, GROUPS=GROUPS)
+# Gateways and SDKs a route can be exported for, by the short name shown in the form.
+EXPORT_TARGETS = {key: target["title"].split(" (")[0] for key, target in exporters.TARGETS.items()}
+templates.env.globals.update(DIMENSIONS=DIMENSIONS, GROUPS=GROUPS, EXPORT_TARGETS=EXPORT_TARGETS)
 
 
 def language(request: Request) -> str:

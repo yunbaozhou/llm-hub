@@ -43,6 +43,10 @@ ENGLISH: dict[str, str | tuple[str, str]] = {
     "接入": "Connect",
     "厂商": "Providers",
     "变更": "Changes",
+    # --- Export and migration ----------------------------------------------------
+    "配置格式": "Configuration format",
+    "通用 JSON": "Plain JSON",
+    "查看换到替代型号会有哪些变化": "See what moving to the replacement changes",
     # --- Change history ---------------------------------------------------------
     "目录的变更记录：哪个模型新增、移除、被废弃、公布了下线日期或替代、调了价格或上下文窗口，按日期排列，可用 Atom 订阅。": (
         "The catalog's change history: models added, removed or deprecated, retirement "
@@ -54,7 +58,6 @@ ENGLISH: dict[str, str | tuple[str, str]] = {
         "changed, recorded here by date. Each build of the site compares the new catalog with "
         "the published one, model by model, and records every difference as one entry."
     ),
-    "机器可读：": "For machines: ",
     "（Atom 订阅）": " (Atom feed)",
     "全部记录": "Every entry",
     "共 {total} 条，新的在前，最多保留最近 {limit} 条。价格是第一档每百万 tokens 的价格；分数、长处和核验日期的变化不记。": (
