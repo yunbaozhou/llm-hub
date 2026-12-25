@@ -33,6 +33,16 @@ def test_pages_site_is_self_contained(
     assert not list(tmp_path.rglob("*.db"))
     assert not list(tmp_path.rglob("admin.*"))
 
+    # The scripts every page loads ship with the site, and the sitemap lists both languages.
+    for script in ("engine.js", "briefs.js", "exporters.js", "texts.js"):
+        assert (tmp_path / "static" / script).is_file() and f"/static/{script}" in home
+    sitemap = (tmp_path / "sitemap.xml").read_text(encoding="utf-8")
+    site = "https://yunbaozhou.github.io/llm-hub"
+    assert f"<loc>{site}/</loc>" in sitemap and f"<loc>{site}/en/cost/</loc>" in sitemap
+    assert f'hreflang="en" href="{site}/en/models/openai-gpt-6-2-sol/"' in sitemap
+    assert sitemap.count("<url>") == len(list(tmp_path.rglob("index.html")))
+    assert f"Sitemap: {site}/sitemap.xml" in (tmp_path / "robots.txt").read_text(encoding="utf-8")
+
     catalog = json.loads((tmp_path / "api" / "catalog.json").read_text(encoding="utf-8"))
     assert len(catalog["models"]) > 100 and catalog["roles"] and catalog["texts"]["reasons"]
     by_id = json.loads((tmp_path / "api" / "models" / "gpt-6.2-sol.json").read_text("utf-8"))

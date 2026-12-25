@@ -19,6 +19,7 @@ import tempfile
 import time
 from pathlib import Path
 from typing import Any
+from xml.sax.saxutils import escape
 
 import httpx
 
@@ -125,6 +126,23 @@ def history_document(catalog: dict[str, Any], default_site: str) -> dict[str, An
     }
 
 
+def sitemap(pages: list[str], site: str) -> str:
+    """Every page once per language, each naming its counterpart in the other language."""
+    rows = []
+    for directory in pages:
+        chinese, english = f"{site}/{directory}", f"{site}/en/{directory}"
+        links = "".join(
+            f'<xhtml:link rel="alternate" hreflang="{code}" href="{escape(url)}"/>'
+            for code, url in (("zh-Hans", chinese), ("en", english), ("x-default", chinese))
+        )
+        rows += [f"<url><loc>{escape(url)}</loc>{links}</url>" for url in (chinese, english)]
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+        'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + "\n".join(rows) + "\n</urlset>\n"
+    )
+
+
 def main() -> None:
     if "llm_hub.main" not in sys.modules:
         # Standalone run: build against a throwaway database, never a real one.
@@ -164,8 +182,11 @@ def main() -> None:
                 write(relative, get(path))
                 english = "/en/" if path == "/" else f"/en{path}"
                 write(f"en/{relative}", get(english))
+                listed.append(relative.removesuffix("index.html"))
 
             OUTPUT.mkdir(parents=True, exist_ok=True)
+            # Directory of every page written, for the sitemap.
+            listed: list[str] = []
             cards = client.get("/v1/models?limit=50&include_stale=false").json()["data"]
             everything = json.loads(get("/v1/model-versions?limit=100&sort=display_name"))
             versions = everything["data"]
@@ -214,6 +235,8 @@ def main() -> None:
             )
             settings.history_path = str(OUTPUT / "api" / "changes.json")
             page("changes/index.html", "/changes")
+            write("sitemap.xml", sitemap(listed, PUBLIC_SITE))
+            write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {PUBLIC_SITE}/sitemap.xml\n")
     finally:
         settings.base_path, settings.static_site, settings.history_path = previous
 
