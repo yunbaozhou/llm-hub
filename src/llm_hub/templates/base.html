@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="{% block description %}{{ t("该用哪个大模型，直接给你答案：选型、算成本、给多智能体配模型、检查模型是否下线。每条理由都有出处，智能体可以通过数据文件、MCP 和 REST 直接使用。") }}{% endblock %}">
   <meta name="color-scheme" content="light dark">
+  <meta property="og:site_name" content="{{ app_name }}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ self.title() }}">
+  <meta property="og:description" content="{{ self.description() }}">
+  <meta property="og:image" content="{{ public_site }}/static/og-{{ 'en' if lang == 'en' else 'zh' }}.png">{% for code, url in alternates %}{% if code == ('en' if lang == 'en' else 'zh-Hans') %}
+  <meta property="og:url" content="{{ url }}">
+  <link rel="canonical" href="{{ url }}">{% endif %}{% endfor %}
+  <meta name="twitter:card" content="summary_large_image">
   <title>{% block title %}{{ app_name }}{% endblock %}</title>{% for code, url in alternates %}
   <link rel="alternate" hreflang="{{ code }}" href="{{ url }}">{% endfor %}
   <link rel="icon" href="{{ base }}/static/favicon.svg" type="image/svg+xml">
