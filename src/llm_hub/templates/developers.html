@@ -18,6 +18,8 @@
       <tr><th scope="row"><code>{{ public_site }}/api/catalog.json</code></th><td>全部模型：长处与来源、独立实测、价格档位、上下文、生命周期、各渠道的 API ID，以及角色、规则文本等词表</td></tr>
       <tr><th scope="row"><code>{{ public_site }}/api/models/{id}.json</code></th><td>单个模型，<code>id</code> 直接用 API 模型 ID，例如 <code>gpt-6.2-sol</code></td></tr>
       <tr><th scope="row"><code>{{ public_site }}/api/lifecycle.json</code></th><td>已废弃和已下线的模型、下线日期、官方建议的替代</td></tr>
+      <tr><th scope="row"><code>{{ public_site }}/api/changes.json</code></th><td>变更记录：模型新增、移除、状态变化、下线日期、官方替代、价格和上下文窗口的变化，每条带变更前后的值，新的在前</td></tr>
+      <tr><th scope="row"><code>{{ public_site }}/feed.xml</code></th><td>同一份变更记录的 Atom 订阅源</td></tr>
       <tr><th scope="row"><code>{{ public_site }}/api/strengths.json</code></th><td>长处维度、依据类型和基准的定义</td></tr>
       <tr><th scope="row"><code>{{ public_site }}/static/engine.js</code></th><td>决策引擎本身（无依赖，浏览器和 Node 通用）。配合目录文件，可以完全离线地得到和本站相同的答案</td></tr>
     </tbody>

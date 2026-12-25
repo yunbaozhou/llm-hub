@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}变更 · {{ app_name }}{% endblock %}
+{% block description %}目录的变更记录：哪个模型新增、移除、被废弃、公布了下线日期或替代、调了价格或上下文窗口，按日期排列，可用 Atom 订阅。{% endblock %}
+
+{# One side of a change. A missing value says why it is missing for that kind of change. #}
+{% macro shown(event, value) -%}
+{% if value is none -%}
+<span class="muted">{{ {'model_removed': '不再收录', 'retirement_set': '未公布', 'replacement_set': '未说明'}.get(event.type, '未收录') }}</span>
+{%- elif event.type in ('model_added', 'model_removed', 'status_changed') -%}
+{% set status = (value.status if value is mapping else value) or 'unknown' %}<span class="status status-{{ status }}">{{ STATUS_LABELS.get(status, status) }}</span>
+{%- elif event.type == 'replacement_set' -%}
+<code>{{ value }}</code>
+{%- elif event.type == 'price_changed' -%}
+<span class="price"><b>{{ value.input|money(value.currency or '') }}</b> 入 <b>{{ value.output|money(value.currency or '') }}</b> 出</span>{% if value.cached is not none %}<small>缓存输入 {{ value.cached|money(value.currency or '') }}</small>{% endif %}
+{%- elif event.type == 'context_changed' -%}
+{{ value|tokens }}
+{%- else -%}
+{{ value }}
+{%- endif %}
+{%- endmacro %}
+
+{% block main %}
+<header class="page-head">
+  <h1>变更</h1>
+  <p class="lede">哪个模型新增了、被废弃了、公布了下线日期、调了价格或上下文窗口，按日期记在这里。每次构建站点，都把新目录和已经发布的目录逐个模型比对，不一样的地方记成一条。</p>
+  <p class="source-note">机器可读：<a href="{{ base }}/feed.xml"><code>feed.xml</code></a>（Atom 订阅）{% if static_site %}　<a href="{{ base }}/api/changes.json"><code>api/changes.json</code></a>{% endif %}</p>
+</header>
+
+{% if days %}
+<section aria-labelledby="log-title">
+  <header class="section-head">
+    <h2 id="log-title">全部记录</h2>
+    <p>共 {{ total }} 条，新的在前，最多保留最近 {{ limit }} 条。价格是第一档每百万 tokens 的价格；分数、长处和核验日期的变化不记。</p>
+  </header>
+  <table class="reference changes">
+    <thead><tr><th scope="col">模型</th><th scope="col">变了什么</th><th scope="col">之前</th><th scope="col">之后</th></tr></thead>
+    {% for day in days %}
+    <tbody>
+      <tr class="day"><th scope="rowgroup" colspan="4">{{ day.date }}</th></tr>
+      {% for event in day.events %}
+      <tr id="c-{{ event.id }}">
+        <th scope="row">{% if event.model.slug in known %}<a href="{{ base }}/models/{{ event.model.slug }}">{{ event.model.name }}</a>{% else %}{{ event.model.name }}{% endif %}<small>{{ event.model.provider_name }}{% if event.model.id %} · <code>{{ event.model.id }}</code>{% endif %}</small></th>
+        <td>{{ labels[event.type] }}</td>
+        <td>{{ shown(event, event.before) }}</td>
+        <td>{{ shown(event, event.after) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% endfor %}
+  </table>
+</section>
+{% elif configured %}
+<section aria-label="变更记录">
+  <div class="empty"><h3>还没有记录到变更</h3><p>记录从下一次包含变更的构建开始。那次构建发现模型新增、移除、状态变化、公布下线日期或替代、调价、调整上下文窗口，就会在这里留下一条。</p></div>
+</section>
+{% else %}
+<section aria-label="变更记录">
+  <div class="empty"><h3>这个服务没有配置变更记录</h3><p>变更记录是静态站点构建时生成的文件。把一份 <code>changes.json</code>（例如 <code>{{ public_site }}/api/changes.json</code>）的本地路径写进环境变量 <code>LLM_HUB_HISTORY_PATH</code>，这里就会列出其中的记录。数据库里逐字段的增量变更，可以直接调用 <code>GET /v1/changes</code>。</p></div>
+</section>
+{% endif %}
+{% endblock %}

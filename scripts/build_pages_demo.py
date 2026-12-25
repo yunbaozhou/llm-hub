@@ -2,6 +2,10 @@
 
 The site is the real server-rendered UI, crawled page by page. Anything that
 needs a running service (multi-select, filters, compare, the API) is hidden.
+
+Every build starts from an empty database, so the change history is kept in the
+published site itself: the build reads the catalog and the history that are already
+public, records what differs in the new catalog, and publishes both again.
 """
 
 import json
@@ -9,12 +13,99 @@ import os
 import shutil
 import sys
 import tempfile
+import time
 from pathlib import Path
+from typing import Any
+
+import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "dist" / "pages"
 BASE_PATH = "/llm-hub"
 SAMPLE_COMPARISON = "gpt-6.2-sol,claude-sonnet-5-6,gemini-3.8-flash"
+# The address this site is already published at, for example https://yunbaozhou.github.io/llm-hub.
+PREVIOUS_SITE_ENV = "LLM_HUB_PREVIOUS_SITE"
+FETCH_SECONDS = 20.0
+FETCH_ATTEMPTS = 2
+MAX_FETCH_BYTES = 20_000_000
+MAX_REDIRECTS = 3
+
+
+def fetch_json(url: str, transport: httpx.BaseTransport | None = None) -> Any:
+    """Read one JSON document over https in at most 20 seconds, never leaving its host."""
+    deadline = time.monotonic() + FETCH_SECONDS
+    with httpx.Client(timeout=FETCH_SECONDS, follow_redirects=False, transport=transport) as http:
+        for _ in range(MAX_REDIRECTS + 1):
+            target = httpx.URL(url)
+            if target.scheme != "https" or not target.host:
+                raise ValueError("only https addresses are read")
+            with http.stream("GET", target, headers={"Accept": "application/json"}) as response:
+                if response.has_redirect_location:
+                    following = target.join(response.headers["location"])
+                    if (following.scheme, following.host, following.port) != (
+                        target.scheme,
+                        target.host,
+                        target.port,
+                    ):
+                        raise ValueError(f"refused a redirect to {following.host or following}")
+                    url = str(following)
+                    continue
+                response.raise_for_status()
+                body = bytearray()
+                for chunk in response.iter_bytes():
+                    body += chunk
+                    if len(body) > MAX_FETCH_BYTES:
+                        raise ValueError(f"larger than {MAX_FETCH_BYTES} bytes")
+                    if time.monotonic() > deadline:
+                        raise TimeoutError(f"not finished after {FETCH_SECONDS:.0f} seconds")
+                return json.loads(body)
+    raise ValueError(f"more than {MAX_REDIRECTS} redirects")
+
+
+def warn(message: str) -> None:
+    # On GitHub Actions the prefix turns the line into an annotation on the run.
+    prefix = "::warning::" if os.environ.get("GITHUB_ACTIONS") == "true" else "Warning: "
+    print(f"{prefix}{message}", file=sys.stderr)
+
+
+def read_published(url: str) -> Any | None:
+    """A document of the published site, or None. Nothing here may fail the build."""
+    error: Exception | None = None
+    for _ in range(FETCH_ATTEMPTS):
+        try:
+            return fetch_json(url)
+        except Exception as problem:
+            error = problem
+            status = getattr(getattr(problem, "response", None), "status_code", 0)
+            if isinstance(problem, ValueError) or 400 <= status < 500:
+                break  # Refused or absent: asking again gives the same answer.
+    warn(f"could not read {url}: {error}")
+    return None
+
+
+def history_document(catalog: dict[str, Any], default_site: str) -> dict[str, Any]:
+    """This build's changes.json: the recorded events plus what differs from the published site.
+
+    Without a published site the history is empty. If its catalog cannot be read, nothing
+    is added and the events it has recorded are kept.
+    """
+    from llm_hub.catalog import history
+
+    site = os.environ.get(PREVIOUS_SITE_ENV, "").strip().rstrip("/")
+    published = read_published(f"{site}/api/catalog.json") if site else None
+    recorded = read_published(f"{site}/api/changes.json") if site else None
+    try:
+        found = history.diff_catalogs(published, catalog) if published else []
+    except Exception as problem:
+        warn(f"could not compare with the published catalog: {problem}")
+        found = []
+    events = history.merge_history(history.events_from(recorded), found)
+    print(f"Change history: {len(found)} found in this build, {len(events)} published")
+    return {
+        "generated_at": catalog["generated_at"],
+        "site": site or default_site,
+        "events": events,
+    }
 
 
 def main() -> None:
@@ -26,11 +117,13 @@ def main() -> None:
 
     from fastapi.testclient import TestClient
 
+    from llm_hub.catalog import history
     from llm_hub.config import PACKAGE_ROOT, get_settings
     from llm_hub.main import app
+    from llm_hub.web import PUBLIC_SITE
 
     settings = get_settings()
-    previous = (settings.base_path, settings.static_site)
+    previous = (settings.base_path, settings.static_site, settings.history_path)
     settings.base_path, settings.static_site = BASE_PATH, True
     pages = 0
     try:
@@ -88,8 +181,18 @@ def main() -> None:
                 for name in {item["id"] for item in model["call"]} | {model["slug"]}:
                     if "/" not in name:
                         write(f"api/models/{name}.json", payload)
+
+            # The change history, as data, as a feed and as the page that reads the data file.
+            changes = history_document(catalog, PUBLIC_SITE)
+            write("api/changes.json", json.dumps(changes, ensure_ascii=False, indent=1))
+            write(
+                "feed.xml",
+                history.atom_feed(changes["events"], changes["site"], changes["generated_at"]),
+            )
+            settings.history_path = str(OUTPUT / "api" / "changes.json")
+            write("changes/index.html", get("/changes"))
     finally:
-        settings.base_path, settings.static_site = previous
+        settings.base_path, settings.static_site, settings.history_path = previous
 
     shutil.copytree(
         PACKAGE_ROOT / "static",

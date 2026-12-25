@@ -1,14 +1,16 @@
 """Server-rendered pages: pick a model by task, read its profile, compare, integrate."""
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from llm_hub.catalog import engine
+from llm_hub.catalog import engine, history
 from llm_hub.catalog.intel import MAX_COMPARE, IntelService
 from llm_hub.catalog.service import CatalogService
 from llm_hub.config import PACKAGE_ROOT, get_settings
@@ -20,6 +22,7 @@ from llm_hub.domain.strengths import (
     GROUPS,
     PRIORITY_TEXT,
 )
+from llm_hub.models import ModelVersion
 
 PUBLIC_SITE = "https://yunbaozhou.github.io/llm-hub"
 
@@ -224,6 +227,41 @@ def lifecycle_page(request: Request, service: IntelService = Depends(intel)) -> 
     )
 
 
+def recorded_changes() -> tuple[list[dict[str, Any]], str]:
+    """Events from the file named by ``history_path``, and when that file was written."""
+    path = get_settings().history_path
+    try:
+        text = Path(path).read_text(encoding="utf-8") if path else ""
+    except OSError:
+        text = ""
+    events, generated_at = history.parse_document(text)
+    return events, generated_at or datetime.now(UTC).isoformat(timespec="seconds")
+
+
+@router.get("/changes", response_class=HTMLResponse)
+def changes_page(request: Request, session: Session = Depends(get_session)) -> HTMLResponse:
+    events, _ = recorded_changes()
+    profiles = select(ModelVersion.slug).where(ModelVersion.is_active.is_(True))
+    return render(
+        request,
+        "changes.html",
+        days=history.group_by_date(events),
+        total=len(events),
+        limit=history.HISTORY_LIMIT,
+        labels=history.TYPE_ZH,
+        # Only models that still have a profile page are linked.
+        known=set(session.scalars(profiles)),
+        configured=bool(get_settings().history_path),
+    )
+
+
+@router.get("/feed.xml")
+def changes_feed() -> Response:
+    events, generated_at = recorded_changes()
+    site = get_settings().public_base_url.rstrip("/")
+    return Response(history.atom_feed(events, site, generated_at), media_type=history.ATOM_TYPE)
+
+
 @router.get("/models", response_class=HTMLResponse)
 def models(
     request: Request,
@@ -374,6 +412,9 @@ def llms_txt(service: IntelService = Depends(intel)) -> str:
   price tiers, lifecycle, API ids per channel, agent roles and rule texts
 - [One model]({site}/api/models/gpt-6.2-sol.json): keyed by API model id
 - [Lifecycle calendar]({site}/api/lifecycle.json): deprecated and retired models, replacements
+- [Change history]({site}/api/changes.json): models added, removed, deprecated, given a
+  retirement date or replacement, repriced or resized; newest first, with before and after
+- [Changes as Atom]({site}/feed.xml): the same events as a feed to subscribe to
 - [Decision engine]({site}/static/engine.js): dependency-free JavaScript; with the catalog
   file it reproduces every answer offline (`decide`, `route`, `planTeam`, `costTable`,
   `check`)

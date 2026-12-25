@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     public_base_url: str = "http://127.0.0.1:8000"
     base_path: str = ""
     static_site: bool = False
+    # A changes.json written by the static site build; the /changes page and /feed.xml read it.
+    history_path: str | None = None
     mcp_allowed_hosts: list[str] = Field(default_factory=list)
     max_fetch_bytes: int = 5_000_000
     fetch_timeout_seconds: float = 20.0
@@ -53,4 +55,3 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
-

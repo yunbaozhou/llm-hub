@@ -56,6 +56,9 @@ jobs:
         continue-on-error: true
         run: uv run --locked mypy src
       - name: Build the read-only catalog
+        env:
+          # The site as published now: the build compares against it to keep the change history.
+          LLM_HUB_PREVIOUS_SITE: https://yunbaozhou.github.io/llm-hub
         run: uv run --locked python scripts/build_pages_demo.py
       - name: Upload the demo for GitHub Pages
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'yunbaozhou/llm-hub'
