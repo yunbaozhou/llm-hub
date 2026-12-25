@@ -7,11 +7,11 @@
   "citation": "Epoch AI, 'Capabilities & benchmarking'. Published online at epoch.ai."
  },
  "external_sources": {
-  "terminal-bench": {
-   "name": "Terminal-Bench leaderboard",
-   "url": "https://tbench.ai/leaderboard",
-   "license": "Apache-2.0",
-   "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+  "metr": {
+   "name": "METR time-horizon measurements",
+   "url": "https://metr.org/time-horizons/",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
    "via": "Epoch AI Benchmarking Hub"
   }
  },
@@ -42,10 +42,10 @@
    "matched_rows": 25,
    "models": 24
   },
-  "terminal-bench": {
-   "rows": 140,
-   "matched_rows": 4,
-   "models": 1
+  "metr-time-horizon": {
+   "rows": 49,
+   "matched_rows": 10,
+   "models": 7
   }
  },
  "results": [
@@ -986,6 +986,69 @@
    "released": "2026-09-21"
   },
   {
+   "model": "openai-o3",
+   "benchmark": "metr-time-horizon",
+   "score": 91.3,
+   "setting": "",
+   "source": "metr",
+   "epoch_model": "o3-2025-04-16_medium",
+   "released": "2025-04-16"
+  },
+  {
+   "model": "openai-o4-mini",
+   "benchmark": "metr-time-horizon",
+   "score": 76.5,
+   "setting": "",
+   "source": "metr",
+   "epoch_model": "o4-mini-2025-04-16_medium",
+   "released": "2025-04-16"
+  },
+  {
+   "model": "anthropic-claude-3-7-sonnet-20250219",
+   "benchmark": "metr-time-horizon",
+   "score": 60.4,
+   "setting": "METR-Horizon-v1.1",
+   "source": "metr",
+   "epoch_model": "claude-3-7-sonnet-20250219",
+   "released": "2025-02-24"
+  },
+  {
+   "model": "deepseek-deepseek-reasoner",
+   "benchmark": "metr-time-horizon",
+   "score": 31.2,
+   "setting": "",
+   "source": "metr",
+   "epoch_model": "DeepSeek-R1-0528",
+   "released": "2025-05-28"
+  },
+  {
+   "model": "deepseek-deepseek-v3",
+   "benchmark": "metr-time-horizon",
+   "score": 23.1,
+   "setting": "",
+   "source": "metr",
+   "epoch_model": "DeepSeek-V3-0324",
+   "released": "2025-03-24"
+  },
+  {
+   "model": "anthropic-claude-3-5-sonnet-20241022",
+   "benchmark": "metr-time-horizon",
+   "score": 20.5,
+   "setting": "METR-Horizon-v1.1",
+   "source": "metr",
+   "epoch_model": "claude-3-5-sonnet-20241022",
+   "released": "2024-10-22"
+  },
+  {
+   "model": "anthropic-claude-3-opus-20240229",
+   "benchmark": "metr-time-horizon",
+   "score": 4.0,
+   "setting": "METR-Horizon-v1.1",
+   "source": "metr",
+   "epoch_model": "claude-3-opus-20240229",
+   "released": "2024-02-29"
+  },
+  {
    "model": "anthropic-claude-fable-5-2",
    "benchmark": "mirrorcode",
    "score": 98.9,
@@ -1424,15 +1487,6 @@
    "setting": "",
    "epoch_model": "gpt-4.1-nano-2025-04-14",
    "released": "2025-04-14"
-  },
-  {
-   "model": "google-gemini-2-5-pro-preview-03-25",
-   "benchmark": "terminal-bench",
-   "score": 32.6,
-   "setting": "Terminus 2",
-   "source": "terminal-bench",
-   "epoch_model": "gemini-2.5-pro",
-   "released": "2025-06-17"
   }
  ],
  "leads": [
