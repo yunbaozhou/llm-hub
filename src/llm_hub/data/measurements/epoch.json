@@ -19,28 +19,28 @@
  "coverage": {
   "epoch-capabilities-index": {
    "rows": 292,
-   "matched_rows": 65,
-   "models": 57
+   "matched_rows": 67,
+   "models": 59
   },
   "mirrorcode": {
    "rows": 59,
-   "matched_rows": 22,
-   "models": 19
+   "matched_rows": 24,
+   "models": 21
   },
   "frontiermath": {
    "rows": 146,
-   "matched_rows": 43,
-   "models": 36
+   "matched_rows": 45,
+   "models": 38
   },
   "simpleqa-verified": {
    "rows": 127,
-   "matched_rows": 39,
-   "models": 36
+   "matched_rows": 41,
+   "models": 38
   },
   "furniture-assembly": {
    "rows": 58,
-   "matched_rows": 25,
-   "models": 24
+   "matched_rows": 27,
+   "models": 26
   },
   "metr-time-horizon": {
    "rows": 49,
@@ -162,12 +162,28 @@
    "released": "2026-09-01"
   },
   {
+   "model": "anthropic-claude-sonnet-5-5",
+   "benchmark": "epoch-capabilities-index",
+   "score": 165.9,
+   "setting": "",
+   "epoch_model": "Claude Sonnet 5.5",
+   "released": "2026-09-28"
+  },
+  {
    "model": "google-gemini-4-hydrogen",
    "benchmark": "epoch-capabilities-index",
    "score": 165.6,
    "setting": "",
    "epoch_model": "Gemini 4 Hydrogen",
    "released": "2026-11-12"
+  },
+  {
+   "model": "openai-gpt-6-sol",
+   "benchmark": "epoch-capabilities-index",
+   "score": 163.8,
+   "setting": "",
+   "epoch_model": "GPT-6 Sol",
+   "released": "2026-09-22"
   },
   {
    "model": "moonshot-ai-kimi-k3-1-pro",
@@ -594,12 +610,28 @@
    "released": "2026-09-01"
   },
   {
+   "model": "openai-gpt-6-sol",
+   "benchmark": "frontiermath",
+   "score": 89.8,
+   "setting": "max",
+   "epoch_model": "gpt-6-sol_max",
+   "released": "2026-09-22"
+  },
+  {
    "model": "google-gemini-helium",
    "benchmark": "frontiermath",
    "score": 88.8,
    "setting": "xhigh",
    "epoch_model": "gemini-helium_xhigh",
    "released": "2026-12-18"
+  },
+  {
+   "model": "anthropic-claude-sonnet-5-5",
+   "benchmark": "frontiermath",
+   "score": 88.8,
+   "setting": "max",
+   "epoch_model": "claude-sonnet-5-5_max",
+   "released": "2026-09-28"
   },
   {
    "model": "google-gemini-4-hydrogen",
@@ -898,12 +930,28 @@
    "released": "2026-12-18"
   },
   {
+   "model": "anthropic-claude-sonnet-5-5",
+   "benchmark": "furniture-assembly",
+   "score": 75.0,
+   "setting": "max",
+   "epoch_model": "claude-sonnet-5-5_max",
+   "released": "2026-09-28"
+  },
+  {
    "model": "anthropic-claude-fable-5-1",
    "benchmark": "furniture-assembly",
    "score": 70.0,
    "setting": "max",
    "epoch_model": "claude-fable-5-1_max",
    "released": "2026-09-01"
+  },
+  {
+   "model": "openai-gpt-6-sol",
+   "benchmark": "furniture-assembly",
+   "score": 58.3,
+   "setting": "max",
+   "epoch_model": "gpt-6-sol_max",
+   "released": "2026-09-22"
   },
   {
    "model": "google-gemini-4-hydrogen",
@@ -1057,6 +1105,14 @@
    "released": "2026-11-09"
   },
   {
+   "model": "anthropic-claude-sonnet-5-5",
+   "benchmark": "mirrorcode",
+   "score": 97.8,
+   "setting": "max",
+   "epoch_model": "claude-sonnet-5-5_max",
+   "released": "2026-09-28"
+  },
+  {
    "model": "anthropic-claude-opus-5-5",
    "benchmark": "mirrorcode",
    "score": 95.6,
@@ -1159,6 +1215,14 @@
    "setting": "max",
    "epoch_model": "muse-spark-1.3_max",
    "released": "2026-09-02"
+  },
+  {
+   "model": "openai-gpt-6-sol",
+   "benchmark": "mirrorcode",
+   "score": 48.9,
+   "setting": "max",
+   "epoch_model": "gpt-6-sol_max",
+   "released": "2026-09-22"
   },
   {
    "model": "alibaba-qwen4-max",
@@ -1321,6 +1385,14 @@
    "released": "2026-09-02"
   },
   {
+   "model": "openai-gpt-6-sol",
+   "benchmark": "simpleqa-verified",
+   "score": 60.7,
+   "setting": "max",
+   "epoch_model": "gpt-6-sol_max",
+   "released": "2026-09-22"
+  },
+  {
    "model": "openai-gpt-6-1-terra",
    "benchmark": "simpleqa-verified",
    "score": 57.3,
@@ -1367,6 +1439,14 @@
    "setting": "high",
    "epoch_model": "o3-2025-04-16_high",
    "released": "2025-04-16"
+  },
+  {
+   "model": "anthropic-claude-sonnet-5-5",
+   "benchmark": "simpleqa-verified",
+   "score": 46.5,
+   "setting": "max",
+   "epoch_model": "claude-sonnet-5-5_max",
+   "released": "2026-09-28"
   },
   {
    "model": "deepseek-deepseek-flash",
@@ -1597,18 +1677,6 @@
    "organization": "Reflection",
    "released": "2026-10-05",
    "score": 150.9
-  },
-  {
-   "model": "Claude Sonnet 5.5",
-   "organization": "Anthropic",
-   "released": "2026-09-28",
-   "score": 165.9
-  },
-  {
-   "model": "GPT-6 Sol",
-   "organization": "OpenAI",
-   "released": "2026-09-22",
-   "score": 163.8
   }
  ]
 }
