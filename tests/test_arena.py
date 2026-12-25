@@ -192,3 +192,15 @@ def test_a_task_measurement_words_the_claim_when_both_place() -> None:
         rows = [result(model, name, 90 - place) for name in order for place, model in enumerate(models)]
         claim = benchmark_strengths(rows)["a:coding"]
         assert "MirrorCode" in claim.en and "preference" not in claim.en
+
+
+def test_strong_models_the_catalog_lacks_are_reported_once(models: list[dict[str, Any]]) -> None:
+    extra = tables()
+    extra["vision"] += [row("Somebody Else 9 (Max)", 1500.0), row("Somebody Else 9", 1400.0)]
+    leads = arena.build_document(extra, models, TODAY)["leads"]
+    assert [(item["model"], item["source"]) for item in leads] == [("Somebody Else 9", "arena-search")]
+    assert leads[0]["score"] == 1300.0 and leads[0]["released"] == "2026-12-22"
+    # A name far down a long board is not a lead.
+    long_board = {"search": [row(f"Known Unknown {n}", 2000.0 - n) for n in range(40)]}
+    found = arena.build_document(long_board, models, TODAY)["leads"]
+    assert len(found) == arena.LEAD_RANKS and found[0]["model"] == "Known Unknown 0"

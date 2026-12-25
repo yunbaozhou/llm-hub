@@ -102,19 +102,19 @@ class WatchReport:
             lines.append("")
         else:
             lines += ["None.", ""]
-        lines += ["## Measured by Epoch AI but missing here", ""]
+        lines += ["## Measured independently but missing here", ""]
         if self.measured_missing:
             lines += [
-                "Recent models that have an Epoch Capabilities Index and no catalog record, "
-                "highest index first. A missing strong model makes every answer worse, so add "
-                "these first (official sources only).",
+                "Models that Epoch AI or Arena already measure and the catalog does not hold, "
+                "strongest first within each source. A missing strong model makes every answer "
+                "worse, so add these first (official sources only).",
                 "",
-                "| Organization | Model | Released | Index |",
-                "| --- | --- | --- | --- |",
+                "| Organization | Model | Released or published | Score | Measured on |",
+                "| --- | --- | --- | --- | --- |",
             ]
             lines += [
                 f"| {item['organization']} | {item['model']} | {item['released']} "
-                f"| {item['score']} |"
+                f"| {item['score']} | {item.get('source', 'epoch-capabilities-index')} |"
                 for item in self.measured_missing
             ]
             lines.append("")

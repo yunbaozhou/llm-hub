@@ -100,6 +100,8 @@ MEASURES = (
 MODEL_COLUMNS = ("Model version", "model_versions", "Model", "Display name", "Model name")
 DATE_COLUMNS = ("Release date", "date", "Publication date")
 _DATE_SUFFIX = re.compile(r"-(20\d{6}|\d{4}-\d{2}-\d{2}|\d{4})$")
+# The same suffix written the way leaderboards print names: "Model 1017", "Model-20261017".
+_TRAILING_DATE = re.compile(r"[\s-](20\d{6}|\d{4}-\d{2}-\d{2}|\d{4})$")
 _LIST_SEPARATOR = re.compile(r"[,;|]")
 _SETTING = re.compile(
     r"^(\d+k|\d+|none|off|minimal|low|medium|high|xhigh|max|default|"
@@ -145,6 +147,9 @@ def catalog_keys(models: list[dict[str, Any]]) -> dict[str, tuple[str, set[str]]
     ordered = sorted(models, key=lambda model: (model["archived"], model["slug"]))
     for model in ordered:
         names = [model["slug"], model["name"], *[item["id"] for item in model["call"]]]
+        if model.get("status") == "preview":
+            # Leaderboards often list a model in preview as "<name> Preview".
+            names += [f"{model['name']} Preview", *[f"{item['id']}-preview" for item in model["call"]]]
         for name in names:
             key = normalize(name)
             if not key:
@@ -180,6 +185,16 @@ def find_model(
         if snapshot and "" not in dates and snapshot not in dates:
             continue
         return slug, own_setting or setting, name
+    # Second pass: a snapshot date the catalog does not carry ("Model 1017"). It may only
+    # land on a record that has an undated name or id, or that carries the same date.
+    for name in names:
+        base, own_setting = split_setting(name)
+        dated = _TRAILING_DATE.search(base)
+        found = keys.get(normalize(base[: dated.start()])) if dated else None
+        if found and dated:
+            slug, dates = found
+            if "" in dates or dated.group(1).replace("-", "") in dates:
+                return slug, own_setting or setting, name
     return None, setting, names[0] if names else ""
 
 

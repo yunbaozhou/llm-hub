@@ -39,6 +39,8 @@ PAGE = 100
 MAX_PAGES = 40
 # A board that had at least this many catalog models and now has none has changed shape.
 KEEP_FLOOR = 3
+# Unmatched names this high on a board are reported as models the catalog should add.
+LEAD_RANKS = 25
 
 
 class ArenaUnavailable(RuntimeError):
@@ -156,8 +158,12 @@ def build_document(
     keys = catalog_keys(models)
     best: dict[tuple[str, str], dict[str, Any]] = {}
     coverage: dict[str, dict[str, Any]] = {}
+    leads: dict[str, dict[str, Any]] = {}
     for board in BOARDS:
         rows, published = latest_rows(tables.get(board.config, []), board)
+        scored = [row for row in rows if _score(row, board) is not None and _name(row)]
+        top = sorted(scored, key=lambda row: -(_score(row, board) or 0))[:LEAD_RANKS]
+        high = {id(row) for row in top}
         matched_rows = 0
         for row in rows:
             score, name = _score(row, board), _name(row)
@@ -165,6 +171,15 @@ def build_document(
                 continue
             slug, setting = _match(name, keys)
             if not slug:
+                bare = name.split("(")[0].strip()
+                if id(row) in high and normalize(bare) not in leads:
+                    leads[normalize(bare)] = {
+                        "organization": str(row.get("organization") or ""),
+                        "model": bare,
+                        "released": published or "",
+                        "score": score,
+                        "source": board.benchmark,
+                    }
                 continue
             matched_rows += 1
             current = best.get((slug, board.benchmark))
@@ -194,7 +209,8 @@ def build_document(
         "retrieved_at": today.isoformat(),
         "coverage": coverage,
         "results": results,
-        "leads": [],
+        # Strong models on a board that the catalog does not hold yet, for the release watch.
+        "leads": sorted(leads.values(), key=lambda item: (item["source"], -item["score"])),
     }
 
 

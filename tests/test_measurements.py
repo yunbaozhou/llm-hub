@@ -108,3 +108,25 @@ def test_measurements_become_independent_evidence(client: TestClient) -> None:
     by_slug = {model["slug"]: model for model in catalog["models"]}
     assert by_slug["openai-gpt-6-3-astra"]["index"] == 174.0
     assert by_slug["moonshot-ai-kimi-k3"]["index"] is None
+
+
+def test_names_as_leaderboards_print_them_still_find_the_model() -> None:
+    from llm_hub.pipeline.measurements import catalog_keys, find_model
+
+    def record(slug: str, name: str, ids: list[str], status: str = "active") -> dict:
+        calls = [{"id": item} for item in ids]
+        return {"slug": slug, "name": name, "call": calls, "archived": False, "status": status}
+
+    keys = catalog_keys(
+        [
+            record("lab-quick", "Quick 5", ["quick-5"], status="preview"),
+            record("lab-steady", "Steady 4", ["steady-4"]),
+            record("lab-dated", "Dated 3", ["dated-3-20260101"]),
+        ]
+    )
+    # A model in preview is listed as "<name> Preview"; a released one is not the same thing.
+    assert find_model({"Model": "Quick 5 Preview"}, keys)[0] == "lab-quick"
+    assert find_model({"Model": "Steady 4 Preview"}, keys)[0] is None
+    # A snapshot date the catalog does not carry lands on an undated record only.
+    assert find_model({"Model": "Steady 4 1017 (high)"}, keys)[:2] == ("lab-steady", "high")
+    assert find_model({"Model": "Steady-4-20261017"}, keys)[0] == "lab-steady"

@@ -115,7 +115,7 @@ uv run llm-hub lifecycle   # 应用公告和到期日期，打印发生的变化
 1. 下载 Epoch AI 的开放基准数据包（`https://epoch.ai/data/benchmark_data.zip`，CC BY 4.0），只允许访问 `epoch.ai`。
 2. `llm-hub sync-measurements` 把其中的模型匹配到目录记录：先按 API ID，再按名称；带日期的快照只匹配同日期或不带日期的记录，同一模型取成绩最好的档位。
 3. 结果写入 `src/llm_hub/data/measurements/epoch.json`。只有成绩或清单变化时才提交，提交后重新发布站点。
-4. 数据包里 Epoch 已实测而目录没有的近期模型写入 `leads`，并出现在每日巡检的「Measured by Epoch AI but missing here」一节，按指数从高到低排列。
+4. 数据包里 Epoch 已实测而目录没有的近期模型写入 `leads`，并出现在每日巡检的「Measured independently but missing here」一节，按指数从高到低排列。
 
 目前读取这些文件。前五个是 Epoch AI 自己运行或合成的数据，最后一个是 Epoch 收录的 METR 数据（CC BY 4.0，已停更）：
 
