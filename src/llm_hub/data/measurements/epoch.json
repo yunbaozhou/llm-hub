@@ -19,28 +19,28 @@
  "coverage": {
   "epoch-capabilities-index": {
    "rows": 292,
-   "matched_rows": 82,
-   "models": 72
+   "matched_rows": 106,
+   "models": 96
   },
   "mirrorcode": {
    "rows": 59,
-   "matched_rows": 35,
-   "models": 29
+   "matched_rows": 44,
+   "models": 37
   },
   "frontiermath": {
    "rows": 146,
-   "matched_rows": 64,
-   "models": 51
+   "matched_rows": 80,
+   "models": 67
   },
   "simpleqa-verified": {
    "rows": 127,
-   "matched_rows": 52,
-   "models": 49
+   "matched_rows": 72,
+   "models": 66
   },
   "furniture-assembly": {
    "rows": 58,
-   "matched_rows": 35,
-   "models": 34
+   "matched_rows": 45,
+   "models": 44
   },
   "metr-time-horizon": {
    "rows": 49,
@@ -186,12 +186,28 @@
    "released": "2026-11-12"
   },
   {
+   "model": "anthropic-claude-opus-5",
+   "benchmark": "epoch-capabilities-index",
+   "score": 164.3,
+   "setting": "",
+   "epoch_model": "Claude Opus 5",
+   "released": "2026-07-24"
+  },
+  {
    "model": "openai-gpt-6-sol",
    "benchmark": "epoch-capabilities-index",
    "score": 163.8,
    "setting": "",
    "epoch_model": "GPT-6 Sol",
    "released": "2026-09-22"
+  },
+  {
+   "model": "anthropic-claude-fable-5",
+   "benchmark": "epoch-capabilities-index",
+   "score": 163.6,
+   "setting": "",
+   "epoch_model": "Claude Fable 5",
+   "released": "2026-06-09"
   },
   {
    "model": "openai-gpt-5-5-pro",
@@ -208,6 +224,14 @@
    "setting": "",
    "epoch_model": "GPT-5.6 Sol",
    "released": "2026-07-09"
+  },
+  {
+   "model": "meta-muse-wonder-1-0",
+   "benchmark": "epoch-capabilities-index",
+   "score": 161.7,
+   "setting": "",
+   "epoch_model": "Muse Wonder",
+   "released": "2026-10-12"
   },
   {
    "model": "moonshot-ai-kimi-k3-1-pro",
@@ -234,6 +258,22 @@
    "released": "2026-03-05"
   },
   {
+   "model": "tencent-hy4",
+   "benchmark": "epoch-capabilities-index",
+   "score": 160.3,
+   "setting": "",
+   "epoch_model": "Tencent Hy4",
+   "released": "2026-11-04"
+  },
+  {
+   "model": "meta-muse-ember-1-1",
+   "benchmark": "epoch-capabilities-index",
+   "score": 160.3,
+   "setting": "",
+   "epoch_model": "Muse Ember 1.1",
+   "released": "2026-12-08"
+  },
+  {
    "model": "openai-gpt-5-5",
    "benchmark": "epoch-capabilities-index",
    "score": 160.2,
@@ -258,6 +298,14 @@
    "released": "2026-10-07"
   },
   {
+   "model": "anthropic-claude-opus-4-8",
+   "benchmark": "epoch-capabilities-index",
+   "score": 159.6,
+   "setting": "",
+   "epoch_model": "Claude Opus 4.8",
+   "released": "2026-05-28"
+  },
+  {
    "model": "alibaba-qwen4-max",
    "benchmark": "epoch-capabilities-index",
    "score": 159.6,
@@ -272,6 +320,14 @@
    "setting": "",
    "epoch_model": "DeepSeek V4.1 Flash 1017",
    "released": "2026-10-17"
+  },
+  {
+   "model": "thinking-machines-thinkingmachines-inkling-2-small",
+   "benchmark": "epoch-capabilities-index",
+   "score": 158.5,
+   "setting": "",
+   "epoch_model": "Inkling 2 Small",
+   "released": "2026-11-05"
   },
   {
    "model": "moonshot-ai-kimi-k3",
@@ -298,12 +354,28 @@
    "released": "2026-09-02"
   },
   {
+   "model": "meta-muse-ember-1-0",
+   "benchmark": "epoch-capabilities-index",
+   "score": 158.1,
+   "setting": "",
+   "epoch_model": "Muse Ember",
+   "released": "2026-11-09"
+  },
+  {
    "model": "openai-gpt-5-4",
    "benchmark": "epoch-capabilities-index",
    "score": 157.7,
    "setting": "",
    "epoch_model": "GPT-5.4",
    "released": "2026-03-05"
+  },
+  {
+   "model": "xai-grok-4-6",
+   "benchmark": "epoch-capabilities-index",
+   "score": 157.6,
+   "setting": "",
+   "epoch_model": "Grok 4.6",
+   "released": "2026-08-12"
   },
   {
    "model": "zhipu-ai-glm-5-4",
@@ -322,6 +394,14 @@
    "released": "2026-12-17"
   },
   {
+   "model": "amazon-amazon-ergo-1-0",
+   "benchmark": "epoch-capabilities-index",
+   "score": 157.2,
+   "setting": "",
+   "epoch_model": "Amazon Ergo",
+   "released": "2026-12-01"
+  },
+  {
    "model": "openai-gpt-6-luna",
    "benchmark": "epoch-capabilities-index",
    "score": 156.9,
@@ -330,12 +410,36 @@
    "released": "2026-09-22"
   },
   {
+   "model": "zhipu-ai-glm-5-3",
+   "benchmark": "epoch-capabilities-index",
+   "score": 156.8,
+   "setting": "",
+   "epoch_model": "GLM-5.3",
+   "released": "2026-08-14"
+  },
+  {
+   "model": "meta-meta-models-muse-glimmer-1-5-30b",
+   "benchmark": "epoch-capabilities-index",
+   "score": 156.8,
+   "setting": "",
+   "epoch_model": "Muse Glimmer 1.5",
+   "released": "2026-12-18"
+  },
+  {
    "model": "openai-gpt-5-6-luna",
    "benchmark": "epoch-capabilities-index",
    "score": 156.7,
    "setting": "",
    "epoch_model": "GPT-5.6 Luna",
    "released": "2026-07-09"
+  },
+  {
+   "model": "anthropic-claude-sonnet-5",
+   "benchmark": "epoch-capabilities-index",
+   "score": 156.7,
+   "setting": "",
+   "epoch_model": "Claude Sonnet 5",
+   "released": "2026-06-30"
   },
   {
    "model": "xai-grok-4-7",
@@ -354,6 +458,14 @@
    "released": "2026-08-13"
   },
   {
+   "model": "meta-meta-models-muse-spark-open-816b-a42b",
+   "benchmark": "epoch-capabilities-index",
+   "score": 155.2,
+   "setting": "",
+   "epoch_model": "Muse Spark Open",
+   "released": "2026-10-15"
+  },
+  {
    "model": "google-gemini-3-6-flash",
    "benchmark": "epoch-capabilities-index",
    "score": 154.8,
@@ -362,12 +474,84 @@
    "released": "2026-07-21"
   },
   {
+   "model": "xai-grok-4-5",
+   "benchmark": "epoch-capabilities-index",
+   "score": 154.7,
+   "setting": "",
+   "epoch_model": "Grok 4.5",
+   "released": "2026-07-08"
+  },
+  {
+   "model": "meta-muse-spark-1-2",
+   "benchmark": "epoch-capabilities-index",
+   "score": 154.7,
+   "setting": "",
+   "epoch_model": "Muse Spark 1.2",
+   "released": "2026-08-05"
+  },
+  {
+   "model": "meta-muse-spark-1-1",
+   "benchmark": "epoch-capabilities-index",
+   "score": 154.6,
+   "setting": "",
+   "epoch_model": "Muse Spark 1.1",
+   "released": "2026-07-09"
+  },
+  {
    "model": "mistral-ai-mistral-large-4-0",
    "benchmark": "epoch-capabilities-index",
    "score": 153.9,
    "setting": "",
    "epoch_model": "Mistral Large 4",
    "released": "2026-10-29"
+  },
+  {
+   "model": "zhipu-ai-glm-5-3-flash",
+   "benchmark": "epoch-capabilities-index",
+   "score": 153.4,
+   "setting": "",
+   "epoch_model": "GLM-5.3-Flash",
+   "released": "2026-08-20"
+  },
+  {
+   "model": "anthropic-claude-sonnet-4-6",
+   "benchmark": "epoch-capabilities-index",
+   "score": 151.9,
+   "setting": "",
+   "epoch_model": "Claude Sonnet 4.6",
+   "released": "2026-02-17"
+  },
+  {
+   "model": "xai-grok-4-20-0309-reasoning",
+   "benchmark": "epoch-capabilities-index",
+   "score": 151.7,
+   "setting": "",
+   "epoch_model": "Grok 4.20",
+   "released": "2026-02-17"
+  },
+  {
+   "model": "thinking-machines-thinkingmachines-inkling-2-mini",
+   "benchmark": "epoch-capabilities-index",
+   "score": 151.0,
+   "setting": "",
+   "epoch_model": "Inkling 2 Mini",
+   "released": "2026-11-20"
+  },
+  {
+   "model": "reflection-beam-1-0-501b-a23b",
+   "benchmark": "epoch-capabilities-index",
+   "score": 150.9,
+   "setting": "",
+   "epoch_model": "Beam 1.0",
+   "released": "2026-10-05"
+  },
+  {
+   "model": "alibaba-qwen4-35b-a3b",
+   "benchmark": "epoch-capabilities-index",
+   "score": 150.9,
+   "setting": "",
+   "epoch_model": "Qwen4-35B-A3B",
+   "released": "2026-12-04"
   },
   {
    "model": "openai-gpt-5-4-mini",
@@ -432,6 +616,14 @@
    "setting": "",
    "epoch_model": "Gemini 3.1 Flash-Lite",
    "released": "2026-03-03"
+  },
+  {
+   "model": "anthropic-claude-haiku-4-5-20251001",
+   "benchmark": "epoch-capabilities-index",
+   "score": 141.9,
+   "setting": "",
+   "epoch_model": "Claude Haiku 4.5",
+   "released": "2025-10-15"
   },
   {
    "model": "anthropic-claude-3-7-sonnet-20250219",
@@ -762,6 +954,14 @@
    "released": "2026-04-23"
   },
   {
+   "model": "anthropic-claude-fable-5",
+   "benchmark": "frontiermath",
+   "score": 87.0,
+   "setting": "max",
+   "epoch_model": "claude-fable-5_max",
+   "released": "2026-06-09"
+  },
+  {
    "model": "google-gemini-4-argon",
    "benchmark": "frontiermath",
    "score": 86.0,
@@ -776,6 +976,14 @@
    "setting": "max",
    "epoch_model": "gpt-5.6-terra_max",
    "released": "2026-07-09"
+  },
+  {
+   "model": "anthropic-claude-opus-5",
+   "benchmark": "frontiermath",
+   "score": 85.6,
+   "setting": "max",
+   "epoch_model": "claude-opus-5_max",
+   "released": "2026-07-24"
   },
   {
    "model": "openai-gpt-5-5",
@@ -802,12 +1010,36 @@
    "released": "2026-12-17"
   },
   {
+   "model": "meta-muse-wonder-1-0",
+   "benchmark": "frontiermath",
+   "score": 82.1,
+   "setting": "max",
+   "epoch_model": "muse-wonder-1.0_max",
+   "released": "2026-10-12"
+  },
+  {
    "model": "openai-gpt-5-6-luna",
    "benchmark": "frontiermath",
    "score": 82.1,
    "setting": "max",
    "epoch_model": "gpt-5.6-luna_max",
    "released": "2026-07-09"
+  },
+  {
+   "model": "meta-muse-ember-1-1",
+   "benchmark": "frontiermath",
+   "score": 80.0,
+   "setting": "max",
+   "epoch_model": "muse-ember-1.1_max",
+   "released": "2026-12-08"
+  },
+  {
+   "model": "anthropic-claude-opus-4-8",
+   "benchmark": "frontiermath",
+   "score": 80.0,
+   "setting": "max",
+   "epoch_model": "claude-opus-4-8_max",
+   "released": "2026-05-28"
   },
   {
    "model": "openai-gpt-6-luna",
@@ -850,12 +1082,28 @@
    "released": "2026-10-07"
   },
   {
+   "model": "meta-meta-models-muse-glimmer-1-5-30b",
+   "benchmark": "frontiermath",
+   "score": 74.7,
+   "setting": "xhigh",
+   "epoch_model": "Muse-Glimmer-1.5-30B_xhigh",
+   "released": "2026-12-18"
+  },
+  {
    "model": "meta-muse-spark-1-3",
    "benchmark": "frontiermath",
    "score": 74.4,
    "setting": "xhigh",
    "epoch_model": "muse-spark-1.3_xhigh",
    "released": "2026-09-02"
+  },
+  {
+   "model": "meta-muse-ember-1-0",
+   "benchmark": "frontiermath",
+   "score": 72.6,
+   "setting": "max",
+   "epoch_model": "muse-ember-1.0_max",
+   "released": "2026-11-09"
   },
   {
    "model": "moonshot-ai-kimi-k3",
@@ -874,6 +1122,22 @@
    "released": "2026-10-17"
   },
   {
+   "model": "meta-meta-models-muse-spark-open-816b-a42b",
+   "benchmark": "frontiermath",
+   "score": 69.8,
+   "setting": "xhigh",
+   "epoch_model": "Muse-Spark-Open-816B-A42B_xhigh",
+   "released": "2026-10-15"
+  },
+  {
+   "model": "zhipu-ai-glm-5-3",
+   "benchmark": "frontiermath",
+   "score": 68.8,
+   "setting": "max",
+   "epoch_model": "glm-5.3_max",
+   "released": "2026-08-14"
+  },
+  {
    "model": "google-gemini-3-8-flash",
    "benchmark": "frontiermath",
    "score": 68.4,
@@ -888,6 +1152,22 @@
    "setting": "max",
    "epoch_model": "glm-5.4_max",
    "released": "2026-11-23"
+  },
+  {
+   "model": "xai-grok-4-6",
+   "benchmark": "frontiermath",
+   "score": 66.0,
+   "setting": "xhigh",
+   "epoch_model": "grok-4.6_xhigh",
+   "released": "2026-08-12"
+  },
+  {
+   "model": "anthropic-claude-sonnet-5",
+   "benchmark": "frontiermath",
+   "score": 65.6,
+   "setting": "max",
+   "epoch_model": "claude-sonnet-5_max",
+   "released": "2026-06-30"
   },
   {
    "model": "deepseek-deepseek-v4-pro",
@@ -922,6 +1202,22 @@
    "released": "2026-10-06"
   },
   {
+   "model": "xai-grok-4-5",
+   "benchmark": "frontiermath",
+   "score": 57.2,
+   "setting": "high",
+   "epoch_model": "grok-4.5_high",
+   "released": "2026-07-08"
+  },
+  {
+   "model": "zhipu-ai-glm-5-3-flash",
+   "benchmark": "frontiermath",
+   "score": 55.8,
+   "setting": "max",
+   "epoch_model": "glm-5.3-flash_max",
+   "released": "2026-08-20"
+  },
+  {
    "model": "xai-grok-4-7",
    "benchmark": "frontiermath",
    "score": 53.0,
@@ -946,12 +1242,36 @@
    "released": "2025-12-17"
   },
   {
+   "model": "alibaba-qwen4-35b-a3b",
+   "benchmark": "frontiermath",
+   "score": 49.5,
+   "setting": "xhigh",
+   "epoch_model": "Qwen4-35B-A3B_xhigh",
+   "released": "2026-12-04"
+  },
+  {
+   "model": "xai-grok-4-20-0309-reasoning",
+   "benchmark": "frontiermath",
+   "score": 44.9,
+   "setting": "",
+   "epoch_model": "grok-4.20-0309-reasoning",
+   "released": "2026-02-17"
+  },
+  {
    "model": "xai-grok-4-3",
    "benchmark": "frontiermath",
    "score": 42.8,
    "setting": "high",
    "epoch_model": "grok-4.3_high",
    "released": "2026-04-17"
+  },
+  {
+   "model": "thinking-machines-thinkingmachines-inkling-2-mini",
+   "benchmark": "frontiermath",
+   "score": 41.1,
+   "setting": "xhigh",
+   "epoch_model": "inkling-2-mini_xhigh",
+   "released": "2026-11-20"
   },
   {
    "model": "openai-o4-mini",
@@ -1162,6 +1482,14 @@
    "released": "2026-09-01"
   },
   {
+   "model": "anthropic-claude-opus-5",
+   "benchmark": "furniture-assembly",
+   "score": 60.8,
+   "setting": "max",
+   "epoch_model": "claude-opus-5_max",
+   "released": "2026-07-24"
+  },
+  {
    "model": "openai-gpt-6-sol",
    "benchmark": "furniture-assembly",
    "score": 58.3,
@@ -1186,12 +1514,36 @@
    "released": "2026-07-09"
   },
   {
+   "model": "meta-muse-wonder-1-0",
+   "benchmark": "furniture-assembly",
+   "score": 54.2,
+   "setting": "max",
+   "epoch_model": "muse-wonder-1.0_max",
+   "released": "2026-10-12"
+  },
+  {
    "model": "openai-gpt-5-6-terra",
    "benchmark": "furniture-assembly",
    "score": 54.2,
    "setting": "max",
    "epoch_model": "gpt-5.6-terra_max",
    "released": "2026-07-09"
+  },
+  {
+   "model": "meta-muse-ember-1-1",
+   "benchmark": "furniture-assembly",
+   "score": 52.5,
+   "setting": "max",
+   "epoch_model": "muse-ember-1.1_max",
+   "released": "2026-12-08"
+  },
+  {
+   "model": "meta-muse-ember-1-0",
+   "benchmark": "furniture-assembly",
+   "score": 48.3,
+   "setting": "max",
+   "epoch_model": "muse-ember-1.0_max",
+   "released": "2026-11-09"
   },
   {
    "model": "anthropic-claude-haiku-5-5",
@@ -1218,12 +1570,28 @@
    "released": "2026-04-23"
   },
   {
+   "model": "anthropic-claude-opus-4-8",
+   "benchmark": "furniture-assembly",
+   "score": 42.5,
+   "setting": "max",
+   "epoch_model": "claude-opus-4-8_max",
+   "released": "2026-05-28"
+  },
+  {
    "model": "openai-gpt-5-6-luna",
    "benchmark": "furniture-assembly",
    "score": 42.5,
    "setting": "max",
    "epoch_model": "gpt-5.6-luna_max",
    "released": "2026-07-09"
+  },
+  {
+   "model": "xai-grok-4-6",
+   "benchmark": "furniture-assembly",
+   "score": 40.0,
+   "setting": "xhigh",
+   "epoch_model": "grok-4.6_xhigh",
+   "released": "2026-08-12"
   },
   {
    "model": "openai-gpt-5-4",
@@ -1240,6 +1608,14 @@
    "setting": "max",
    "epoch_model": "deepseek-v4.1-flash-1017_max",
    "released": "2026-10-17"
+  },
+  {
+   "model": "anthropic-claude-fable-5",
+   "benchmark": "furniture-assembly",
+   "score": 35.8,
+   "setting": "max",
+   "epoch_model": "claude-fable-5_max",
+   "released": "2026-06-09"
   },
   {
    "model": "alibaba-qwen4-max",
@@ -1266,6 +1642,14 @@
    "released": "2026-09-02"
   },
   {
+   "model": "alibaba-qwen4-35b-a3b",
+   "benchmark": "furniture-assembly",
+   "score": 29.2,
+   "setting": "xhigh",
+   "epoch_model": "Qwen4-35B-A3B_xhigh",
+   "released": "2026-12-04"
+  },
+  {
    "model": "google-gemini-3-1-pro-preview",
    "benchmark": "furniture-assembly",
    "score": 26.7,
@@ -1290,6 +1674,14 @@
    "released": "2026-07-21"
   },
   {
+   "model": "xai-grok-4-5",
+   "benchmark": "furniture-assembly",
+   "score": 22.5,
+   "setting": "high",
+   "epoch_model": "grok-4.5_high",
+   "released": "2026-07-08"
+  },
+  {
    "model": "mistral-ai-mistral-large-4-0",
    "benchmark": "furniture-assembly",
    "score": 20.8,
@@ -1304,6 +1696,14 @@
    "setting": "xhigh",
    "epoch_model": "grok-4.7_xhigh",
    "released": "2026-09-21"
+  },
+  {
+   "model": "thinking-machines-thinkingmachines-inkling-2-mini",
+   "benchmark": "furniture-assembly",
+   "score": 17.5,
+   "setting": "xhigh",
+   "epoch_model": "inkling-2-mini_xhigh",
+   "released": "2026-11-20"
   },
   {
    "model": "google-gemini-3-1-pro-preview",
@@ -1419,6 +1819,14 @@
    "released": "2026-09-01"
   },
   {
+   "model": "anthropic-claude-opus-5",
+   "benchmark": "mirrorcode",
+   "score": 87.8,
+   "setting": "max",
+   "epoch_model": "claude-opus-5_max",
+   "released": "2026-07-24"
+  },
+  {
    "model": "anthropic-claude-haiku-5-5",
    "benchmark": "mirrorcode",
    "score": 78.9,
@@ -1443,6 +1851,14 @@
    "released": "2026-11-17"
   },
   {
+   "model": "anthropic-claude-fable-5",
+   "benchmark": "mirrorcode",
+   "score": 70.0,
+   "setting": "max",
+   "epoch_model": "claude-fable-5_max",
+   "released": "2026-06-09"
+  },
+  {
    "model": "openai-gpt-6-2-astra",
    "benchmark": "mirrorcode",
    "score": 67.8,
@@ -1451,12 +1867,28 @@
    "released": "2026-11-17"
   },
   {
+   "model": "anthropic-claude-opus-4-8",
+   "benchmark": "mirrorcode",
+   "score": 65.6,
+   "setting": "max",
+   "epoch_model": "claude-opus-4-8_max",
+   "released": "2026-05-28"
+  },
+  {
    "model": "deepseek-deepseek-flash",
    "benchmark": "mirrorcode",
    "score": 64.4,
    "setting": "max",
    "epoch_model": "deepseek-v4.1-flash_max",
    "released": "2026-09-09"
+  },
+  {
+   "model": "anthropic-claude-sonnet-5",
+   "benchmark": "mirrorcode",
+   "score": 63.3,
+   "setting": "max",
+   "epoch_model": "claude-sonnet-5_max",
+   "released": "2026-06-30"
   },
   {
    "model": "google-gemini-4-neon",
@@ -1539,12 +1971,36 @@
    "released": "2026-11-16"
   },
   {
+   "model": "meta-muse-wonder-1-0",
+   "benchmark": "mirrorcode",
+   "score": 45.6,
+   "setting": "max",
+   "epoch_model": "muse-wonder-1.0_max",
+   "released": "2026-10-12"
+  },
+  {
+   "model": "xai-grok-4-6",
+   "benchmark": "mirrorcode",
+   "score": 41.1,
+   "setting": "xhigh",
+   "epoch_model": "grok-4.6_xhigh",
+   "released": "2026-08-12"
+  },
+  {
    "model": "openai-gpt-5-6-terra",
    "benchmark": "mirrorcode",
    "score": 41.1,
    "setting": "max",
    "epoch_model": "gpt-5.6-terra_max",
    "released": "2026-07-09"
+  },
+  {
+   "model": "meta-muse-ember-1-0",
+   "benchmark": "mirrorcode",
+   "score": 40.0,
+   "setting": "max",
+   "epoch_model": "muse-ember-1.0_max",
+   "released": "2026-11-09"
   },
   {
    "model": "mistral-ai-mistral-large-4-0",
@@ -1569,6 +2025,14 @@
    "setting": "max",
    "epoch_model": "deepseek-v4-pro-0813_max",
    "released": "2026-08-13"
+  },
+  {
+   "model": "xai-grok-4-5",
+   "benchmark": "mirrorcode",
+   "score": 32.2,
+   "setting": "high",
+   "epoch_model": "grok-4.5_high",
+   "released": "2026-07-08"
   },
   {
    "model": "openai-gpt-6-luna",
@@ -1747,6 +2211,14 @@
    "released": "2026-09-01"
   },
   {
+   "model": "anthropic-claude-fable-5",
+   "benchmark": "simpleqa-verified",
+   "score": 70.7,
+   "setting": "xhigh",
+   "epoch_model": "claude-fable-5_xhigh",
+   "released": "2026-06-09"
+  },
+  {
    "model": "google-gemini-3-8-flash",
    "benchmark": "simpleqa-verified",
    "score": 69.7,
@@ -1795,12 +2267,44 @@
    "released": "2026-09-22"
   },
   {
+   "model": "meta-muse-spark-1-2",
+   "benchmark": "simpleqa-verified",
+   "score": 60.3,
+   "setting": "xhigh",
+   "epoch_model": "muse-spark-1.2_xhigh",
+   "released": "2026-08-05"
+  },
+  {
+   "model": "anthropic-claude-opus-5",
+   "benchmark": "simpleqa-verified",
+   "score": 59.9,
+   "setting": "max",
+   "epoch_model": "claude-opus-5_max",
+   "released": "2026-07-24"
+  },
+  {
+   "model": "meta-muse-spark-1-1",
+   "benchmark": "simpleqa-verified",
+   "score": 57.8,
+   "setting": "",
+   "epoch_model": "muse-spark-1.1",
+   "released": "2026-07-09"
+  },
+  {
    "model": "openai-gpt-6-1-terra",
    "benchmark": "simpleqa-verified",
    "score": 57.3,
    "setting": "max",
    "epoch_model": "gpt-6.1-terra_max",
    "released": "2026-10-26"
+  },
+  {
+   "model": "meta-meta-models-muse-spark-open-816b-a42b",
+   "benchmark": "simpleqa-verified",
+   "score": 56.6,
+   "setting": "xhigh",
+   "epoch_model": "Muse-Spark-Open-816B-A42B_xhigh",
+   "released": "2026-10-15"
   },
   {
    "model": "xai-grok-4-7",
@@ -1817,6 +2321,14 @@
    "setting": "xhigh",
    "epoch_model": "qwen4-max_xhigh",
    "released": "2026-11-16"
+  },
+  {
+   "model": "anthropic-claude-opus-4-8",
+   "benchmark": "simpleqa-verified",
+   "score": 53.0,
+   "setting": "max",
+   "epoch_model": "claude-opus-4-8_max",
+   "released": "2026-05-28"
   },
   {
    "model": "deepseek-deepseek-v4-pro",
@@ -1841,6 +2353,22 @@
    "setting": "high",
    "epoch_model": "o3-2025-04-16_high",
    "released": "2025-04-16"
+  },
+  {
+   "model": "xai-grok-4-6",
+   "benchmark": "simpleqa-verified",
+   "score": 49.3,
+   "setting": "high",
+   "epoch_model": "grok-4.6_high",
+   "released": "2026-08-12"
+  },
+  {
+   "model": "xai-grok-4-5",
+   "benchmark": "simpleqa-verified",
+   "score": 48.3,
+   "setting": "high",
+   "epoch_model": "grok-4.5_high",
+   "released": "2026-07-08"
   },
   {
    "model": "anthropic-claude-sonnet-5-5",
@@ -1891,6 +2419,14 @@
    "released": "2026-09-22"
   },
   {
+   "model": "zhipu-ai-glm-5-3",
+   "benchmark": "simpleqa-verified",
+   "score": 41.0,
+   "setting": "max",
+   "epoch_model": "glm-5.3_max",
+   "released": "2026-08-14"
+  },
+  {
    "model": "openai-gpt-5-6-luna",
    "benchmark": "simpleqa-verified",
    "score": 41.0,
@@ -1905,6 +2441,22 @@
    "setting": "max",
    "epoch_model": "glm-5.4_max",
    "released": "2026-11-23"
+  },
+  {
+   "model": "anthropic-claude-sonnet-4-6",
+   "benchmark": "simpleqa-verified",
+   "score": 35.5,
+   "setting": "high",
+   "epoch_model": "claude-sonnet-4-6_high",
+   "released": "2026-02-17"
+  },
+  {
+   "model": "anthropic-claude-sonnet-5",
+   "benchmark": "simpleqa-verified",
+   "score": 33.7,
+   "setting": "max",
+   "epoch_model": "claude-sonnet-5_max",
+   "released": "2026-06-30"
   },
   {
    "model": "xai-grok-4-3",
@@ -1923,12 +2475,28 @@
    "released": "2025-04-14"
   },
   {
+   "model": "xai-grok-4-20-0309-reasoning",
+   "benchmark": "simpleqa-verified",
+   "score": 30.2,
+   "setting": "",
+   "epoch_model": "grok-4.20-0309-reasoning",
+   "released": "2026-02-17"
+  },
+  {
    "model": "mistral-ai-mistral-5-flash",
    "benchmark": "simpleqa-verified",
    "score": 29.6,
    "setting": "max",
    "epoch_model": "mistral-5-0-flash_max",
    "released": "2026-12-17"
+  },
+  {
+   "model": "meta-muse-ember-1-1",
+   "benchmark": "simpleqa-verified",
+   "score": 29.6,
+   "setting": "max",
+   "epoch_model": "muse-ember-1.1_max",
+   "released": "2026-12-08"
   },
   {
    "model": "openai-gpt-5-4-mini",
@@ -1979,6 +2547,14 @@
    "released": "2026-12-17"
   },
   {
+   "model": "alibaba-qwen4-35b-a3b",
+   "benchmark": "simpleqa-verified",
+   "score": 12.9,
+   "setting": "xhigh",
+   "epoch_model": "Qwen4-35B-A3B_xhigh",
+   "released": "2026-12-04"
+  },
+  {
    "model": "openai-gpt-4-1-mini",
    "benchmark": "simpleqa-verified",
    "score": 12.7,
@@ -1993,6 +2569,30 @@
    "setting": "",
    "epoch_model": "claude-3-opus-20240229",
    "released": "2024-02-29"
+  },
+  {
+   "model": "anthropic-claude-haiku-4-5-20251001",
+   "benchmark": "simpleqa-verified",
+   "score": 12.6,
+   "setting": "32k",
+   "epoch_model": "claude-haiku-4-5-20251001_32K",
+   "released": "2025-10-15"
+  },
+  {
+   "model": "meta-meta-models-muse-glimmer-1-5-30b",
+   "benchmark": "simpleqa-verified",
+   "score": 12.5,
+   "setting": "xhigh",
+   "epoch_model": "Muse-Glimmer-1.5-30B_xhigh",
+   "released": "2026-12-18"
+  },
+  {
+   "model": "thinking-machines-thinkingmachines-inkling-2-mini",
+   "benchmark": "simpleqa-verified",
+   "score": 8.6,
+   "setting": "xhigh",
+   "epoch_model": "inkling-2-mini_xhigh",
+   "released": "2026-11-20"
   },
   {
    "model": "openai-gpt-4o-mini-2024-07-18",
@@ -2019,82 +2619,16 @@
    "score": 177.2
   },
   {
-   "model": "Muse Glimmer 1.5",
-   "organization": "Meta AI",
-   "released": "2026-12-18",
-   "score": 156.8
-  },
-  {
    "model": "Muse Glimmer 1.5 INT4",
    "organization": "Meta AI",
    "released": "2026-12-18",
    "score": 154.8
   },
   {
-   "model": "Muse Ember 1.1",
-   "organization": "Meta AI",
-   "released": "2026-12-08",
-   "score": 160.3
-  },
-  {
-   "model": "Qwen4-35B-A3B",
-   "organization": "Alibaba",
-   "released": "2026-12-04",
-   "score": 150.9
-  },
-  {
-   "model": "Amazon Ergo",
-   "organization": "Amazon",
-   "released": "2026-12-01",
-   "score": 157.2
-  },
-  {
-   "model": "Inkling 2 Mini",
-   "organization": "Thinking Machines",
-   "released": "2026-11-20",
-   "score": 151.0
-  },
-  {
-   "model": "Muse Ember",
-   "organization": "Meta AI",
-   "released": "2026-11-09",
-   "score": 158.1
-  },
-  {
-   "model": "Inkling 2 Small",
-   "organization": "Thinking Machines",
-   "released": "2026-11-05",
-   "score": 158.5
-  },
-  {
-   "model": "Tencent Hy4",
-   "organization": "Tencent",
-   "released": "2026-11-04",
-   "score": 160.3
-  },
-  {
-   "model": "Muse Spark Open",
-   "organization": "Meta AI",
-   "released": "2026-10-15",
-   "score": 155.2
-  },
-  {
-   "model": "Muse Wonder",
-   "organization": "Meta AI",
-   "released": "2026-10-12",
-   "score": 161.7
-  },
-  {
    "model": "Mistral Large 4 Preview",
    "organization": "Mistral AI",
    "released": "2026-10-06",
    "score": 152.5
-  },
-  {
-   "model": "Beam 1.0",
-   "organization": "Reflection",
-   "released": "2026-10-05",
-   "score": 150.9
   }
  ]
 }
