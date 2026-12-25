@@ -11,27 +11,27 @@
  "coverage": {
   "arena-agent-index": {
    "rows": 81,
-   "matched_rows": 40,
+   "matched_rows": 44,
    "published": "2026-12-23",
-   "models": 32
+   "models": 36
   },
   "arena-search": {
    "rows": 45,
-   "matched_rows": 12,
+   "matched_rows": 15,
    "published": "2026-11-19",
-   "models": 12
+   "models": 15
   },
   "arena-vision": {
    "rows": 180,
-   "matched_rows": 47,
+   "matched_rows": 57,
    "published": "2026-12-23",
-   "models": 43
+   "models": 51
   },
   "arena-webdev": {
    "rows": 177,
-   "matched_rows": 38,
+   "matched_rows": 51,
    "published": "2026-12-23",
-   "models": 34
+   "models": 43
   }
  },
  "results": [
@@ -156,6 +156,14 @@
    "published": "2026-12-23"
   },
   {
+   "model": "google-gemini-4-argon",
+   "benchmark": "arena-agent-index",
+   "score": 1226.7,
+   "setting": "high",
+   "arena_model": "Gemini 4 Argon (High)",
+   "published": "2026-12-23"
+  },
+  {
    "model": "openai-gpt-6-2-sol",
    "benchmark": "arena-agent-index",
    "score": 1222.1,
@@ -201,6 +209,14 @@
    "score": 1151.5,
    "setting": "max",
    "arena_model": "Mistral 5 Flash (max)",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "openai-gpt-5-6-sol",
+   "benchmark": "arena-agent-index",
+   "score": 1147.4,
+   "setting": "xhigh",
+   "arena_model": "GPT-5.6 Sol (xHigh)",
    "published": "2026-12-23"
   },
   {
@@ -268,11 +284,27 @@
    "published": "2026-12-23"
   },
   {
+   "model": "openai-gpt-5-6-terra",
+   "benchmark": "arena-agent-index",
+   "score": 1065.6,
+   "setting": "xhigh",
+   "arena_model": "GPT-5.6 Terra (xHigh)",
+   "published": "2026-12-23"
+  },
+  {
    "model": "mistral-ai-mistral-large-4-0",
    "benchmark": "arena-agent-index",
    "score": 1025.2,
    "setting": "",
    "arena_model": "Mistral Large 4",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "google-gemini-3-1-pro-preview",
+   "benchmark": "arena-agent-index",
+   "score": 996.7,
+   "setting": "",
+   "arena_model": "Gemini 3.1 Pro Preview",
    "published": "2026-12-23"
   },
   {
@@ -290,6 +322,22 @@
    "setting": "",
    "arena_model": "MiniMax-M3",
    "published": "2026-12-23"
+  },
+  {
+   "model": "openai-gpt-5-6-sol",
+   "benchmark": "arena-search",
+   "score": 1256.2,
+   "setting": "xhigh",
+   "arena_model": "GPT-5.6 Sol (xHigh)",
+   "published": "2026-11-19"
+  },
+  {
+   "model": "openai-gpt-5-5",
+   "benchmark": "arena-search",
+   "score": 1246.4,
+   "setting": "search",
+   "arena_model": "GPT-5.5 (Search)",
+   "published": "2026-11-19"
   },
   {
    "model": "anthropic-claude-fable-5-1",
@@ -321,6 +369,14 @@
    "score": 1213.6,
    "setting": "medium",
    "arena_model": "Claude Opus 5.5 (Medium)",
+   "published": "2026-11-19"
+  },
+  {
+   "model": "openai-gpt-5-4",
+   "benchmark": "arena-search",
+   "score": 1198.0,
+   "setting": "search",
+   "arena_model": "GPT-5.4 (Search)",
    "published": "2026-11-19"
   },
   {
@@ -436,6 +492,14 @@
    "published": "2026-12-23"
   },
   {
+   "model": "openai-gpt-5-4",
+   "benchmark": "arena-vision",
+   "score": 1301.5,
+   "setting": "high",
+   "arena_model": "GPT-5.4 (High)",
+   "published": "2026-12-23"
+  },
+  {
    "model": "deepseek-deepseek-flash",
    "benchmark": "arena-vision",
    "score": 1300.7,
@@ -449,6 +513,30 @@
    "score": 1298.0,
    "setting": "max",
    "arena_model": "Kimi K3 (Max)",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "google-gemini-3-6-flash",
+   "benchmark": "arena-vision",
+   "score": 1297.5,
+   "setting": "high",
+   "arena_model": "Gemini 3.6 Flash (High)",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "google-gemini-3-1-pro-preview",
+   "benchmark": "arena-vision",
+   "score": 1296.9,
+   "setting": "",
+   "arena_model": "Gemini 3.1 Pro Preview",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "openai-gpt-5-5",
+   "benchmark": "arena-vision",
+   "score": 1296.1,
+   "setting": "",
+   "arena_model": "GPT-5.5",
    "published": "2026-12-23"
   },
   {
@@ -476,6 +564,14 @@
    "published": "2026-12-23"
   },
   {
+   "model": "openai-gpt-5-6-sol",
+   "benchmark": "arena-vision",
+   "score": 1281.8,
+   "setting": "xhigh",
+   "arena_model": "GPT-5.6 Sol (xHigh)",
+   "published": "2026-12-23"
+  },
+  {
    "model": "openai-gpt-6-astra",
    "benchmark": "arena-vision",
    "score": 1280.9,
@@ -492,6 +588,14 @@
    "published": "2026-12-23"
   },
   {
+   "model": "openai-gpt-5-6-terra",
+   "benchmark": "arena-vision",
+   "score": 1270.4,
+   "setting": "xhigh",
+   "arena_model": "GPT-5.6 Terra (xHigh)",
+   "published": "2026-12-23"
+  },
+  {
    "model": "google-gemini-3-5-flash-lite",
    "benchmark": "arena-vision",
    "score": 1268.8,
@@ -505,6 +609,14 @@
    "score": 1263.1,
    "setting": "",
    "arena_model": "Gemini 2.5 Pro",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "openai-gpt-5-6-luna",
+   "benchmark": "arena-vision",
+   "score": 1256.3,
+   "setting": "xhigh",
+   "arena_model": "GPT-5.6 Luna (xHigh)",
    "published": "2026-12-23"
   },
   {
@@ -537,6 +649,14 @@
    "score": 1245.3,
    "setting": "",
    "arena_model": "Mistral Large 4",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "openai-gpt-5-4-mini",
+   "benchmark": "arena-vision",
+   "score": 1244.8,
+   "setting": "high",
+   "arena_model": "GPT-5.4 mini (High)",
    "published": "2026-12-23"
   },
   {
@@ -876,6 +996,14 @@
    "published": "2026-12-23"
   },
   {
+   "model": "google-gemini-4-argon",
+   "benchmark": "arena-webdev",
+   "score": 1684.1,
+   "setting": "high",
+   "arena_model": "Gemini 4 Argon (High)",
+   "published": "2026-12-23"
+  },
+  {
    "model": "moonshot-ai-kimi-k3-1-pro",
    "benchmark": "arena-webdev",
    "score": 1681.6,
@@ -921,6 +1049,14 @@
    "score": 1640.7,
    "setting": "xhigh",
    "arena_model": "Grok 4.7 (xHigh)",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "openai-gpt-5-6-sol",
+   "benchmark": "arena-webdev",
+   "score": 1615.4,
+   "setting": "xhigh, codex harness",
+   "arena_model": "GPT-5.6 Sol (xHigh, Codex Harness)",
    "published": "2026-12-23"
   },
   {
@@ -972,6 +1108,38 @@
    "published": "2026-12-23"
   },
   {
+   "model": "google-gemini-3-6-flash",
+   "benchmark": "arena-webdev",
+   "score": 1538.2,
+   "setting": "high",
+   "arena_model": "Gemini 3.6 Flash (High)",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "openai-gpt-5-6-terra",
+   "benchmark": "arena-webdev",
+   "score": 1520.9,
+   "setting": "xhigh, codex harness",
+   "arena_model": "GPT-5.6 Terra (xHigh, Codex Harness)",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "openai-gpt-5-6-luna",
+   "benchmark": "arena-webdev",
+   "score": 1519.7,
+   "setting": "xhigh, codex harness",
+   "arena_model": "GPT-5.6 Luna (xHigh, Codex Harness)",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "openai-gpt-5-5",
+   "benchmark": "arena-webdev",
+   "score": 1512.4,
+   "setting": "xhigh, codex harness",
+   "arena_model": "GPT-5.5 (xHigh, Codex Harness)",
+   "published": "2026-12-23"
+  },
+  {
    "model": "minimax-minimax-m3",
    "benchmark": "arena-webdev",
    "score": 1484.2,
@@ -980,11 +1148,35 @@
    "published": "2026-12-23"
   },
   {
+   "model": "openai-gpt-5-4",
+   "benchmark": "arena-webdev",
+   "score": 1461.6,
+   "setting": "high, codex harness",
+   "arena_model": "GPT-5.4 (High, Codex Harness)",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "google-gemini-3-1-pro-preview",
+   "benchmark": "arena-webdev",
+   "score": 1446.6,
+   "setting": "",
+   "arena_model": "Gemini 3.1 Pro Preview",
+   "published": "2026-12-23"
+  },
+  {
    "model": "google-gemini-3-5-flash-lite",
    "benchmark": "arena-webdev",
    "score": 1435.3,
    "setting": "",
    "arena_model": "Gemini 3.5 Flash-Lite",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "openai-gpt-5-4-mini",
+   "benchmark": "arena-webdev",
+   "score": 1398.0,
+   "setting": "high",
+   "arena_model": "GPT-5.4 mini (High)",
    "published": "2026-12-23"
   },
   {
@@ -1005,13 +1197,6 @@
   }
  ],
  "leads": [
-  {
-   "organization": "google",
-   "model": "Gemini 4 Argon",
-   "released": "2026-12-23",
-   "score": 1226.7,
-   "source": "arena-agent-index"
-  },
   {
    "organization": "moonshot",
    "model": "Kimi K3.2 Flash",
@@ -1055,24 +1240,10 @@
    "source": "arena-search"
   },
   {
-   "organization": "openai",
-   "model": "GPT-5.6 Sol",
-   "released": "2026-11-19",
-   "score": 1256.2,
-   "source": "arena-search"
-  },
-  {
    "organization": "anthropic",
    "model": "Claude Opus 4.6",
    "released": "2026-11-19",
    "score": 1251.6,
-   "source": "arena-search"
-  },
-  {
-   "organization": "openai",
-   "model": "GPT-5.5",
-   "released": "2026-11-19",
-   "score": 1246.4,
    "source": "arena-search"
   },
   {
@@ -1146,13 +1317,6 @@
    "source": "arena-search"
   },
   {
-   "organization": "openai",
-   "model": "GPT-5.4",
-   "released": "2026-11-19",
-   "score": 1198.0,
-   "source": "arena-search"
-  },
-  {
    "organization": "google",
    "model": "Gemini 3 Flash",
    "released": "2026-11-19",
@@ -1199,13 +1363,6 @@
    "model": "Muse Spark 1.2",
    "released": "2026-12-23",
    "score": 1303.2,
-   "source": "arena-vision"
-  },
-  {
-   "organization": "google",
-   "model": "Gemini 3.6 Flash",
-   "released": "2026-12-23",
-   "score": 1297.5,
    "source": "arena-vision"
   },
   {
