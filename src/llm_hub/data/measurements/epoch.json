@@ -20,13 +20,13 @@
   },
   "frontiermath": {
    "rows": 146,
-   "matched_rows": 41,
-   "models": 34
+   "matched_rows": 43,
+   "models": 36
   },
   "simpleqa-verified": {
    "rows": 127,
-   "matched_rows": 37,
-   "models": 34
+   "matched_rows": 39,
+   "models": 36
   }
  },
  "results": [
@@ -591,6 +591,14 @@
    "released": "2026-11-12"
   },
   {
+   "model": "mistral-ai-mistral-5-flash",
+   "benchmark": "frontiermath",
+   "score": 82.1,
+   "setting": "max",
+   "epoch_model": "mistral-5-0-flash_max",
+   "released": "2026-12-17"
+  },
+  {
    "model": "openai-gpt-6-luna",
    "benchmark": "frontiermath",
    "score": 78.9,
@@ -605,6 +613,14 @@
    "setting": "xhigh",
    "epoch_model": "qwen4-max_xhigh",
    "released": "2026-11-16"
+  },
+  {
+   "model": "mistral-ai-mistral-5-nano",
+   "benchmark": "frontiermath",
+   "score": 77.5,
+   "setting": "max",
+   "epoch_model": "mistral-5-0-nano_max",
+   "released": "2026-12-17"
   },
   {
    "model": "anthropic-claude-haiku-5-5",
@@ -1119,6 +1135,14 @@
    "released": "2025-04-14"
   },
   {
+   "model": "mistral-ai-mistral-5-flash",
+   "benchmark": "simpleqa-verified",
+   "score": 29.6,
+   "setting": "max",
+   "epoch_model": "mistral-5-0-flash_max",
+   "released": "2026-12-17"
+  },
+  {
    "model": "openai-gpt-4o-2024-08-06",
    "benchmark": "simpleqa-verified",
    "score": 26.0,
@@ -1149,6 +1173,14 @@
    "setting": "low",
    "epoch_model": "o4-mini-2025-04-16_low",
    "released": "2025-04-16"
+  },
+  {
+   "model": "mistral-ai-mistral-5-nano",
+   "benchmark": "simpleqa-verified",
+   "score": 14.7,
+   "setting": "max",
+   "epoch_model": "mistral-5-0-nano_max",
+   "released": "2026-12-17"
   },
   {
    "model": "openai-gpt-4-1-mini",
