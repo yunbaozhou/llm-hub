@@ -11,27 +11,27 @@
  "coverage": {
   "arena-agent-index": {
    "rows": 81,
-   "matched_rows": 37,
+   "matched_rows": 40,
    "published": "2026-12-23",
-   "models": 30
+   "models": 32
   },
   "arena-search": {
    "rows": 45,
-   "matched_rows": 11,
+   "matched_rows": 12,
    "published": "2026-11-19",
-   "models": 11
+   "models": 12
   },
   "arena-vision": {
    "rows": 180,
-   "matched_rows": 45,
+   "matched_rows": 47,
    "published": "2026-12-23",
-   "models": 41
+   "models": 43
   },
   "arena-webdev": {
    "rows": 177,
-   "matched_rows": 35,
+   "matched_rows": 38,
    "published": "2026-12-23",
-   "models": 32
+   "models": 34
   }
  },
  "results": [
@@ -89,6 +89,14 @@
    "score": 1314.2,
    "setting": "high",
    "arena_model": "Gemini 4 Carbon (High)",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "anthropic-claude-sonnet-5-5",
+   "benchmark": "arena-agent-index",
+   "score": 1290.1,
+   "setting": "max",
+   "arena_model": "Claude Sonnet 5.5 (Max)",
    "published": "2026-12-23"
   },
   {
@@ -153,6 +161,14 @@
    "score": 1222.1,
    "setting": "max",
    "arena_model": "GPT-6.2 Sol (Max)",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "openai-gpt-6-sol",
+   "benchmark": "arena-agent-index",
+   "score": 1175.6,
+   "setting": "max",
+   "arena_model": "GPT-6 Sol (Max)",
    "published": "2026-12-23"
   },
   {
@@ -324,6 +340,14 @@
    "published": "2026-11-19"
   },
   {
+   "model": "openai-gpt-6-sol",
+   "benchmark": "arena-search",
+   "score": 1173.8,
+   "setting": "max",
+   "arena_model": "GPT-6 Sol (Max)",
+   "published": "2026-11-19"
+  },
+  {
    "model": "xai-grok-4-3",
    "benchmark": "arena-search",
    "score": 1166.1,
@@ -436,6 +460,14 @@
    "published": "2026-12-23"
   },
   {
+   "model": "anthropic-claude-sonnet-5-5",
+   "benchmark": "arena-vision",
+   "score": 1284.8,
+   "setting": "xhigh",
+   "arena_model": "Claude Sonnet 5.5 (xHigh)",
+   "published": "2026-12-23"
+  },
+  {
    "model": "openai-gpt-6-1-sol",
    "benchmark": "arena-vision",
    "score": 1284.4,
@@ -513,6 +545,14 @@
    "score": 1235.9,
    "setting": "max",
    "arena_model": "Mistral 5 Flash (max)",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "openai-gpt-6-sol",
+   "benchmark": "arena-vision",
+   "score": 1232.4,
+   "setting": "max",
+   "arena_model": "GPT-6 Sol (Max)",
    "published": "2026-12-23"
   },
   {
@@ -732,6 +772,14 @@
    "published": "2026-12-23"
   },
   {
+   "model": "anthropic-claude-sonnet-5-5",
+   "benchmark": "arena-webdev",
+   "score": 1770.9,
+   "setting": "xhigh",
+   "arena_model": "Claude Sonnet 5.5 (xHigh)",
+   "published": "2026-12-23"
+  },
+  {
    "model": "openai-gpt-6-astra",
    "benchmark": "arena-webdev",
    "score": 1765.9,
@@ -833,6 +881,14 @@
    "score": 1681.6,
    "setting": "max",
    "arena_model": "Kimi K3.1 Pro (Max)",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "openai-gpt-6-sol",
+   "benchmark": "arena-webdev",
+   "score": 1673.8,
+   "setting": "max",
+   "arena_model": "GPT-6 Sol (Max)",
    "published": "2026-12-23"
   },
   {
