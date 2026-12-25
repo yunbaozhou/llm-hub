@@ -11,6 +11,15 @@ People use it on the web; agents use the same rules through data files, MCP and 
 
 [简体中文](README.zh-CN.md) · [Use it online](https://yunbaozhou.github.io/llm-hub/) · [Quick start](#quick-start) · [Connect an agent](#connect-an-agent) · [REST API](#rest-api) · [Evolution log](docs/evolution-log.md)
 
+Try it without installing anything (Node 20 or later):
+
+```sh
+npx -y github:yunbaozhou/llm-hub check gpt-4.1        # still safe to call? what does moving change?
+npx -y github:yunbaozhou/llm-hub decide --task "refactor a large codebase"
+```
+
+Found an answer that looks wrong? [Tell us](https://github.com/yunbaozhou/llm-hub/issues/new?template=answer_feedback.yml); every answer on the site links to the same form with its address filled in.
+
 ![The decision desk answering a request for software engineering and long-horizon agents with one model, reasons, alternatives and fallbacks](docs/screenshots/home-en.png)
 
 The web interface is in Chinese and in [English](https://yunbaozhou.github.io/llm-hub/en/). The data files, API, MCP tools and command line answer in either language.

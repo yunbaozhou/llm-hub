@@ -8,6 +8,15 @@
 
 [English](README.md) · [在线使用](https://yunbaozhou.github.io/llm-hub/) · [快速启动](#快速启动) · [接入智能体](#接入智能体) · [REST 接口](#rest-接口) · [演进记录](docs/evolution-log.md)
 
+不用安装就能试（需要 Node 20 以上）：
+
+```sh
+npx -y github:yunbaozhou/llm-hub check gpt-4.1 --lang zh        # 这个 ID 还能用吗，换过去会变什么
+npx -y github:yunbaozhou/llm-hub decide --task "重构一个大型代码库" --lang zh
+```
+
+发现哪个答案不对？[告诉我们](https://github.com/yunbaozhou/llm-hub/issues/new?template=answer_feedback.yml)。网站上每个答案下面都有同一个入口，会自动带上页面地址。
+
 ![选型台：选择「代码工程」和「长程智能体」后给出一个答案、理由、替代和备用](docs/screenshots/home.png)
 
 网页有中文和[英文](https://yunbaozhou.github.io/llm-hub/en/)两个版本。数据文件、接口、MCP 工具和命令行都可以用任一种语言回答。
