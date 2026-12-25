@@ -20,6 +20,7 @@ from llm_hub.domain.strengths import (
     BASIS_LABELS,
     BASIS_WEIGHT,
     BENCHMARKS,
+    CLIFF_TEXT,
     COST_NOTE_TEXT,
     DIMENSIONS,
     GENERAL_INDEX,
@@ -723,6 +724,7 @@ def catalog_vocabulary() -> dict[str, Any]:
             "cost_notes": COST_NOTE_TEXT,
             "verdicts": VERDICT_TEXT,
             "route": ROUTE_TEXT,
+            "cliffs": CLIFF_TEXT,
         },
         "reference_workload": engine.REFERENCE_WORKLOAD,
         "reference_rates": engine.REFERENCE_RATES,
@@ -741,6 +743,34 @@ def explain(reasons: list[dict[str, Any]], lang: str) -> list[str]:
         )
         for reason in reasons
     ]
+
+
+def cliff_messages(cliffs: list[dict[str, Any]], lang: str) -> list[str]:
+    """Render ``engine.price_cliffs`` output as sentences."""
+
+    def tidy(value: Any) -> Any:
+        if isinstance(value, float) and value.is_integer():
+            return int(value)
+        return f"{value:,}" if isinstance(value, int) and value >= 10_000 else value
+
+    messages = []
+    for cliff in cliffs:
+        key = f"size_{cliff['state']}" if cliff["kind"] == "size" else cliff["kind"]
+        messages.append(
+            CLIFF_TEXT[key][lang].format(**{name: tidy(value) for name, value in cliff.items()})
+        )
+    return messages
+
+
+def localize_cost(cost: dict[str, Any] | None, lang: str) -> dict[str, Any] | None:
+    """Readable notes and price-step warnings for one cost estimate."""
+    if not cost:
+        return None
+    return {
+        **cost,
+        "notes": [COST_NOTE_TEXT[note][lang] for note in cost["notes"]],
+        "warnings": cliff_messages(cost["cliffs"], lang),
+    }
 
 
 def localize_decision(decision: dict[str, Any], lang: str, ranking: int = 5) -> dict[str, Any]:
@@ -766,9 +796,7 @@ def localize_decision(decision: dict[str, Any], lang: str, ranking: int = 5) -> 
                 }
                 for claim in item["matched"]
             ],
-            "cost": {**cost, "notes": [COST_NOTE_TEXT[note][lang] for note in cost["notes"]]}
-            if cost
-            else None,
+            "cost": localize_cost(cost, lang),
             "links": {
                 "profile": f"/v1/models/{item['slug']}/profile",
                 "html": f"/models/{item['slug']}",
@@ -813,9 +841,7 @@ def localize_route(route: dict[str, Any], lang: str) -> dict[str, Any]:
                 }
                 for claim in item["matched"]
             ],
-            "cost": {**cost, "notes": [COST_NOTE_TEXT[note][lang] for note in cost["notes"]]}
-            if cost
-            else None,
+            "cost": localize_cost(cost, lang),
             "notes": [text["flags"][flag][lang] for flag in item["flags"]],
         }
 

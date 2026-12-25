@@ -627,6 +627,31 @@ REASON_TEXT: dict[str, dict[str, str]] = {
     },
 }
 
+# Warnings for ``engine.price_cliffs``: where a price jumps for this workload.
+CLIFF_TEXT: dict[str, dict[str, str]] = {
+    "size_above": {
+        "en": "Each request sends more than {at} input tokens, so it is billed at the higher "
+        "tier: input x{input_factor}, output x{output_factor}.",
+        "zh": "单次输入超过 {at} tokens，这次请求按高档计价：输入 {input_factor} 倍，"
+        "输出 {output_factor} 倍。",
+    },
+    "size_near": {
+        "en": "Close to a price step: above {at} input tokens a request is billed at input "
+        "x{input_factor}, output x{output_factor}.",
+        "zh": "接近价格台阶：单次输入超过 {at} tokens 后，这次请求按输入 {input_factor} 倍、"
+        "输出 {output_factor} 倍计价。",
+    },
+    "date": {
+        "en": "Price rises on {from}, in {days} days: input x{input_factor}, "
+        "output x{output_factor}.",
+        "zh": "{from} 起涨价（还有 {days} 天）：输入 {input_factor} 倍，输出 {output_factor} 倍。",
+    },
+    "peak": {
+        "en": "Peak hours cost more (input x{input_factor}, output x{output_factor}): {window}",
+        "zh": "高峰时段更贵（输入 {input_factor} 倍，输出 {output_factor} 倍）：{window}",
+    },
+}
+
 COST_NOTE_TEXT: dict[str, dict[str, str]] = {
     "tiered": {"en": "Price depends on request size or date.", "zh": "价格随请求长度或日期分档。"},
     "peak_pricing": {

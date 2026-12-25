@@ -511,3 +511,98 @@ def test_budget_cap_and_task_interpretation(catalog: dict[str, Any], client: Tes
     ).json()
     assert response["interpreted_from_task"] == ["coding", "agentic"]
     assert "left out" in " ".join(response["explanation"])
+
+
+def test_price_cliffs_warn_where_the_price_jumps() -> None:
+    price = {
+        "currency": "USD",
+        "tiers": [
+            {
+                "name": "standard",
+                "conditions": {"max_input_tokens": 200_000},
+                "input": 2.0,
+                "cached": 0.2,
+                "output": 10.0,
+            },
+            {
+                "name": "long",
+                "conditions": {"min_input_tokens": 200_001},
+                "input": 4.0,
+                "cached": 0.4,
+                "output": 15.0,
+            },
+        ],
+    }
+    assert engine.price_cliffs(price, 10_000, "2026-12-25") == []
+    near = engine.price_cliffs(price, 180_000, "2026-12-25")
+    assert near == [
+        {"kind": "size", "state": "near", "at": 200_001, "input_factor": 2.0, "output_factor": 1.5}
+    ]
+    assert engine.price_cliffs(price, 300_000, "2026-12-25")[0]["state"] == "above"
+
+    dated = {
+        "currency": "USD",
+        "tiers": [
+            {
+                "name": "now",
+                "conditions": {"effective_until": "2026-12-31"},
+                "input": 1.0,
+                "output": 4.0,
+            },
+            {
+                "name": "later",
+                "conditions": {"effective_from": "2027-01-01"},
+                "input": 2.0,
+                "output": 8.0,
+            },
+        ],
+    }
+    assert engine.price_cliffs(dated, 1000, "2026-12-25") == [
+        {"kind": "date", "from": "2027-01-01", "days": 7, "input_factor": 2.0, "output_factor": 2.0}
+    ]
+    # Once the new price is in force, or when it is far away, there is nothing to warn about.
+    assert engine.price_cliffs(dated, 1000, "2027-02-01") == []
+    assert engine.price_cliffs(dated, 1000, "2026-06-01") == []
+
+    peak = {
+        "currency": "USD",
+        "tiers": [
+            {"name": "off_peak", "conditions": {"window": "nights"}, "input": 1.0, "output": 2.0},
+            {
+                "name": "peak",
+                "conditions": {"window": "weekday mornings"},
+                "input": 2.0,
+                "output": 4.0,
+            },
+        ],
+    }
+    assert [item["kind"] for item in engine.price_cliffs(peak, 1000, "2026-12-25")] == ["peak"]
+    flat = {"currency": "USD", "tiers": [{"name": "standard", "input": 1.0, "output": 2.0}]}
+    assert engine.price_cliffs(flat, 10**9, "2026-12-25") == []
+
+
+def test_check_explains_what_migration_costs(catalog: dict[str, Any], client: TestClient) -> None:
+    models, today = catalog["models"], catalog["today"]
+    checked = engine.check(models, "gpt-4o", today)
+    move = checked["migration"]
+    target = engine.resolve(models, move["to"]["slug"])
+    source = engine.resolve(models, move["from"]["slug"])
+    assert move["official"] and move["to"]["id"] == checked["replacement"]["id"]
+    assert move["context"] == {"from": source["context"], "to": target["context"]}
+    assert set(move["inputs_lost"]) == set(source["inputs"] or []) - set(target["inputs"] or [])
+    assert set(move["features_gained"]) == set(target["features"]) - set(source["features"])
+    if move["price"]:
+        assert move["price"]["input_factor"] == pytest.approx(
+            move["price"]["to"]["input"] / move["price"]["from"]["input"], abs=0.01
+        )
+    # A current model needs no migration; an unknown id has none.
+    assert engine.check(models, "gpt-6.2-sol", today)["migration"] is None
+    assert "migration" not in engine.check(models, "zzz", today)
+
+    # Costs carry readable warnings when the workload crosses a price step.
+    big = client.get(
+        "/v1/costs",
+        params={"input_tokens": 400_000, "output_tokens": 1000, "requests": 10, "lang": "zh"},
+    ).json()["data"]
+    warned = [row for row in big if row["cost"]["warnings"]]
+    assert warned and all("倍" in row["cost"]["warnings"][0] for row in warned)

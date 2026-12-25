@@ -14,6 +14,8 @@
   const PRIORITIES = ["quality", "balanced", "budget"];
   const REFERENCE_WORKLOAD = { input_tokens: 3000, output_tokens: 1000, requests: 1000, cached_fraction: 0 };
   const MIN_MEASURED = 3;
+  const CLIFF_NEAR = 0.8;
+  const CLIFF_DAYS = 90;
   const MIN_TIER = 2;
   const REFERENCE_RATES = { USD: 1.0, CNY: 7.0 };
 
@@ -148,7 +150,39 @@
       monthly,
       monthly_usd: toUsd(monthly, price.currency),
       notes,
+      cliffs: priceCliffs(price, workload.input_tokens, today),
     };
+  }
+
+  // Points where this price jumps, as they bear on a request of `inputTokens`:
+  // a larger request billed at a higher tier ("size"), a higher price taking effect
+  // soon ("date"), or a time-of-day window ("peak"). See engine.py.
+  function priceCliffs(price, inputTokens, today) {
+    const tiers = price.tiers.filter((tier) => tier.input && tier.output);
+    if (tiers.length < 2) return [];
+    let base = tiers[0];
+    for (const tier of tiers) {
+      if (tier.input < base.input || (tier.input === base.input && tier.output < base.output)) base = tier;
+    }
+    const round2 = (value) => Math.round(value * 100) / 100;
+    const cliffs = [];
+    for (const tier of tiers) {
+      if (tier === base) continue;
+      const conditions = tier.conditions || {};
+      const factors = { input_factor: round2(tier.input / base.input), output_factor: round2(tier.output / base.output) };
+      if (factors.input_factor <= 1 && factors.output_factor <= 1) continue;
+      const low = first(conditions, ["min_input_tokens", "min_prompt_tokens", "min_tokens"], 0);
+      if (low) {
+        const state = inputTokens >= low ? "above" : inputTokens >= low * CLIFF_NEAR ? "near" : null;
+        if (state) cliffs.push({ kind: "size", state, at: low, ...factors });
+      } else if (conditions.effective_from) {
+        const days = daysBetween(today, conditions.effective_from);
+        if (days > 0 && days <= CLIFF_DAYS) cliffs.push({ kind: "date", from: conditions.effective_from, days, ...factors });
+      } else if (conditions.window) {
+        cliffs.push({ kind: "peak", window: conditions.window, ...factors });
+      }
+    }
+    return cliffs;
   }
 
   function costTable(models, workload, today, wanted, constraints) {
@@ -459,6 +493,9 @@
     dimensions = [...new Set(dimensions)];
     const alternatives =
       verdict !== "current" ? decide(models, dimensions, today, "balanced", { exclude: [model.slug] }) : null;
+    // What moving costs: to the provider's named replacement, else to our pick.
+    let target = replacement;
+    if (!target && alternatives && alternatives.pick) target = resolve(models, alternatives.pick.slug);
     return {
       query: identifier,
       found: true,
@@ -472,6 +509,55 @@
       replaced_by: model.replaced_by || null,
       replacement: replacement ? brief(replacement) : null,
       alternatives,
+      migration: verdict !== "current" && target ? migration(model, target, today, Boolean(replacement)) : null,
+    };
+  }
+
+  // What changes when moving from one model to another: price, limits, abilities.
+  // `official` says whether the target is the replacement the provider names.
+  function migration(source, target, today, official, workload) {
+    const load = workload || REFERENCE_WORKLOAD;
+    const firstTier = (model) => {
+      const price = model.price;
+      if (!price || !price.tiers.length) return null;
+      const tier = price.tiers[0];
+      return { currency: price.currency, input: tier.input, output: tier.output };
+    };
+    const ratio = (after, before) => (after && before ? Math.round((after / before) * 100) / 100 : null);
+    const before = firstTier(source);
+    const after = firstTier(target);
+    const oldCost = estimateCost(source, load, today);
+    const newCost = estimateCost(target, load, today);
+    const oldClaims = bestClaims(source);
+    const newClaims = bestClaims(target);
+    const oldInputs = source.inputs || [];
+    const newInputs = target.inputs || [];
+    return {
+      from: brief(source),
+      to: brief(target),
+      official,
+      price:
+        before && after
+          ? {
+              from: before,
+              to: after,
+              input_factor: ratio(toUsd(after.input, after.currency), toUsd(before.input, before.currency)),
+              output_factor: ratio(toUsd(after.output, after.currency), toUsd(before.output, before.currency)),
+            }
+          : null,
+      cost:
+        oldCost && newCost
+          ? { from_monthly_usd: oldCost.monthly_usd, to_monthly_usd: newCost.monthly_usd, factor: ratio(newCost.monthly_usd, oldCost.monthly_usd) }
+          : null,
+      context: { from: source.context ?? null, to: target.context ?? null },
+      max_output: { from: source.max_output ?? null, to: target.max_output ?? null },
+      index: { from: source.index ?? null, to: target.index ?? null },
+      inputs_lost: oldInputs.filter((item) => !newInputs.includes(item)),
+      inputs_gained: newInputs.filter((item) => !oldInputs.includes(item)),
+      features_lost: source.features.filter((item) => !target.features.includes(item)),
+      features_gained: target.features.filter((item) => !source.features.includes(item)),
+      strengths_lost: Object.keys(oldClaims).filter((item) => !(item in newClaims)),
+      strengths_gained: Object.keys(newClaims).filter((item) => !(item in oldClaims)),
     };
   }
 
@@ -519,6 +605,8 @@
     resolveSlugs,
     unmet,
     check,
+    migration,
+    priceCliffs,
     lifecycleCalendar,
     brief,
   };

@@ -18,6 +18,7 @@ from llm_hub.catalog import engine
 from llm_hub.catalog.intel import (
     MAX_COMPARE,
     IntelService,
+    localize_cost,
     localize_decision,
     localize_route,
     routing_table,
@@ -26,7 +27,6 @@ from llm_hub.catalog.service import validate_modalities, validate_offering_featu
 from llm_hub.database import get_session
 from llm_hub.domain.strengths import (
     AGENT_ROLES,
-    COST_NOTE_TEXT,
     VERDICT_TEXT,
     interpret_task,
     validate_dimensions,
@@ -339,10 +339,7 @@ def costs(
         "data": [
             {
                 **engine.brief(row["model"]),
-                "cost": {
-                    **row["cost"],
-                    "notes": [COST_NOTE_TEXT[note][lang] for note in row["cost"]["notes"]],
-                },
+                "cost": localize_cost(row["cost"], lang),
                 "context": row["model"]["context"],
             }
             for row in rows[:limit]

@@ -30,6 +30,10 @@ REFERENCE_WORKLOAD = {
 # and always keeps at least this many in its top tier so it differs from "quality".
 MIN_MEASURED = 3
 MIN_TIER = 2
+# A request within this share of a size threshold is "near" it; price rises taking
+# effect within this many days are reported.
+CLIFF_NEAR = 0.8
+CLIFF_DAYS = 90
 # Fixed reference rates for putting prices side by side; not live exchange rates.
 REFERENCE_RATES = {"USD": 1.0, "CNY": 7.0}
 _VARIANT = re.compile(r":[a-z0-9-]+$")
@@ -204,7 +208,54 @@ def estimate_cost(
         "monthly": monthly,
         "monthly_usd": to_usd(monthly, price["currency"]),
         "notes": notes,
+        "cliffs": price_cliffs(price, workload["input_tokens"], today),
     }
+
+
+def price_cliffs(price: dict[str, Any], input_tokens: float, today: str) -> list[dict[str, Any]]:
+    """Points where this price jumps, as they bear on a request of ``input_tokens``.
+
+    - ``size``: a larger request is billed at a higher tier. Reported when the request
+      is already above the threshold, or within ``CLIFF_NEAR`` of it.
+    - ``date``: a higher price takes effect within ``CLIFF_DAYS`` days.
+    - ``peak``: a time-of-day window with a higher price.
+    Factors are relative to the cheapest tier on record.
+    """
+    tiers = [tier for tier in price["tiers"] if tier.get("input") and tier.get("output")]
+    if len(tiers) < 2:
+        return []
+    base = min(tiers, key=lambda tier: (tier["input"], tier["output"]))
+    cliffs: list[dict[str, Any]] = []
+    for tier in tiers:
+        if tier is base:
+            continue
+        conditions = tier.get("conditions") or {}
+        factors = {
+            "input_factor": round(tier["input"] / base["input"], 2),
+            "output_factor": round(tier["output"] / base["output"], 2),
+        }
+        if factors["input_factor"] <= 1 and factors["output_factor"] <= 1:
+            continue
+        low = _first(conditions, ("min_input_tokens", "min_prompt_tokens", "min_tokens"), 0)
+        if low:
+            state = (
+                "above"
+                if input_tokens >= low
+                else "near"
+                if input_tokens >= low * CLIFF_NEAR
+                else None
+            )
+            if state:
+                cliffs.append({"kind": "size", "state": state, "at": low, **factors})
+        elif conditions.get("effective_from"):
+            days = _days_between(today, conditions["effective_from"])
+            if 0 < days <= CLIFF_DAYS:
+                cliffs.append(
+                    {"kind": "date", "from": conditions["effective_from"], "days": days, **factors}
+                )
+        elif conditions.get("window"):
+            cliffs.append({"kind": "peak", "window": conditions["window"], **factors})
+    return cliffs
 
 
 def cost_table(
@@ -625,6 +676,10 @@ def check(models: list[dict[str, Any]], identifier: str, today: str) -> dict[str
     alternatives = None
     if verdict != "current":
         alternatives = decide(models, dimensions, today, "balanced", {"exclude": [model["slug"]]})
+    # What moving costs: to the provider's named replacement, else to our pick.
+    target = replacement
+    if target is None and alternatives and alternatives["pick"]:
+        target = resolve(models, alternatives["pick"]["slug"])
     return {
         "query": identifier,
         "found": True,
@@ -638,6 +693,75 @@ def check(models: list[dict[str, Any]], identifier: str, today: str) -> dict[str
         "replaced_by": model.get("replaced_by"),
         "replacement": brief(replacement) if replacement else None,
         "alternatives": alternatives,
+        "migration": migration(model, target, today, replacement is not None)
+        if verdict != "current" and target is not None
+        else None,
+    }
+
+
+def migration(
+    source: dict[str, Any],
+    target: dict[str, Any],
+    today: str,
+    official: bool,
+    workload: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """What changes when moving from one model to another: price, limits, abilities.
+
+    ``official`` says whether the target is the replacement the provider names.
+    Prices compare the first tier; ``cost`` prices the same workload on both.
+    """
+    load = workload or REFERENCE_WORKLOAD
+
+    def first_tier(model: dict[str, Any]) -> dict[str, Any] | None:
+        price = model.get("price")
+        if not price or not price["tiers"]:
+            return None
+        tier = price["tiers"][0]
+        return {"currency": price["currency"], "input": tier["input"], "output": tier["output"]}
+
+    def ratio(after: float | None, before: float | None) -> float | None:
+        return round(after / before, 2) if after and before else None
+
+    before, after = first_tier(source), first_tier(target)
+    comparable = before is not None and after is not None
+    old_cost, new_cost = estimate_cost(source, load, today), estimate_cost(target, load, today)
+    old_claims, new_claims = best_claims(source), best_claims(target)
+    old_inputs, new_inputs = source.get("inputs") or [], target.get("inputs") or []
+    return {
+        "from": brief(source),
+        "to": brief(target),
+        "official": official,
+        "price": {
+            "from": before,
+            "to": after,
+            "input_factor": ratio(
+                to_usd(after["input"], after["currency"]),
+                to_usd(before["input"], before["currency"]),
+            ),
+            "output_factor": ratio(
+                to_usd(after["output"], after["currency"]),
+                to_usd(before["output"], before["currency"]),
+            ),
+        }
+        if comparable and before and after
+        else None,
+        "cost": {
+            "from_monthly_usd": old_cost["monthly_usd"],
+            "to_monthly_usd": new_cost["monthly_usd"],
+            "factor": ratio(new_cost["monthly_usd"], old_cost["monthly_usd"]),
+        }
+        if old_cost and new_cost
+        else None,
+        "context": {"from": source.get("context"), "to": target.get("context")},
+        "max_output": {"from": source.get("max_output"), "to": target.get("max_output")},
+        "index": {"from": source.get("index"), "to": target.get("index")},
+        "inputs_lost": [item for item in old_inputs if item not in new_inputs],
+        "inputs_gained": [item for item in new_inputs if item not in old_inputs],
+        "features_lost": [item for item in source["features"] if item not in target["features"]],
+        "features_gained": [item for item in target["features"] if item not in source["features"]],
+        "strengths_lost": [item for item in old_claims if item not in new_claims],
+        "strengths_gained": [item for item in new_claims if item not in old_claims],
     }
 
 
