@@ -11,7 +11,7 @@ People use it on the web; agents use the same rules through data files, MCP and 
 
 [简体中文](README.zh-CN.md) · [Use it online](https://yunbaozhou.github.io/llm-hub/) · [Quick start](#quick-start) · [Connect an agent](#connect-an-agent) · [REST API](#rest-api) · [Evolution log](docs/evolution-log.md)
 
-![The decision desk answering a request for software engineering and long-horizon agents with one model, reasons, alternatives and fallbacks](docs/screenshots/home.png)
+![The decision desk answering a request for software engineering and long-horizon agents with one model, reasons, alternatives and fallbacks](docs/screenshots/home-en.png)
 
 The web interface is in Chinese and in [English](https://yunbaozhou.github.io/llm-hub/en/). The data files, API, MCP tools and command line answer in either language.
 
