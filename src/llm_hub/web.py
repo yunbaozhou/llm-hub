@@ -1,4 +1,8 @@
-"""Server-rendered pages: pick a model by task, read its profile, compare, integrate."""
+"""Server-rendered pages: pick a model by task, read its profile, compare, integrate.
+
+Every page is served in Chinese at its own path and in English under ``/en``; the
+interface text comes from ``llm_hub.i18n`` and the catalog data from the same read model.
+"""
 
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -6,7 +10,10 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.routing import APIRoute
 from fastapi.templating import Jinja2Templates
+from jinja2 import pass_context
+from jinja2.runtime import Context
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -22,6 +29,7 @@ from llm_hub.domain.strengths import (
     GROUPS,
     PRIORITY_TEXT,
 )
+from llm_hub.i18n import provider_description, translator
 from llm_hub.models import ModelVersion
 
 PUBLIC_SITE = "https://yunbaozhou.github.io/llm-hub"
@@ -29,44 +37,77 @@ PUBLIC_SITE = "https://yunbaozhou.github.io/llm-hub"
 router = APIRouter(include_in_schema=False)
 templates = Jinja2Templates(directory=PACKAGE_ROOT / "templates")
 
+# Labels for catalog values, in both interface languages.
 MODALITY_LABELS = {
-    "text": "文本",
-    "image": "图片",
-    "audio": "音频",
-    "video": "视频",
-    "file": "文件",
+    "text": {"zh": "文本", "en": "Text"},
+    "image": {"zh": "图片", "en": "Image"},
+    "audio": {"zh": "音频", "en": "Audio"},
+    "video": {"zh": "视频", "en": "Video"},
+    "file": {"zh": "文件", "en": "File"},
 }
 FEATURE_LABELS = {
-    "tool_calling": "工具调用",
-    "structured_output": "结构化输出",
-    "streaming": "流式输出",
-    "batch": "批处理",
-    "prompt_caching": "提示缓存",
-    "fine_tuning": "微调",
+    "tool_calling": {"zh": "工具调用", "en": "Tool calling"},
+    "structured_output": {"zh": "结构化输出", "en": "Structured output"},
+    "streaming": {"zh": "流式输出", "en": "Streaming"},
+    "batch": {"zh": "批处理", "en": "Batch"},
+    "prompt_caching": {"zh": "提示缓存", "en": "Prompt caching"},
+    "fine_tuning": {"zh": "微调", "en": "Fine-tuning"},
 }
-CAPABILITY_LABELS = {"reasoning": "推理", "multilingual": "多语言"}
+CAPABILITY_LABELS = {
+    "reasoning": {"zh": "推理", "en": "Reasoning"},
+    "multilingual": {"zh": "多语言", "en": "Multilingual"},
+}
 STATUS_LABELS = {
-    "announced": "已公布",
-    "preview": "预览",
-    "active": "可用",
-    "legacy": "旧版",
-    "deprecated": "已废弃",
-    "retired": "已下线",
-    "unknown": "待确认",
+    "announced": {"zh": "已公布", "en": "Announced"},
+    "preview": {"zh": "预览", "en": "Preview"},
+    "active": {"zh": "可用", "en": "Available"},
+    "legacy": {"zh": "旧版", "en": "Legacy"},
+    "deprecated": {"zh": "已废弃", "en": "Deprecated"},
+    "retired": {"zh": "已下线", "en": "Retired"},
+    "unknown": {"zh": "待确认", "en": "Unconfirmed"},
 }
 FRESHNESS_LABELS = {
-    "fresh": "近期核验",
-    "aging": "半年前核验",
-    "stale": "一年前核验",
-    "unverified": "未核验",
+    "fresh": {"zh": "近期核验", "en": "Verified recently"},
+    "aging": {"zh": "半年前核验", "en": "Verified over six months ago"},
+    "stale": {"zh": "一年前核验", "en": "Verified over a year ago"},
+    "unverified": {"zh": "未核验", "en": "Not verified"},
 }
 WEIGHT_LABELS = {
-    "open": "开放权重",
-    "restricted": "受限开放",
-    "closed": "仅 API",
-    "unknown": "未说明",
+    "open": {"zh": "开放权重", "en": "Open weights"},
+    "restricted": {"zh": "受限开放", "en": "Restricted access"},
+    "closed": {"zh": "仅 API", "en": "API only"},
+    "unknown": {"zh": "未说明", "en": "Not stated"},
 }
-CHANNEL_TYPE_LABELS = {"native": "官方 API", "cloud": "云平台", "aggregator": "聚合平台"}
+CHANNEL_TYPE_LABELS = {
+    "native": {"zh": "官方 API", "en": "Provider API"},
+    "cloud": {"zh": "云平台", "en": "Cloud platform"},
+    "aggregator": {"zh": "聚合平台", "en": "Aggregator"},
+}
+ID_TYPE_LABELS = {
+    "fixed": {"zh": "固定版本", "en": "Fixed version"},
+    "alias": {"zh": "动态别名", "en": "Moving alias"},
+    "channel": {"zh": "渠道专用", "en": "Channel-specific"},
+}
+# The interface names the three kinds of evidence in its own words; the API keeps its labels.
+EVIDENCE_LABELS = {
+    "benchmark": {"zh": BASIS_LABELS["benchmark"]["zh"], "en": "Measured"},
+    "provider_declared": {
+        "zh": BASIS_LABELS["provider_declared"]["zh"],
+        "en": "Provider statement",
+    },
+    "rule_derived": {"zh": BASIS_LABELS["rule_derived"]["zh"], "en": "Derived from specs"},
+}
+LABELS = {
+    "MODALITY_LABELS": MODALITY_LABELS,
+    "FEATURE_LABELS": FEATURE_LABELS,
+    "CAPABILITY_LABELS": CAPABILITY_LABELS,
+    "STATUS_LABELS": STATUS_LABELS,
+    "FRESHNESS_LABELS": FRESHNESS_LABELS,
+    "WEIGHT_LABELS": WEIGHT_LABELS,
+    "CHANNEL_TYPE_LABELS": CHANNEL_TYPE_LABELS,
+    "ID_TYPE_LABELS": ID_TYPE_LABELS,
+    "BASIS_LABELS": EVIDENCE_LABELS,
+}
 CURRENCY_SYMBOLS = {"USD": "$", "CNY": "¥", "EUR": "€"}
 # Dimensions offered as one-tap choices on the home page, in reading order.
 FINDER_DIMENSIONS = [
@@ -86,14 +127,28 @@ FINDER_DIMENSIONS = [
 PAGE_SIZE = 30
 
 
-def tokens(value: int | None) -> str:
-    """Token counts the way Chinese readers say them: 1,050,000 -> 105 万."""
+def token_count(value: int | None, lang: str = "zh") -> str:
+    """Token counts the way each language says them: 1,050,000 -> 105 万, or 1.05M."""
     if not value:
-        return "未收录"
+        return translator(lang)("未收录")
+    if lang == "en":
+        # Half-up on whole numbers, so desk.js prints the same digits in the browser.
+        if value >= 999_950:
+            hundredths = (value + 5_000) // 10_000
+            return f"{hundredths // 100}.{hundredths % 100:02d}".rstrip("0").rstrip(".") + "M"
+        if value >= 10_000:
+            tenths = (value + 50) // 100
+            return f"{tenths // 10}.{tenths % 10}".removesuffix(".0") + "K"
+        return f"{value:,}"
     if value >= 10_000:
         amount = value / 10_000
         return f"{amount:.1f}".rstrip("0").rstrip(".") + " 万"
     return f"{value:,}"
+
+
+@pass_context
+def tokens(context: Context, value: int | None) -> str:
+    return token_count(value, context.get("lang", "zh"))
 
 
 def money(value: float | None, currency: str = "USD") -> str:
@@ -103,9 +158,10 @@ def money(value: float | None, currency: str = "USD") -> str:
     return f"{CURRENCY_SYMBOLS.get(currency, currency + ' ')}{text}"
 
 
-def day(value: date | datetime | str | None) -> str:
+@pass_context
+def day(context: Context, value: date | datetime | str | None) -> str:
     if not value:
-        return "未收录"
+        return translator(context.get("lang", "zh"))("未收录")
     if isinstance(value, str):
         return value[:10]
     return value.strftime("%Y-%m-%d")
@@ -118,23 +174,33 @@ def parameters(value: int | None) -> str:
 
 
 templates.env.filters.update(tokens=tokens, money=money, day=day, parameters=parameters)
-templates.env.globals.update(
-    MODALITY_LABELS=MODALITY_LABELS,
-    FEATURE_LABELS=FEATURE_LABELS,
-    CAPABILITY_LABELS=CAPABILITY_LABELS,
-    STATUS_LABELS=STATUS_LABELS,
-    FRESHNESS_LABELS=FRESHNESS_LABELS,
-    WEIGHT_LABELS=WEIGHT_LABELS,
-    CHANNEL_TYPE_LABELS=CHANNEL_TYPE_LABELS,
-    BASIS_LABELS={key: value["zh"] for key, value in BASIS_LABELS.items()},
-    DIMENSIONS=DIMENSIONS,
-    GROUPS=GROUPS,
-)
+templates.env.globals.update(DIMENSIONS=DIMENSIONS, GROUPS=GROUPS)
+
+
+def language(request: Request) -> str:
+    """The language of a page is in its path: English lives under /en, Chinese at the root."""
+    path = request.url.path
+    return "en" if path == "/en" or path.startswith("/en/") else "zh"
+
+
+def labels(lang: str) -> dict[str, dict[str, str]]:
+    return {
+        name: {key: text[lang] for key, text in table.items()} for name, table in LABELS.items()
+    }
 
 
 def render(request: Request, name: str, status_code: int = 200, **context: Any) -> HTMLResponse:
     settings = get_settings()
     base = settings.base_path.rstrip("/")
+    lang = language(request)
+    # The same page in each language: /cost and /en/cost. Static pages are directories.
+    path = (request.url.path[3:] if lang == "en" else request.url.path) or "/"
+    if settings.static_site and not path.endswith("/"):
+        path += "/"
+    pair = {"zh": path, "en": f"/en{path}"}
+    other = "zh" if lang == "en" else "en"
+    query = f"?{request.url.query}" if request.url.query and not settings.static_site else ""
+    site = PUBLIC_SITE if settings.static_site else settings.public_base_url.rstrip("/")
     return templates.TemplateResponse(
         request=request,
         name=name,
@@ -142,6 +208,19 @@ def render(request: Request, name: str, status_code: int = 200, **context: Any) 
         context={
             "app_name": settings.app_name,
             "base": base,
+            "lang": lang,
+            "t": translator(lang),
+            # Page links carry the language; static assets and data files do not.
+            "prefix": f"{base}/en" if lang == "en" else base,
+            "switch_url": f"{base}{pair[other]}{query}",
+            "alternates": [
+                ("zh-Hans", site + pair["zh"]),
+                ("en", site + pair["en"]),
+                ("x-default", site + pair["zh"]),
+            ]
+            if status_code == 200
+            else [],
+            **labels(lang),
             "static_site": settings.static_site,
             "public_base_url": settings.public_base_url.rstrip("/"),
             "public_site": PUBLIC_SITE,
@@ -170,6 +249,7 @@ def home(
     min_context: int | None = Query(default=None, ge=1),
     open_weights: bool = False,
     session: Session = Depends(get_session),
+    lang: str = Depends(language),
 ) -> HTMLResponse:
     service = IntelService(session)
     wanted = [item for value in strength for item in _csv(value) if item in DIMENSIONS]
@@ -178,7 +258,7 @@ def home(
         min_context=min_context,
         open_weights=True if open_weights else None,
         limit=8,
-        lang="zh",
+        lang=lang,
     )
     return render(
         request,
@@ -190,13 +270,15 @@ def home(
         finder=[DIMENSIONS[item] for item in FINDER_DIMENSIONS],
         priorities=PRIORITY_TEXT,
         health=CatalogService(session).health(),
-        fresh_count=len(service.search(include_stale=False, limit=500, lang="zh")),
+        fresh_count=len(service.search(include_stale=False, limit=500, lang=lang)),
     )
 
 
 @router.get("/cost", response_class=HTMLResponse)
-def cost_page(request: Request, service: IntelService = Depends(intel)) -> HTMLResponse:
-    return render(request, "cost.html", index=service.strengths_index("zh"))
+def cost_page(
+    request: Request, service: IntelService = Depends(intel), lang: str = Depends(language)
+) -> HTMLResponse:
+    return render(request, "cost.html", index=service.strengths_index(lang))
 
 
 @router.get("/team", response_class=HTMLResponse)
@@ -248,7 +330,7 @@ def changes_page(request: Request, session: Session = Depends(get_session)) -> H
         days=history.group_by_date(events),
         total=len(events),
         limit=history.HISTORY_LIMIT,
-        labels=history.TYPE_ZH,
+        labels=history.TYPE_EN if language(request) == "en" else history.TYPE_ZH,
         # Only models that still have a profile page are linked.
         known=set(session.scalars(profiles)),
         configured=bool(get_settings().history_path),
@@ -271,6 +353,7 @@ def models(
     archive: bool = False,
     page: int = Query(default=1, ge=1),
     session: Session = Depends(get_session),
+    lang: str = Depends(language),
 ) -> HTMLResponse:
     service = IntelService(session)
     static_site = get_settings().static_site
@@ -283,7 +366,7 @@ def models(
         strength=strength,
         include_stale=archive,
         limit=1000,
-        lang="zh",
+        lang=lang,
     )
     start = (page - 1) * size
     providers = CatalogService(session).providers(None, 100, None)["data"]
@@ -299,22 +382,28 @@ def models(
         strength=strength or "",
         archive=archive,
         providers=providers,
-        index=service.strengths_index("zh"),
+        index=service.strengths_index(lang),
     )
 
 
 @router.get("/models/{slug}", response_class=HTMLResponse)
-def model_profile(request: Request, slug: str, session: Session = Depends(get_session)) -> Response:
+def model_profile(
+    request: Request,
+    slug: str,
+    session: Session = Depends(get_session),
+    lang: str = Depends(language),
+) -> Response:
     service = IntelService(session)
-    profile = service.profile(slug, "zh")
+    profile = service.profile(slug, lang)
     if not profile:
         raise HTTPException(status_code=404, detail="Model not found")
     if profile["slug"] != slug:
-        return RedirectResponse(f"/models/{profile['slug']}", status_code=307)
+        home = "/en" if lang == "en" else ""
+        return RedirectResponse(f"{home}/models/{profile['slug']}", status_code=307)
     detail = CatalogService(session).version_detail(profile["id"]) or {}
     siblings = [
         card
-        for card in service.search(provider=profile["provider"]["slug"], limit=6, lang="zh")
+        for card in service.search(provider=profile["provider"]["slug"], limit=6, lang=lang)
         if card["slug"] != slug
     ][:4]
     replacement = (
@@ -336,21 +425,29 @@ def model_profile(request: Request, slug: str, session: Session = Depends(get_se
 
 @router.get("/compare", response_class=HTMLResponse)
 def compare(
-    request: Request, models: str | None = None, service: IntelService = Depends(intel)
+    request: Request,
+    models: str | None = None,
+    service: IntelService = Depends(intel),
+    lang: str = Depends(language),
 ) -> HTMLResponse:
     identifiers = _csv(models)[:MAX_COMPARE]
-    comparison = service.compare(identifiers, "zh") if identifiers else None
-    options = service.search(include_stale=False, limit=200, lang="zh")
+    comparison = service.compare(identifiers, lang) if identifiers else None
+    options = service.search(include_stale=False, limit=200, lang=lang)
     return render(
         request, "compare.html", comparison=comparison, options=options, selected=identifiers
     )
 
 
 @router.get("/providers", response_class=HTMLResponse)
-def providers(request: Request, session: Session = Depends(get_session)) -> HTMLResponse:
-    rows = CatalogService(session).providers(None, 100, None)["data"]
+def providers(
+    request: Request, session: Session = Depends(get_session), lang: str = Depends(language)
+) -> HTMLResponse:
+    rows = [
+        {**row, "description": provider_description(row["description"], row["name"], lang)}
+        for row in CatalogService(session).providers(None, 100, None)["data"]
+    ]
     fresh: dict[str, int] = {}
-    for card in IntelService(session).search(include_stale=False, limit=500, lang="zh"):
+    for card in IntelService(session).search(include_stale=False, limit=500, lang=lang):
         fresh[card["provider"]["slug"]] = fresh.get(card["provider"]["slug"], 0) + 1
     rows.sort(key=lambda item: (-fresh.get(item["slug"], 0), item["name"].lower()))
     return render(request, "providers.html", providers=rows, fresh=fresh)
@@ -358,12 +455,16 @@ def providers(request: Request, session: Session = Depends(get_session)) -> HTML
 
 @router.get("/providers/{slug}", response_class=HTMLResponse)
 def provider_detail(
-    request: Request, slug: str, session: Session = Depends(get_session)
+    request: Request,
+    slug: str,
+    session: Session = Depends(get_session),
+    lang: str = Depends(language),
 ) -> HTMLResponse:
     detail = CatalogService(session).provider_detail(slug)
     if not detail:
         raise HTTPException(status_code=404, detail="Provider not found")
-    cards = IntelService(session).search(provider=slug, limit=500, lang="zh")
+    detail["description"] = provider_description(detail["description"], detail["name"], lang)
+    cards = IntelService(session).search(provider=slug, limit=500, lang=lang)
     return render(
         request,
         "provider.html",
@@ -374,8 +475,10 @@ def provider_detail(
 
 
 @router.get("/developers", response_class=HTMLResponse)
-def developers(request: Request, service: IntelService = Depends(intel)) -> HTMLResponse:
-    return render(request, "developers.html", index=service.strengths_index("zh"))
+def developers(
+    request: Request, service: IntelService = Depends(intel), lang: str = Depends(language)
+) -> HTMLResponse:
+    return render(request, "developers.html", index=service.strengths_index(lang))
 
 
 @router.get("/api")
@@ -463,3 +566,16 @@ def llms_txt(service: IntelService = Depends(intel)) -> str:
 
 {dimensions}
 """
+
+
+# English: every public page again under /en, served by the same handler, which reads the
+# language from the path (see ``language``). Keep this at the end of the module, so that a
+# page route added anywhere above gets its /en twin; machine endpoints are listed here.
+NOT_PAGES = {"/api", "/docs/api", "/admin", "/llms.txt", "/feed.xml"}
+for _route in [route for route in router.routes if isinstance(route, APIRoute)]:
+    if _route.path not in NOT_PAGES:
+        router.add_api_route(
+            "/en/" if _route.path == "/" else f"/en{_route.path}",
+            _route.endpoint,
+            response_class=HTMLResponse,
+        )

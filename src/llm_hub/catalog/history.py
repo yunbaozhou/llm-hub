@@ -44,6 +44,15 @@ TYPE_ZH = {
     "price_changed": "价格",
     "context_changed": "上下文窗口",
 }
+TYPE_EN = {
+    "model_added": "Added",
+    "model_removed": "Removed",
+    "status_changed": "Status",
+    "retirement_set": "Retirement date",
+    "replacement_set": "Official replacement",
+    "price_changed": "Price",
+    "context_changed": "Context window",
+}
 STATUS_ZH = {
     "announced": "已公布",
     "preview": "预览",

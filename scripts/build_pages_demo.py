@@ -6,6 +6,9 @@ needs a running service (multi-select, filters, compare, the API) is hidden.
 Every build starts from an empty database, so the change history is kept in the
 published site itself: the build reads the catalog and the history that are already
 public, records what differs in the new catalog, and publishes both again.
+
+Every page is written twice: Chinese at the root and English under ``en/``.
+Static assets and the data files under ``api/`` exist once and serve both.
 """
 
 import json
@@ -156,6 +159,12 @@ def main() -> None:
                 target.write_text(content, encoding="utf-8")
                 pages += 1
 
+            def page(relative: str, path: str) -> None:
+                """One page in both languages: ``cost/index.html`` and ``en/cost/index.html``."""
+                write(relative, get(path))
+                english = "/en/" if path == "/" else f"/en{path}"
+                write(f"en/{relative}", get(english))
+
             OUTPUT.mkdir(parents=True, exist_ok=True)
             cards = client.get("/v1/models?limit=50&include_stale=false").json()["data"]
             everything = json.loads(get("/v1/model-versions?limit=100&sort=display_name"))
@@ -170,18 +179,18 @@ def main() -> None:
             if not cards or not versions or not providers:
                 raise ValueError("Incomplete bootstrap catalog")
 
-            write("index.html", get("/"))
+            page("index.html", "/")
             for name in ("cost", "team", "route", "lifecycle"):
-                write(f"{name}/index.html", get(f"/{name}"))
-            write("models/index.html", get("/models"))
+                page(f"{name}/index.html", f"/{name}")
+            page("models/index.html", "/models")
             for version in versions:
-                write(f"models/{version['slug']}/index.html", get(f"/models/{version['slug']}"))
-            write("compare/index.html", get(f"/compare?models={SAMPLE_COMPARISON}"))
-            write("providers/index.html", get("/providers"))
+                page(f"models/{version['slug']}/index.html", f"/models/{version['slug']}")
+            page("compare/index.html", f"/compare?models={SAMPLE_COMPARISON}")
+            page("providers/index.html", "/providers")
             for provider in providers:
                 slug = provider["slug"]
-                write(f"providers/{slug}/index.html", get(f"/providers/{slug}"))
-            write("developers/index.html", get("/developers"))
+                page(f"providers/{slug}/index.html", f"/providers/{slug}")
+            page("developers/index.html", "/developers")
             write("llms.txt", get("/llms.txt"))
 
             # A static, read-only data API: the whole catalog, one file per model id,
@@ -204,7 +213,7 @@ def main() -> None:
                 history.atom_feed(changes["events"], changes["site"], changes["generated_at"]),
             )
             settings.history_path = str(OUTPUT / "api" / "changes.json")
-            write("changes/index.html", get("/changes"))
+            page("changes/index.html", "/changes")
     finally:
         settings.base_path, settings.static_site, settings.history_path = previous
 

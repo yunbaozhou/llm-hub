@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}{{ '没有这个页面' if status_code == 404 else '请求没有完成' }} · {{ app_name }}{% endblock %}
+{% block title %}{{ t("没有这个页面") if status_code == 404 else t("请求没有完成") }} · {{ app_name }}{% endblock %}
 {% block main %}
 <header class="page-head">
-  <h1>{{ '没有这个页面' if status_code == 404 else '请求没有完成' }}</h1>
-  <p class="lede">{% if status_code == 404 %}地址可能写错了，或者这个模型不在目录里。{% else %}服务返回了 {{ status_code }}。稍后再试一次。{% endif %}</p>
-  <p class="profile-actions"><a class="button" href="{{ base }}/models">查找模型</a><a class="link" href="{{ base }}/">回到选型</a></p>
+  <h1>{{ t("没有这个页面") if status_code == 404 else t("请求没有完成") }}</h1>
+  <p class="lede">{% if status_code == 404 %}{{ t("地址可能写错了，或者这个模型不在目录里。") }}{% else %}{{ t("服务返回了 {status}。稍后再试一次。", status=status_code) }}{% endif %}</p>
+  <p class="profile-actions"><a class="button" href="{{ prefix }}/models">{{ t("查找模型") }}</a><a class="link" href="{{ prefix }}/">{{ t("回到选型") }}</a></p>
 </header>
 {% endblock %}

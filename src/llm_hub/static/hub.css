@@ -430,3 +430,25 @@ textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--line); borde
   .changes td:nth-child(2) { margin-top: 6px; color: var(--ink-3); font-size: 0.8125rem; }
   .changes td:nth-child(4)::before { content: "→ "; color: var(--ink-3); }
 }
+
+/* Language */
+.lang { padding: 4px 0; color: var(--ink-3); font-size: 0.875rem; text-decoration: none; white-space: nowrap; }
+.lang:hover { color: var(--ink); }
+.theme + .lang { margin-left: -14px; }
+/* English labels run longer than the Chinese ones these columns were sized for. */
+:lang(en) .compare thead td, :lang(en) .compare tbody th[scope="row"] { width: 14em; }
+:lang(en) .team td:last-child a { white-space: nowrap; }
+:lang(en) .team tbody th:has(small) { min-width: 13em; white-space: normal; }
+:lang(en) .team tbody th:has(small) ~ td:nth-child(3) { min-width: 17em; }
+@media (max-width: 600px) {
+  /* Wide tables scroll inside themselves instead of widening the page, and keep readable columns. */
+  :lang(en) table.reference:not(.team), :lang(en) table.bench { display: block; overflow-x: auto; }
+  :lang(en) table.reference:not(.team) td:not(.num) { min-width: 10em; }
+  :lang(en) table.reference:not(.team) tbody th:has(> code) { min-width: 10.5em; white-space: normal; overflow-wrap: anywhere; }
+  :lang(en) table.bench th[scope="row"] { min-width: 11em; }
+  :lang(en) table.bench td { white-space: nowrap; }
+  :lang(en) .compare thead td, :lang(en) .compare tbody th[scope="row"] { width: 9.5em; }
+}
+@media print {
+  .lang { display: none !important; }
+}

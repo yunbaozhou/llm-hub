@@ -179,8 +179,8 @@ def test_summaries_are_short_sentences_built_from_the_values() -> None:
 
 
 def test_status_words_match_the_ones_the_pages_use() -> None:
-    assert history.STATUS_ZH == web.STATUS_LABELS
-    assert set(history.TYPE_ZH) == set(history.EVENT_TYPES)
+    assert history.STATUS_ZH == {key: text["zh"] for key, text in web.STATUS_LABELS.items()}
+    assert set(history.TYPE_ZH) == set(history.TYPE_EN) == set(history.EVENT_TYPES)
 
 
 def test_unchanged_models_and_noisy_fields_produce_nothing() -> None:

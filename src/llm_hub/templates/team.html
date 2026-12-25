@@ -1,37 +1,37 @@
 {% extends "base.html" %}
-{% block title %}配编队 · {{ app_name }}{% endblock %}
+{% block title %}{{ t("配编队") }} · {{ app_name }}{% endblock %}
 {% block main %}
 <header class="page-head">
-  <h1>配编队</h1>
-  <p class="lede">多智能体系统里让每个角色都用最贵的模型，是成本失控最快的方式。选出你的角色，这里给每个角色配一个模型和跨厂商的备用模型，并生成可以直接粘贴的路由表。</p>
+  <h1>{{ t("配编队") }}</h1>
+  <p class="lede">{{ t("多智能体系统里让每个角色都用最贵的模型，是成本失控最快的方式。选出你的角色，这里给每个角色配一个模型和跨厂商的备用模型，并生成可以直接粘贴的路由表。") }}</p>
 </header>
 <form class="desk" id="team-form">
   <fieldset class="chips">
-    <legend>队伍里有哪些角色</legend>
+    <legend>{{ t("队伍里有哪些角色") }}</legend>
     {% for role in roles %}
-    <label class="chip"><input type="checkbox" name="role" value="{{ role.id }}"{% if role.id in ('planner', 'coder', 'extractor') %} checked{% endif %}><span title="{{ role.description_zh }}">{{ role.zh }}</span></label>
+    <label class="chip"><input type="checkbox" name="role" value="{{ role.id }}"{% if role.id in ('planner', 'coder', 'extractor') %} checked{% endif %}><span title="{{ role['description_' ~ lang] }}">{{ role[lang] }}</span></label>
     {% endfor %}
   </fieldset>
   <fieldset class="segmented">
-    <legend>看重什么</legend>
-    <label><input type="radio" name="priority" value="" checked><span>按角色默认</span></label>
-    <label><input type="radio" name="priority" value="quality"><span>全部质量优先</span></label>
-    <label><input type="radio" name="priority" value="balanced"><span>全部均衡</span></label>
-    <label><input type="radio" name="priority" value="budget"><span>全部省钱优先</span></label>
-    <p class="segmented-rule">默认下，规划和审查看质量，编码、研究、写作求均衡，抽取和摘要求省钱。</p>
+    <legend>{{ t("看重什么") }}</legend>
+    <label><input type="radio" name="priority" value="" checked><span>{{ t("按角色默认") }}</span></label>
+    <label><input type="radio" name="priority" value="quality"><span>{{ t("全部质量优先") }}</span></label>
+    <label><input type="radio" name="priority" value="balanced"><span>{{ t("全部均衡") }}</span></label>
+    <label><input type="radio" name="priority" value="budget"><span>{{ t("全部省钱优先") }}</span></label>
+    <p class="segmented-rule">{{ t("默认下，规划和审查看质量，编码、研究、写作求均衡，抽取和摘要求省钱。") }}</p>
   </fieldset>
   <div class="constraints">
-    <label class="check"><input type="checkbox" name="open_weights" value="true">只用开放权重模型</label>
+    <label class="check"><input type="checkbox" name="open_weights" value="true">{{ t("只用开放权重模型") }}</label>
   </div>
   <details class="workload">
-    <summary>只从我有的模型里配</summary>
+    <summary>{{ t("只从我有的模型里配") }}</summary>
     <label class="field field-wide">
-      <span>每行一个或用逗号分隔。留空时从整个目录里选。</span>
+      <span>{{ t("每行一个或用逗号分隔。留空时从整个目录里选。") }}</span>
       <textarea name="models" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="claude-sonnet-5-6&#10;gpt-6.2-sol&#10;gemini-helium"></textarea>
     </label>
   </details>
 </form>
 <section id="team-output" aria-live="polite">
-  <div class="empty"><h3>需要 JavaScript 来计算</h3><p>也可以调用接口：<code>GET /v1/teams?roles=planner,coder,extractor</code>，或 MCP 工具 <code>plan_agent_team</code>。</p></div>
+  <div class="empty"><h3>{{ t("需要 JavaScript 来计算") }}</h3><p>{% set call %}<code>GET /v1/teams?roles=planner,coder,extractor</code>{% endset %}{% set tool %}<code>plan_agent_team</code>{% endset %}{{ t("也可以调用接口：{call}，或 MCP 工具 {tool}。", call=call, tool=tool) }}</p></div>
 </section>
 {% endblock %}

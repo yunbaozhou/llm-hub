@@ -1,0 +1,197 @@
+/* Interface texts for hub.js and desk.js.
+
+   Chinese is the source language: the scripts write the Chinese string and pass it through
+   LLMHubT(zh, vars, context). On Chinese pages the source comes back; on English pages
+   (<html lang="en">) the entry below does. {name} placeholders are filled from vars.
+   An entry may be a [one, other] pair chosen by vars.count, and a word that needs a second
+   English form in one place is stored under "source|context".
+
+   Keep the table plain JSON (double quotes, no trailing comma): tests/test_i18n.py reads it,
+   checks that every string the scripts use has an entry, and keeps entries shared with the
+   server-side table (src/llm_hub/i18n.py) identical. */
+(() => {
+  "use strict";
+
+  const EN = {
+    "、": ", ",
+    "，": ", ",
+    "：": ": ",
+    "（{amount}）": " ({amount})",
+
+    "对比": "Compare",
+    "加入对比": "Add to compare",
+    "已选": "Selected",
+    "最多 {max} 个": "{max} at most",
+    "已复制": "Copied",
+    "复制失败，请手动选择": "Copy failed. Select the text yourself.",
+    "复制 API ID": "Copy API ID",
+    "复制 JSON": "Copy JSON",
+    "路径需要以 /v1/ 开头。": "The path must start with /v1/.",
+    "请求中…": "Sending…",
+    "{status} 成功，用时 {ms} 毫秒": "{status} OK in {ms} ms",
+    "{status} 失败，用时 {ms} 毫秒": "{status} failed in {ms} ms",
+    "请求没有发出去。检查服务是否在运行，然后重新发送。": "The request was not sent. Check that the service is running, then send it again.",
+    "目录数据没有加载成功，页面显示的是不含实时计算的版本。刷新页面再试。": "The catalog data did not load, so this page shows the version without live calculation. Reload the page to try again.",
+
+    "文本": "Text",
+    "图片": "Image",
+    "音频": "Audio",
+    "视频": "Video",
+    "文件": "File",
+    "工具调用": "Tool calling",
+    "结构化输出": "Structured output",
+    "流式输出": "Streaming",
+    "批处理": "Batch",
+    "提示缓存": "Prompt caching",
+    "微调": "Fine-tuning",
+    "开放权重": "Open weights",
+    "受限开放": "Restricted access",
+    "仅 API": "API only",
+    "未说明": "Not stated",
+    "已公布": "Announced",
+    "预览": "Preview",
+    "可用": "Available",
+    "旧版": "Legacy",
+    "已废弃": "Deprecated",
+    "已下线": "Retired",
+    "待确认": "Unconfirmed",
+    "基准实测": "Measured",
+    "厂商声明": "Provider statement",
+    "规格推导": "Derived from specs",
+
+    "未收录": "Not recorded",
+    "价格未收录": "Price not recorded",
+    "未实测": "Not measured",
+    "没有实测": "Not measured",
+    "还没有实测": "Not measured yet",
+    "未核验": "Not verified",
+    "没有证据": "No evidence",
+    "首选": "Primary",
+    "备用 {order}": "Fallback {order}",
+    "模型|column": "Model",
+    "上下文": "Context",
+    "成本": "Cost",
+    "单价": "Price",
+    "能力指数": "Capability index",
+    "独立能力指数": "Independent capability index",
+    "参考用量": "Reference workload",
+    "你的用量": "Your workload",
+    "{amount} / 月": "{amount} a month",
+    "{input} 入 · {output} 出": "{input} in · {output} out",
+    "每百万 tokens，首档": "Per million tokens, first tier",
+    "所依据的规格来源": "Spec source",
+    "官方建议改用 {model}。": "The provider recommends {model} instead.",
+
+    "识别为：{list}。不对的话，直接点下面的选项。": "Read as: {list}. If that is wrong, pick from the options below.",
+    "没有从这句话里识别出明确的要求，直接点下面的选项。": "No clear requirement was recognized in this sentence. Pick from the options below.",
+    "综合能力": "General capability",
+    "换个条件再试": "Try different conditions",
+    "去掉一项长处，或放宽上下文、开放权重、看图这些约束。": "Remove a strength, or relax the context, open-weights or image constraint.",
+    "{label}：{rule}在 {count} 个有证据的模型里选出。": ["{label}: {rule} Chosen from {count} model with evidence.", "{label}: {rule} Chosen from {count} models with evidence."],
+    "按参考用量约 {amount} / 月{native}": "About {amount} a month{native} for the reference workload",
+    "按你的用量约 {amount} / 月{native}": "About {amount} a month{native} for your workload",
+    "在 {total} 个有实测的在售模型中排第 {place}。{source}": "Ranked {place} of {total} measured models in service. {source}",
+    "换个取舍": "Other trade-offs",
+    "更便宜": "Cheaper",
+    "证据更强|label": "Stronger evidence",
+    "它不可用时": "If it is unavailable",
+    "备用模型来自其他厂商，避免同一家故障时一起失效。": "Fallbacks come from other providers, so one outage cannot take them out together.",
+    "全部候选": "All candidates",
+    "和首选比：{difference}": "Against the primary: {difference}",
+    "有证据的要求更少（{matched}/{wanted}）": "evidence for fewer requirements ({matched}/{wanted})",
+    "证据更强": "stronger evidence",
+    "证据更弱": "weaker evidence",
+    "证据相同": "same evidence",
+    "证据相同，指数高 {gap}": "same evidence, index {gap} higher",
+    "证据相同，指数低 {gap}": "same evidence, index {gap} lower",
+    "没有价格记录": "no price on record",
+    "价格相同": "same price",
+    "贵 {times} 倍": "{times}× the price",
+    "贵 {percent}%": "{percent}% more expensive",
+    "便宜 {percent}%": "{percent}% cheaper",
+
+    "没有可比价的模型": "No models to price",
+    "换一项长处，或清空筛选。": "Choose another strength, or clear the filter.",
+    "{count} 个模型，从便宜到贵": ["{count} model", "{count} models, cheapest first"],
+    "每月 {requests} 次请求，每次输入 {input}、输出 {output} tokens。人民币价格按 1 美元 = 7 元的固定参考汇率折算，只用于并排比较。": "{requests} requests a month, each with {input} input and {output} output tokens. CNY prices are converted at a fixed reference rate of 7 CNY to 1 USD, for side-by-side comparison only.",
+    "每月": "Per month",
+    "相对成本": "Relative cost",
+    "每次请求": "Per request",
+    "适用档位与说明": "Tier applied and notes",
+    "单次输入超过 {size} 的档位": "tier for requests over {size} input tokens",
+    "单次输入不超过 {size} 的档位": "tier for requests up to {size} input tokens",
+    "{date} 前有效的价格": "price valid until {date}",
+    "{date} 起的价格": "price from {date}",
+    "非高峰时段": "off-peak hours",
+    "标准档": "Standard tier",
+    "统一价": "Flat price",
+
+    "先选至少一个角色": "Pick at least one role",
+    "勾选队伍里实际存在的角色。": "Tick the roles your team really has.",
+    "需要：{list}": "Needs: {list}",
+    "没有其他厂商的候选": "No candidates from other providers",
+    "目录里没有找到：{list}。其余 {count} 个模型参与配置。": ["Not in the catalog: {list}. The remaining {count} model is used.", "Not in the catalog: {list}. The remaining {count} models are used."],
+    "{count} 个角色的配置": ["Models for {count} role", "Models for {count} roles"],
+    "每个角色单独决策。备用模型优先取其他厂商里同样符合要求的。": "Each role is decided on its own. Fallbacks prefer models from other providers that meet the same requirements.",
+    "每个角色单独决策。备用模型优先取其他厂商里同样符合要求的；只在你给的模型里选。": "Each role is decided on its own. Fallbacks prefer models from other providers that meet the same requirements, chosen only from the models you gave.",
+    "角色": "Role",
+    "用这个模型": "Use this model",
+    "为什么": "Why",
+    "不可用时": "If unavailable",
+    "路由表": "Routing table",
+    "角色到模型的映射，带备用顺序。可以直接放进你的智能体框架配置。": "Maps each role to a model, with fallbacks in order. It can go straight into your agent framework's configuration.",
+
+    "先贴入你能用的模型": "Paste the models you can use first",
+    "每行一个模型 ID。": "One model ID per line.",
+    "没有排进来的": "Left out",
+    "这些不会出现在路由里。": "These do not appear in the route.",
+    "清单里没有可用的模型": "No usable model in the list",
+    "可以加一个其他厂商的，例如 {model}（{id}）。": "Consider adding one from another provider, for example {model} ({id}).",
+    "{date} 下线。": "Retires {date}.",
+    "先用 {model}": "Call {model} first",
+    "每一步回退尽量换一家厂商，已废弃的排在最后。": "Each fallback step changes provider where possible, and deprecated models go last.",
+    "已废弃的排在最后。": "Deprecated models go last.",
+    "顺序": "Order",
+    "路由配置": "Routing configuration",
+    "沿用你自己的写法，可以直接放进网关或路由器的主备配置。": "Kept in your own spelling. It can go straight into the primary and fallback settings of your gateway or router.",
+
+    "没有找到「{query}」。检查拼写，或到{catalog}里找。它也可能是还没收录的新模型。": "“{query}” was not found. Check the spelling, or look in the {catalog}. It may also be a new model that is not recorded yet.",
+    "模型目录": "model catalog",
+    "{date} 下线，还剩 {count} 天。": ["Retires {date}, {count} day left.", "Retires {date}, {count} days left."],
+    "已于 {date} 下线。": "Retired on {date}.",
+    "官方建议改用 {model}（{id}）。": "The provider recommends {model} ({id}) instead.",
+    "官方建议改用 {id}（目录里还没有这个型号）。": "The provider recommends {id} instead, which is not in the catalog yet.",
+    "按同样的长处在当前模型里选，会是 {model}。": "Choosing among current models for the same strengths gives {model}.",
+    "按同样的长处在当前模型里选，会是 {model}，备用 {fallbacks}。": "Choosing among current models for the same strengths gives {model}. Fallbacks: {fallbacks}.",
+
+    "选择一个模型": "Choose a model",
+    "移除": "Remove",
+    "移除 {name}": "Remove {name}",
+    "长处": "Strengths",
+    "独立实测（Epoch AI，CC BY 4.0）": "Independent measurements (Epoch AI, CC BY 4.0)",
+    "{setting} 档": "{setting} setting",
+    "规格": "Specs",
+    "状态": "Status",
+    "最大输出": "Max output",
+    "输入": "Input",
+    "输出": "Output",
+    "接口特性": "API features",
+    "权重": "Weights",
+    "价格（每百万 tokens，首档）": "Price (per million tokens, first tier)",
+    "参考用量每月": "Reference workload, per month",
+    "数据": "Data",
+    "最近核验": "Last verified"
+  };
+
+  const english = document.documentElement.lang.toLowerCase().startsWith("en");
+
+  window.LLMHubT = (zh, vars, context) => {
+    let text = zh;
+    if (english) {
+      const entry = EN[context ? `${zh}|${context}` : zh];
+      if (Array.isArray(entry)) text = entry[vars && vars.count === 1 ? 0 : 1];
+      else if (entry != null) text = entry;
+    }
+    return vars ? text.replace(/\{(\w+)\}/g, (match, key) => (key in vars ? vars[key] : match)) : text;
+  };
+})();

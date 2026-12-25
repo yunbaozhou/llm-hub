@@ -1,96 +1,96 @@
 {% extends "base.html" %}
-{% from "_macros.html" import model_row, legend %}
-{% block title %}{{ app_name }} · 该用哪个模型，直接给你答案{% endblock %}
+{% from "_macros.html" import model_row, legend with context %}
+{% block title %}{{ app_name }} · {{ t("该用哪个模型，直接给你答案") }}{% endblock %}
 {% block main %}
 <section class="hero">
-  <h1>该用哪个模型，<br>直接给你答案。</h1>
-  <p class="lede">说出要做的事和你看重什么，这里给出一个选择、选它的理由，以及出问题时的备用方案。每条理由都能点开来源。</p>
+  <h1>{{ t("该用哪个模型，") }}<br>{{ t("直接给你答案。") }}</h1>
+  <p class="lede">{{ t("说出要做的事和你看重什么，这里给出一个选择、选它的理由，以及出问题时的备用方案。每条理由都能点开来源。") }}</p>
 </section>
 
-<form class="desk" id="desk-form" method="get" action="{{ base }}/">
+<form class="desk" id="desk-form" method="get" action="{{ prefix }}/">
   <label class="field field-wide">
-    <span>用一句话描述任务（可选）</span>
-    <input type="text" name="task" maxlength="200" autocomplete="off" placeholder="例如：从扫描的发票图片里抽取字段，量很大，要便宜">
+    <span>{{ t("用一句话描述任务（可选）") }}</span>
+    <input type="text" name="task" maxlength="200" autocomplete="off" placeholder="{{ t("例如：从扫描的发票图片里抽取字段，量很大，要便宜") }}">
   </label>
   <p class="source-note task-read" id="task-read" aria-live="polite"></p>
   <fieldset class="chips">
-    <legend>或者直接选（可多选）</legend>
+    <legend>{{ t("或者直接选（可多选）") }}</legend>
     {% for item in finder %}
-    <label class="chip"><input type="checkbox" name="strength" value="{{ item.id }}"{% if item.id in wanted %} checked{% endif %}><span title="{{ item.description_zh }}">{{ item.zh }}</span></label>
+    <label class="chip"><input type="checkbox" name="strength" value="{{ item.id }}"{% if item.id in wanted %} checked{% endif %}><span title="{{ item.description(lang) }}">{{ item.label(lang) }}</span></label>
     {% endfor %}
   </fieldset>
   <fieldset class="segmented">
-    <legend>看重什么</legend>
+    <legend>{{ t("看重什么") }}</legend>
     {% for id, text in priorities.items() %}
-    <label><input type="radio" name="priority" value="{{ id }}"{% if id == 'balanced' %} checked{% endif %}><span>{{ text.label.zh }}</span></label>
+    <label><input type="radio" name="priority" value="{{ id }}"{% if id == 'balanced' %} checked{% endif %}><span>{{ text.label[lang] }}</span></label>
     {% endfor %}
-    <p class="segmented-rule" id="priority-rule">{{ priorities.balanced.rule.zh }}</p>
+    <p class="segmented-rule" id="priority-rule">{{ priorities.balanced.rule[lang] }}</p>
   </fieldset>
   <div class="constraints">
-    <label>上下文不少于
+    <label>{{ t("上下文不少于") }}
       <select name="min_context">
-        <option value="">不限</option>
-        {% for value, label in [(200000, '20 万'), (500000, '50 万'), (1000000, '100 万')] %}
-        <option value="{{ value }}"{% if min_context == value %} selected{% endif %}>{{ label }} tokens</option>
+        <option value="">{{ t("不限") }}</option>
+        {% for value in [200000, 500000, 1000000] %}
+        <option value="{{ value }}"{% if min_context == value %} selected{% endif %}>{{ value|tokens }} tokens</option>
         {% endfor %}
       </select>
     </label>
-    <label class="check"><input type="checkbox" name="open_weights" value="true"{% if open_weights %} checked{% endif %}>只看开放权重</label>
-    <label class="check"><input type="checkbox" name="vision" value="true">必须能看图</label>
+    <label class="check"><input type="checkbox" name="open_weights" value="true"{% if open_weights %} checked{% endif %}>{{ t("只看开放权重") }}</label>
+    <label class="check"><input type="checkbox" name="vision" value="true">{{ t("必须能看图") }}</label>
   </div>
   <details class="workload">
-    <summary>按我的用量算成本，设预算上限</summary>
+    <summary>{{ t("按我的用量算成本，设预算上限") }}</summary>
     <div class="workload-fields">
-      <label class="field"><span>每次请求输入 tokens</span><input type="number" name="input_tokens" min="0" step="100" placeholder="3000" inputmode="numeric"></label>
-      <label class="field"><span>每次请求输出 tokens</span><input type="number" name="output_tokens" min="0" step="100" placeholder="1000" inputmode="numeric"></label>
-      <label class="field"><span>每月请求数</span><input type="number" name="requests" min="1" step="1000" placeholder="1000" inputmode="numeric"></label>
-      <label class="field"><span>输入中命中缓存的比例 %</span><input type="number" name="cached" min="0" max="100" step="5" placeholder="0" inputmode="numeric"></label>
-      <label class="field"><span>每月预算上限（美元）</span><input type="number" name="budget" min="0" step="1" placeholder="不限" inputmode="decimal"></label>
+      <label class="field"><span>{{ t("每次请求输入 tokens") }}</span><input type="number" name="input_tokens" min="0" step="100" placeholder="3000" inputmode="numeric"></label>
+      <label class="field"><span>{{ t("每次请求输出 tokens") }}</span><input type="number" name="output_tokens" min="0" step="100" placeholder="1000" inputmode="numeric"></label>
+      <label class="field"><span>{{ t("每月请求数") }}</span><input type="number" name="requests" min="1" step="1000" placeholder="1000" inputmode="numeric"></label>
+      <label class="field"><span>{{ t("输入中命中缓存的比例 %") }}</span><input type="number" name="cached" min="0" max="100" step="5" placeholder="0" inputmode="numeric"></label>
+      <label class="field"><span>{{ t("每月预算上限（美元）") }}</span><input type="number" name="budget" min="0" step="1" placeholder="{{ t("不限") }}" inputmode="decimal"></label>
     </div>
-    <p class="source-note">不填时按参考用量比价：每月 1,000 次请求，每次输入 3,000、输出 1,000 tokens。</p>
+    <p class="source-note">{{ t("不填时按参考用量比价：每月 1,000 次请求，每次输入 3,000、输出 1,000 tokens。") }}</p>
   </details>
-  <noscript><button class="button" type="submit">查看结果</button></noscript>
+  <noscript><button class="button" type="submit">{{ t("查看结果") }}</button></noscript>
 </form>
 
 <section class="results" id="answer" aria-live="polite" aria-labelledby="results-title">
   <header class="section-head">
-    <h2 id="results-title">{% if wanted %}{% for id in wanted %}{{ DIMENSIONS[id].zh }}{% if not loop.last %} + {% endif %}{% endfor %}{% else %}当前旗舰{% endif %}</h2>
-    <p>{% if wanted %}{{ result.total_matches }} 个模型有相关证据，按命中项数和证据强弱排列。{% else %}还没有选任务。下面按独立综合指数和核验时间列出近期核验过的模型。{% endif %}</p>
+    <h2 id="results-title">{% if wanted %}{% for id in wanted %}{{ DIMENSIONS[id].label(lang) }}{% if not loop.last %} + {% endif %}{% endfor %}{% else %}{{ t("当前旗舰") }}{% endif %}</h2>
+    <p>{% if wanted %}{{ t("{count} 个模型有相关证据，按命中项数和证据强弱排列。", count=result.total_matches) }}{% else %}{{ t("还没有选任务。下面按独立综合指数和核验时间列出近期核验过的模型。") }}{% endif %}</p>
   </header>
   {% if result.data %}
   <ol class="ledger">{% for item in result.data %}{{ model_row(item, base, item.rank) }}{% endfor %}</ol>
   {% else %}
-  <div class="empty"><h3>没有模型同时满足这些条件</h3><p>去掉一项长处或放宽约束再试。</p></div>
+  <div class="empty"><h3>{{ t("没有模型同时满足这些条件") }}</h3><p>{{ t("去掉一项长处或放宽约束再试。") }}</p></div>
   {% endif %}
 </section>
 
 <section class="reading" aria-labelledby="reading-title">
   <header class="section-head">
-    <h2 id="reading-title">答案是怎么来的</h2>
-    <p>这里不给模型打分。先看哪些模型对你要的长处有证据，再按你看重的东西在它们之间选；证据相同时，看 Epoch AI 的独立能力指数。圆点的墨色深浅就是证据强弱；没有圆点表示目录里没有证据，不代表模型做不到。</p>
+    <h2 id="reading-title">{{ t("答案是怎么来的") }}</h2>
+    <p>{{ t("这里不给模型打分。先看哪些模型对你要的长处有证据，再按你看重的东西在它们之间选；证据相同时，看 Epoch AI 的独立能力指数。圆点的墨色深浅就是证据强弱；没有圆点表示目录里没有证据，不代表模型做不到。") }}</p>
   </header>
   {{ legend() }}
 </section>
 
 <section class="agents" aria-labelledby="agents-title">
   <header class="section-head">
-    <h2 id="agents-title">让智能体自己来问</h2>
-    <p>同一套规则通过 MCP、REST 和一份可直接下载的目录文件提供。智能体可以要一个答案、给一支多智能体队伍配模型，或者在调用前检查某个模型 ID 是否还有效。</p>
+    <h2 id="agents-title">{{ t("让智能体自己来问") }}</h2>
+    <p>{{ t("同一套规则通过 MCP、REST 和一份可直接下载的目录文件提供。智能体可以要一个答案、给一支多智能体队伍配模型，或者在调用前检查某个模型 ID 是否还有效。") }}</p>
   </header>
   <div class="snippets">
     <figure>
-      <figcaption>整份目录（JSON，可离线决策）</figcaption>
+      <figcaption>{{ t("整份目录（JSON，可离线决策）") }}</figcaption>
       <pre><code>{{ public_base_url if not static_site else 'https://yunbaozhou.github.io/llm-hub' }}{{ '/api/catalog.json' if static_site else '/v1/catalog' }}</code></pre>
-      <button class="copy" type="button" data-copy="{{ public_base_url if not static_site else 'https://yunbaozhou.github.io/llm-hub' }}{{ '/api/catalog.json' if static_site else '/v1/catalog' }}">复制</button>
+      <button class="copy" type="button" data-copy="{{ public_base_url if not static_site else 'https://yunbaozhou.github.io/llm-hub' }}{{ '/api/catalog.json' if static_site else '/v1/catalog' }}">{{ t("复制") }}</button>
     </figure>
     <figure>
-      <figcaption>本地 MCP（stdio，自带数据）</figcaption>
+      <figcaption>{{ t("本地 MCP（stdio，自带数据）") }}</figcaption>
       <pre><code>uvx --from git+https://github.com/yunbaozhou/llm-hub llm-hub mcp</code></pre>
-      <button class="copy" type="button" data-copy="uvx --from git+https://github.com/yunbaozhou/llm-hub llm-hub mcp">复制</button>
+      <button class="copy" type="button" data-copy="uvx --from git+https://github.com/yunbaozhou/llm-hub llm-hub mcp">{{ t("复制") }}</button>
     </figure>
   </div>
-  <p class="more"><a href="{{ base }}/developers">查看全部工具与接口</a></p>
+  <p class="more"><a href="{{ prefix }}/developers">{{ t("查看全部工具与接口") }}</a></p>
 </section>
 
-<p class="tally">收录 {{ health.providers }} 家厂商的 {{ health.model_versions }} 个模型版本，其中 {{ fresh_count }} 个在近一年内核验过且仍在服务。最近核验：{{ health.last_verified_at|day }}。</p>
+<p class="tally">{{ t("收录 {providers} 家厂商的 {versions} 个模型版本，其中 {fresh} 个在近一年内核验过且仍在服务。最近核验：{date}。", providers=health.providers, versions=health.model_versions, fresh=fresh_count, date=health.last_verified_at|day) }}</p>
 {% endblock %}
