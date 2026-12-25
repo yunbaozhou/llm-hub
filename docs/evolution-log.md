@@ -210,7 +210,7 @@ LLM Hub 是**模型决策层**：把「该用哪个模型」这个判断从人�
 
 **下次跟进。**
 
-1. Epoch 把这两个型号叫作「Mistral 5 Flash Preview」「Mistral 5 Nano Preview」。实测同步后确认它们匹配上了；匹配不上就需要改匹配代码，写进汇报。
+1. 实测同步的结果：两个 Mistral 5 型号已匹配到 FrontierMath 和 SimpleQA Verified，但没有拿到 Epoch 综合指数，因为 Epoch 在指数表里把它们叫作「Mistral 5 Flash Preview」「Mistral 5 Nano Preview」，所以它们仍会出现在「已实测而目录没有」的清单里，不需要重复补录。不建议为此放宽名称匹配：清单里的「Mistral Large 4 Preview」可能是和正式版不同的早期版本，去掉「Preview」再匹配会把成绩记到别的模型头上。等 Epoch 改名或官方给出带 preview 的 API ID 再处理。
 2. 清单上仍在售、还没补的：Claude Sonnet 5.5、GPT-6 Sol（官方页都还在列），其次是 Meta、腾讯、Amazon 等。
 3. Google 四个通用模型的输入模态：官方[选型页](https://aistudio.google.com/docs/choosing-a-model)写明通用 Gemini 模型都接受文本、图片、音频、视频和 PDF，可以据此补上 Carbon、Neon、Helium、3.5 Flash-Lite 的 `input_modalities`。
 4. 生命周期待登记（Mistral 模型页的下线表）：`mistral-large-2411` 2026-02-27 废弃、2026-05-31 下线；`mistral-medium-2505` 2026-05-22 废弃、2026-08-31 下线；二者和已登记的 `pixtral-large-2411` 的官方替代都是 Mistral Medium 3.5。
