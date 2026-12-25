@@ -19,8 +19,8 @@
  "coverage": {
   "epoch-capabilities-index": {
    "rows": 292,
-   "matched_rows": 67,
-   "models": 59
+   "matched_rows": 71,
+   "models": 61
   },
   "mirrorcode": {
    "rows": 59,
@@ -194,6 +194,14 @@
    "released": "2026-10-23"
   },
   {
+   "model": "mistral-ai-mistral-5-flash",
+   "benchmark": "epoch-capabilities-index",
+   "score": 160.1,
+   "setting": "",
+   "epoch_model": "Mistral 5 Flash Preview",
+   "released": "2026-12-17"
+  },
+  {
    "model": "anthropic-claude-haiku-5-5",
    "benchmark": "epoch-capabilities-index",
    "score": 160.1,
@@ -208,6 +216,14 @@
    "setting": "",
    "epoch_model": "Qwen4-Max",
    "released": "2026-11-16"
+  },
+  {
+   "model": "deepseek-deepseek-flash",
+   "benchmark": "epoch-capabilities-index",
+   "score": 158.8,
+   "setting": "",
+   "epoch_model": "DeepSeek V4.1 Flash 1017",
+   "released": "2026-10-17"
   },
   {
    "model": "moonshot-ai-kimi-k3",
@@ -242,20 +258,20 @@
    "released": "2026-11-23"
   },
   {
+   "model": "mistral-ai-mistral-5-nano",
+   "benchmark": "epoch-capabilities-index",
+   "score": 157.4,
+   "setting": "",
+   "epoch_model": "Mistral 5 Nano Preview",
+   "released": "2026-12-17"
+  },
+  {
    "model": "openai-gpt-6-luna",
    "benchmark": "epoch-capabilities-index",
    "score": 156.9,
    "setting": "",
    "epoch_model": "GPT-6 Luna",
    "released": "2026-09-22"
-  },
-  {
-   "model": "deepseek-deepseek-flash",
-   "benchmark": "epoch-capabilities-index",
-   "score": 156.7,
-   "setting": "",
-   "epoch_model": "DeepSeek V4.1 Flash",
-   "released": "2026-09-09"
   },
   {
    "model": "xai-grok-4-7",
@@ -266,20 +282,20 @@
    "released": "2026-09-21"
   },
   {
+   "model": "deepseek-deepseek-v4-pro",
+   "benchmark": "epoch-capabilities-index",
+   "score": 155.7,
+   "setting": "",
+   "epoch_model": "DeepSeek V4 Pro 0813",
+   "released": "2026-08-13"
+  },
+  {
    "model": "mistral-ai-mistral-large-4-0",
    "benchmark": "epoch-capabilities-index",
    "score": 153.9,
    "setting": "",
    "epoch_model": "Mistral Large 4",
    "released": "2026-10-29"
-  },
-  {
-   "model": "deepseek-deepseek-v4-pro",
-   "benchmark": "epoch-capabilities-index",
-   "score": 149.9,
-   "setting": "",
-   "epoch_model": "DeepSeek-V4-Pro",
-   "released": "2026-04-24"
   },
   {
    "model": "minimax-minimax-m3",
@@ -1589,18 +1605,6 @@
    "score": 154.8
   },
   {
-   "model": "Mistral 5 Flash Preview",
-   "organization": "Mistral AI,Nvidia",
-   "released": "2026-12-17",
-   "score": 160.1
-  },
-  {
-   "model": "Mistral 5 Nano Preview",
-   "organization": "Mistral AI,Nvidia",
-   "released": "2026-12-17",
-   "score": 157.4
-  },
-  {
    "model": "Muse Ember 1.1",
    "organization": "Meta AI",
    "released": "2026-12-08",
@@ -1641,12 +1645,6 @@
    "organization": "Tencent",
    "released": "2026-11-04",
    "score": 160.3
-  },
-  {
-   "model": "DeepSeek V4.1 Flash 1017",
-   "organization": "DeepSeek",
-   "released": "2026-10-17",
-   "score": 158.8
   },
   {
    "model": "Muse Spark Open",
