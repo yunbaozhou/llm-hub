@@ -1,9 +1,10 @@
 {
   "provider": {"slug": "xai", "name": "xAI", "headquarters": "United States", "website": "https://x.ai"},
-  "verified_at": "2026-12-24",
+  "verified_at": "2026-12-25",
   "sources": {
     "docs": {"name": "xAI models and pricing", "url": "https://docs.grok.com/developers/models", "kind": "official"},
-    "pricing": {"name": "xAI API pricing", "url": "https://docs.grok.com/developers/pricing", "kind": "official"}
+    "pricing": {"name": "xAI API pricing", "url": "https://docs.grok.com/developers/pricing", "kind": "official"},
+    "release_notes": {"name": "xAI release notes", "url": "https://docs.grok.com/developers/release-notes", "kind": "official"}
   },
   "defaults": {"weight_access": "closed", "features": ["batch"]},
   "models": [
@@ -38,6 +39,120 @@
         {"name": "long_context", "conditions": {"min_prompt_tokens": 200000}, "input": 2.5, "cached_input": 0.4, "output": 5}
       ]},
       "strengths": []
+    },
+    {
+      "id": "grok-4.6", "name": "Grok 4.6", "family": "Grok 4",
+      "doc_url": "https://docs.grok.com/developers/models/grok-4.6",
+      "release_date": "2026-08-12", "release_source": "release_notes",
+      "summary": {
+        "en": "The Grok 4 release before Grok 4.7, still on the API at the same price: a frontier model for coding, agentic tasks and knowledge work with image input and four reasoning-effort levels.",
+        "zh": "Grok 4.7 之前的一版 Grok 4，仍在 API 上以相同价格提供：面向编码、智能体任务和知识工作的前沿模型，支持图片输入和四档推理强度。"
+      },
+      "context_window": 500000,
+      "input_modalities": ["text", "image"], "output_modalities": ["text"],
+      "capabilities": ["reasoning"], "features": ["tool_calling", "structured_output", "batch"],
+      "pricing": {"currency": "USD", "source": "pricing", "tiers": [
+        {"name": "standard", "conditions": {"max_prompt_tokens": 199999}, "input": 2, "cached_input": 0.5, "output": 6},
+        {"name": "long_context", "conditions": {"min_prompt_tokens": 200000}, "input": 4, "cached_input": 1, "output": 12}
+      ]},
+      "offerings_extra": [{"api_model_id": "grok-4.6-latest", "id_type": "alias"}],
+      "strengths": [
+        {"dimension": "coding", "en": "xAI's model page presents Grok 4.6 as a frontier model for coding.", "zh": "官方模型页把 Grok 4.6 定位为面向编码的前沿模型。"},
+        {"dimension": "agentic", "en": "Agentic tasks are one of the three uses xAI names for it.", "zh": "智能体任务是官方为它列出的三类用途之一。"},
+        {"dimension": "knowledge_work", "en": "xAI also lists knowledge work among its intended uses.", "zh": "官方同时把知识工作列为它的目标用途。"}
+      ]
+    },
+    {
+      "id": "grok-4.5", "name": "Grok 4.5", "family": "Grok 4",
+      "doc_url": "https://docs.grok.com/developers/models/grok-4.5",
+      "release_date": "2026-07-08", "release_source": "release_notes",
+      "summary": {
+        "en": "An earlier Grok 4 release that xAI describes as a coding model for agentic software engineering; same input and output price as Grok 4.7, with cheaper cached input.",
+        "zh": "较早的一版 Grok 4，官方称其为面向智能体式软件工程的编码模型；输入输出价格与 Grok 4.7 相同，缓存输入更便宜。"
+      },
+      "context_window": 500000,
+      "input_modalities": ["text", "image"], "output_modalities": ["text"],
+      "capabilities": ["reasoning"], "features": ["tool_calling", "structured_output", "batch"],
+      "pricing": {"currency": "USD", "source": "pricing", "tiers": [
+        {"name": "standard", "conditions": {"max_prompt_tokens": 199999}, "input": 2, "cached_input": 0.3, "output": 6},
+        {"name": "long_context", "conditions": {"min_prompt_tokens": 200000}, "input": 4, "cached_input": 0.6, "output": 12}
+      ]},
+      "offerings_extra": [
+        {"api_model_id": "grok-4.5-latest", "id_type": "alias"},
+        {"api_model_id": "grok-build-latest", "id_type": "alias"}
+      ],
+      "strengths": [
+        {"dimension": "coding", "en": "The model page calls Grok 4.5 a coding model for software engineering work.", "zh": "官方模型页称 Grok 4.5 是面向软件工程的编码模型。"},
+        {"dimension": "agentic", "en": "xAI aims it at agentic software and workflow tasks.", "zh": "官方把它定位于智能体式的软件与工作流任务。"}
+      ]
+    },
+    {
+      "id": "grok-4.20-0309-reasoning", "name": "Grok 4.20", "family": "Grok 4",
+      "doc_url": "https://docs.grok.com/developers/models/grok-4.20-0309-reasoning",
+      "release_date": "2026-03-10", "release_source": "release_notes",
+      "summary": {
+        "en": "Reasoning variant of Grok 4.20: a fast 1M-context model for agentic tool use, priced like Grok 4.3.",
+        "zh": "Grok 4.20 的推理版本：100 万 token 上下文、速度快，面向智能体式工具调用，价格与 Grok 4.3 相同。"
+      },
+      "context_window": 1000000,
+      "input_modalities": ["text", "image"], "output_modalities": ["text"],
+      "capabilities": ["reasoning"], "features": ["tool_calling", "structured_output", "batch"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "conditions": {"max_prompt_tokens": 199999}, "input": 1.25, "cached_input": 0.2, "output": 2.5},
+        {"name": "long_context", "conditions": {"min_prompt_tokens": 200000}, "input": 2.5, "cached_input": 0.4, "output": 5}
+      ]},
+      "offerings_extra": [
+        {"api_model_id": "grok-4.20", "id_type": "alias"},
+        {"api_model_id": "grok-4.20-reasoning", "id_type": "alias"}
+      ],
+      "strengths": [
+        {"dimension": "agentic", "en": "xAI presents Grok 4.20 as a model for agentic tool use.", "zh": "官方把 Grok 4.20 定位于智能体式工具调用。"},
+        {"dimension": "speed", "en": "Speed is one of the qualities the model page puts first.", "zh": "速度快是官方模型页首先强调的特点之一。"},
+        {"dimension": "factuality", "en": "The model page claims a low hallucination rate and close adherence to prompts.", "zh": "官方模型页称其幻觉率低，并能严格遵循提示词。"}
+      ]
+    },
+    {
+      "id": "grok-4.20-0309-non-reasoning", "name": "Grok 4.20 (Non-Reasoning)", "family": "Grok 4",
+      "doc_url": "https://docs.grok.com/developers/models/grok-4.20-0309-non-reasoning",
+      "release_date": "2026-03-10", "release_source": "release_notes",
+      "summary": {
+        "en": "Grok 4.20 without reasoning: a fast 1M-context model for calling external tools, priced like Grok 4.3.",
+        "zh": "不带推理的 Grok 4.20：100 万 token 上下文、速度快，面向外部工具调用，价格与 Grok 4.3 相同。"
+      },
+      "context_window": 1000000,
+      "input_modalities": ["text", "image"], "output_modalities": ["text"],
+      "features": ["tool_calling", "structured_output", "batch"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "conditions": {"max_prompt_tokens": 199999}, "input": 1.25, "cached_input": 0.2, "output": 2.5},
+        {"name": "long_context", "conditions": {"min_prompt_tokens": 200000}, "input": 2.5, "cached_input": 0.4, "output": 5}
+      ]},
+      "offerings_extra": [{"api_model_id": "grok-4.20-non-reasoning", "id_type": "alias"}],
+      "strengths": [
+        {"dimension": "agentic", "en": "xAI highlights how well this variant calls external tools.", "zh": "官方强调该版本擅长调用外部工具。"},
+        {"dimension": "speed", "en": "The model page describes it as fast.", "zh": "官方模型页称其速度快。"},
+        {"dimension": "factuality", "en": "xAI claims very low hallucination rates and close prompt adherence for it.", "zh": "官方称其幻觉率很低，并能严格遵循提示词。"}
+      ]
+    },
+    {
+      "id": "grok-4.20-multi-agent-0309", "name": "Grok 4.20 Multi-Agent Beta", "family": "Grok 4",
+      "doc_url": "https://docs.grok.com/developers/models/grok-4.20-multi-agent-0309",
+      "status": "preview",
+      "release_date": "2026-03-10", "release_source": "release_notes",
+      "summary": {
+        "en": "Beta multi-agent variant of Grok 4.20 in which several agents work in parallel on deep research tasks.",
+        "zh": "Grok 4.20 的多智能体测试版：多个智能体并行协作完成深度研究任务。"
+      },
+      "context_window": 1000000,
+      "input_modalities": ["text", "image"], "output_modalities": ["text"],
+      "capabilities": ["reasoning"], "features": ["tool_calling", "structured_output", "batch"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "conditions": {"max_prompt_tokens": 199999}, "input": 1.25, "cached_input": 0.2, "output": 2.5},
+        {"name": "long_context", "conditions": {"min_prompt_tokens": 200000}, "input": 2.5, "cached_input": 0.4, "output": 5}
+      ]},
+      "offerings_extra": [{"api_model_id": "grok-4.20-multi-agent", "id_type": "alias"}],
+      "strengths": [
+        {"dimension": "web_research", "en": "xAI says this variant runs several agents in parallel to carry out deep research.", "zh": "官方说明该版本让多个智能体并行工作，用于深度研究。"}
+      ]
     }
   ]
 }

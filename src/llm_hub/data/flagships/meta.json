@@ -1,9 +1,18 @@
 {
   "provider": {"slug": "meta", "name": "Meta", "headquarters": "United States", "website": "https://www.llama.com"},
-  "verified_at": "2026-12-24",
+  "verified_at": "2026-12-25",
   "sources": {
     "docs": {"name": "Meta Muse Spark model page", "url": "https://developer.meta.com/ai/models/muse-spark/", "kind": "official"},
-    "api": {"name": "Meta Model API models", "url": "https://ai.developer.meta.com/docs/models/", "kind": "official"}
+    "api": {"name": "Meta Model API models", "url": "https://dev.meta.ai/docs/models", "kind": "official"},
+    "pricing": {"name": "Meta Model API pricing and rate limits", "url": "https://dev.meta.ai/docs/pricing-rate-limits", "kind": "official"},
+    "caching": {"name": "Meta Model API prompt caching", "url": "https://dev.meta.ai/docs/prompt-caching", "kind": "official"},
+    "wonder_blog": {"name": "Meta developer blog: Muse Wonder and Muse Wonder Full", "url": "https://dev.meta.ai/resources/blog/build-with-muse-wonder", "kind": "official"},
+    "ember_blog": {"name": "Meta developer blog: Muse Ember", "url": "https://dev.meta.ai/resources/blog/build-with-muse-ember", "kind": "official"},
+    "ember_1_1_blog": {"name": "Meta developer blog: Muse Ember 1.1", "url": "https://dev.meta.ai/resources/blog/build-with-muse-ember-1-1", "kind": "official"},
+    "spark_open_docs": {"name": "Meta docs: Muse Spark Open", "url": "https://dev.meta.ai/docs/muse-spark-open", "kind": "official"},
+    "spark_open_blog": {"name": "Meta developer blog: Muse Spark Open", "url": "https://dev.meta.ai/resources/blog/build-with-muse-spark-open", "kind": "official"},
+    "glimmer_docs": {"name": "Meta docs: Muse Glimmer", "url": "https://dev.meta.ai/docs/muse-glimmer", "kind": "official"},
+    "glimmer_1_5_blog": {"name": "Meta AI Research blog: Muse Glimmer 1.5", "url": "https://research.meta.ai/blog/muse-glimmer-1-5", "kind": "official"}
   },
   "models": [
     {
@@ -20,6 +29,152 @@
       "strengths": [
         {"dimension": "agentic", "en": "Trained for long-horizon agentic workflows: tracks context and prior results and asks for input when needed.", "zh": "针对长程智能体工作流训练：能跟踪上下文与先前结果，并在需要时向用户求证。"},
         {"dimension": "coding", "en": "Optimized for coding, with higher first-attempt accuracy and reliable tool calling, per Meta.", "zh": "官方说明其为编码做了优化，首次尝试准确率更高，工具调用更可靠。"}
+      ]
+    },
+    {
+      "id": "muse-wonder-1.0", "name": "Muse Wonder", "family": "Muse Wonder",
+      "doc_url": "https://dev.meta.ai/docs/muse-wonder.md",
+      "status": "preview",
+      "release_date": "2026-10-12", "release_source": "wonder_blog",
+      "summary": {
+        "en": "Meta's most capable API model, in preview: built for complex software engineering and long-horizon agent work, with a 1M-token context and native computer use.",
+        "zh": "Meta 能力最强的 API 模型，目前为预览版：面向复杂软件工程和长程智能体任务，上下文约 100 万 token，原生支持计算机操作。"
+      },
+      "context_window": 1048576,
+      "input_modalities": ["text", "image", "video", "audio", "file"], "output_modalities": ["text"],
+      "weight_access": "closed", "evidence": {"weight_access": "api"},
+      "capabilities": ["reasoning"],
+      "features": ["tool_calling", "structured_output", "prompt_caching"],
+      "pricing": {"currency": "USD", "source": "pricing", "tiers": [{"name": "standard", "input": 4, "cached_input": 0.2, "output": 20}]},
+      "strengths": [
+        {"dimension": "coding", "en": "Meta calls it its most capable model and aims it at complex software engineering.", "zh": "官方称其为自家能力最强的模型，定位于复杂的软件工程任务。"},
+        {"dimension": "agentic", "en": "Positioned for long-horizon agent work, and recommended when capability matters more than cost per token.", "zh": "官方定位于长程智能体任务，建议在能力比单价更重要时选用。"},
+        {"dimension": "computer_use", "source": "wonder_blog", "en": "Meta's launch post lists advanced computer use among the three things the model is built for.", "zh": "官方发布文章把高级计算机操作列为该模型的三个主要用途之一。"}
+      ]
+    },
+    {
+      "id": "muse-ember-1.1", "name": "Muse Ember 1.1", "family": "Muse Ember",
+      "doc_url": "https://dev.meta.ai/docs/muse-ember",
+      "release_date": "2026-12-07", "release_source": "ember_1_1_blog",
+      "summary": {
+        "en": "Latest version of Meta's small execution model for high-volume, repeated work such as sub-agent tasks, tool calls and routing; one flat price at any context length.",
+        "zh": "Meta 小型执行模型的最新版本，面向子智能体任务、工具调用、路由等大批量重复性工作；任何上下文长度都按同一价格计费。"
+      },
+      "context_window": 1048576, "max_output_tokens": 524288,
+      "input_modalities": ["text", "image", "video", "audio", "file"], "output_modalities": ["text"],
+      "weight_access": "closed", "evidence": {"weight_access": "api"},
+      "capabilities": ["reasoning"],
+      "features": ["tool_calling", "structured_output", "prompt_caching"],
+      "pricing": {"currency": "USD", "source": "pricing", "tiers": [{"name": "standard", "input": 0.07, "cached_input": 0.002, "output": 0.35}]},
+      "strengths": [
+        {"dimension": "high_volume", "en": "Meta describes Muse Ember as the family's efficient execution model for high-volume, repeated work.", "zh": "官方把 Muse Ember 定位为该系列中负责执行的高效模型，面向大批量、重复性的工作。"},
+        {"dimension": "agentic", "en": "Suggested by Meta for sub-agent tasks, tool calls and routing, paired with a larger Muse model for planning.", "zh": "官方建议用于子智能体任务、工具调用和路由，规划部分交给更大的 Muse 模型。"}
+      ]
+    },
+    {
+      "id": "muse-ember-1.0", "name": "Muse Ember", "family": "Muse Ember",
+      "doc_url": "https://dev.meta.ai/docs/muse-ember",
+      "release_date": "2026-11-09", "release_source": "ember_blog",
+      "summary": {
+        "en": "Original Muse Ember (1.0), Meta's smallest model for high-volume agent execution; still offered, though Meta recommends 1.1 for new work.",
+        "zh": "Muse Ember 的初版（1.0），Meta 最小的模型，用于大批量的智能体执行任务；仍在提供，但官方建议新项目使用 1.1。"
+      },
+      "context_window": 1048576, "max_output_tokens": 524288,
+      "input_modalities": ["text", "image", "video", "audio", "file"], "output_modalities": ["text"],
+      "weight_access": "closed", "evidence": {"weight_access": "api"},
+      "capabilities": ["reasoning"],
+      "features": ["tool_calling", "structured_output", "prompt_caching"],
+      "pricing": {"currency": "USD", "source": "pricing", "tiers": [
+        {"name": "standard", "conditions": {"max_input_tokens": 200000}, "input": 0.1, "cached_input": 0.004, "output": 0.5},
+        {"name": "long_context", "conditions": {"min_input_tokens": 200001, "note": "The higher rates apply to the whole request."}, "input": 0.3, "cached_input": 0.012, "output": 1.5}
+      ]},
+      "strengths": [
+        {"dimension": "high_volume", "en": "Meta describes Muse Ember as the family's efficient execution model for high-volume, repeated work.", "zh": "官方把 Muse Ember 定位为该系列中负责执行的高效模型，面向大批量、重复性的工作。"},
+        {"dimension": "agentic", "source": "ember_blog", "en": "Launched for agent execution such as coding subtasks, tool calls and document analysis.", "zh": "发布时的定位是智能体执行类工作，例如编码子任务、工具调用和文档分析。"}
+      ]
+    },
+    {
+      "id": "muse-spark-1.2", "name": "Muse Spark 1.2", "family": "Muse Spark",
+      "doc_url": "https://dev.meta.ai/docs/muse-spark.md",
+      "summary": {
+        "en": "Previous Muse Spark version, still on Meta's model list at the same price as 1.3; Meta points to it for audio input, which 1.3 does not fully support.",
+        "zh": "Muse Spark 的上一个版本，仍在 Meta 的模型列表中，价格与 1.3 相同；1.3 对音频理解支持不完整，官方建议音频输入使用 1.2。"
+      },
+      "context_window": 1048576,
+      "input_modalities": ["text", "image", "video", "audio", "file"], "output_modalities": ["text"],
+      "weight_access": "closed", "evidence": {"weight_access": "api"},
+      "features": ["tool_calling", "structured_output", "prompt_caching"],
+      "pricing": {"currency": "USD", "source": "pricing", "tiers": [{"name": "standard", "input": 1.25, "cached_input": 0.15, "output": 4.25}]},
+      "strengths": []
+    },
+    {
+      "id": "muse-spark-1.1", "name": "Muse Spark 1.1", "family": "Muse Spark",
+      "doc_url": "https://dev.meta.ai/docs/muse-spark.md",
+      "summary": {
+        "en": "Original Muse Spark version, still callable on Meta Model API at the same price as 1.3; Meta recommends 1.3 for new work.",
+        "zh": "Muse Spark 的初版，仍可通过 Meta Model API 调用，价格与 1.3 相同；官方建议新项目使用 1.3。"
+      },
+      "context_window": 1048576,
+      "input_modalities": ["text", "image", "video", "audio", "file"], "output_modalities": ["text"],
+      "weight_access": "closed", "evidence": {"weight_access": "api"},
+      "features": ["tool_calling", "structured_output", "prompt_caching"],
+      "pricing": {"currency": "USD", "source": "pricing", "tiers": [{"name": "standard", "input": 1.25, "cached_input": 0.15, "output": 4.25}]},
+      "strengths": []
+    },
+    {
+      "id": "meta-models/Muse-Spark-Open-816B-A42B", "name": "Muse Spark Open", "family": "Muse Spark",
+      "doc_url": "https://huggingface.co/meta-models/Muse-Spark-Open-816B-A42B",
+      "release_date": "2026-10-15",
+      "summary": {
+        "en": "Open-weight release of Muse Spark: an 816B-parameter mixture-of-experts model (42B active) for coding and agent work that you host yourself; Meta does not serve it on Model API.",
+        "zh": "Muse Spark 的开放权重版本：8160 亿参数的混合专家模型（每次激活约 420 亿），面向编码与智能体任务，需自行部署，Meta Model API 不提供调用。"
+      },
+      "context_window": 1048576,
+      "input_modalities": ["text", "image", "video", "audio"], "output_modalities": ["text"],
+      "weight_access": "open", "license_name": "Muse Model License",
+      "total_parameters": 816000000000, "active_parameters": 42000000000,
+      "evidence": {"context_window": "spark_open_docs"},
+      "capabilities": ["reasoning"],
+      "features": ["tool_calling"],
+      "strengths": [
+        {"dimension": "agentic", "source": "spark_open_blog", "en": "Meta says it was trained for long-horizon agent work such as coding and customer-service agents.", "zh": "官方说明其针对长程智能体任务训练，例如编码智能体和客服智能体。"},
+        {"dimension": "coding", "en": "The model card presents it as built for coding and agentic work.", "zh": "模型卡写明其为编码和智能体任务而构建。"}
+      ]
+    },
+    {
+      "id": "meta-models/Muse-Glimmer-1.5-30B", "name": "Muse Glimmer 1.5", "family": "Muse Glimmer",
+      "doc_url": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B",
+      "release_date": "2026-12-18", "release_source": "glimmer_1_5_blog",
+      "summary": {
+        "en": "Meta's 30B dense open-weight model for local agents and coding on your own hardware, taking text, image and video with a 1M-token context; Apache 2.0, no hosted Meta API.",
+        "zh": "Meta 的 300 亿参数稠密开放权重模型，面向在自有硬件上运行的本地智能体与编码任务，支持文本、图像和视频输入，上下文约 100 万 token；Apache 2.0 许可，Meta 不提供托管 API。"
+      },
+      "context_window": 1048576,
+      "input_modalities": ["text", "image", "video"], "output_modalities": ["text"],
+      "weight_access": "open", "license_name": "Apache 2.0",
+      "total_parameters": 29600000000,
+      "evidence": {"context_window": "glimmer_docs"},
+      "capabilities": ["reasoning"],
+      "features": ["tool_calling"],
+      "strengths": [
+        {"dimension": "agentic", "source": "glimmer_docs", "en": "Meta describes the Glimmer line as open-weight models for agent work on your own hardware.", "zh": "官方把 Glimmer 系列定位为在自有硬件上执行智能体任务的开放权重模型。"},
+        {"dimension": "coding", "source": "glimmer_1_5_blog", "en": "Meta says it reliably handles complex coding tasks alongside multi-step agent workflows.", "zh": "官方称其能够可靠处理复杂的编码任务和多步骤的智能体工作流。"}
+      ]
+    },
+    {
+      "id": "meta-models/Muse-Glimmer-30B", "name": "Muse Glimmer 1.0", "family": "Muse Glimmer",
+      "doc_url": "https://huggingface.co/meta-models/Muse-Glimmer-30B",
+      "summary": {
+        "en": "First Muse Glimmer release: a 30B open-weight model for agents running on local hardware, taking text and images; still available alongside 1.5.",
+        "zh": "Muse Glimmer 的首个版本：300 亿参数的开放权重模型，面向在本地硬件上运行的智能体，支持文本和图像输入；与 1.5 并存，仍可下载。"
+      },
+      "input_modalities": ["text", "image"], "output_modalities": ["text"],
+      "weight_access": "open", "license_name": "Apache 2.0",
+      "total_parameters": 29600000000,
+      "capabilities": ["reasoning"],
+      "features": ["tool_calling"],
+      "strengths": [
+        {"dimension": "agentic", "en": "The model card says it is mainly meant for autonomous agents that run on local hardware.", "zh": "模型卡说明其主要用于在本地硬件上运行的自主智能体。"}
       ]
     }
   ]

@@ -4,7 +4,9 @@
   "sources": {
     "docs": {"name": "Mistral model documentation", "url": "https://docs.mistral.ai/models", "kind": "official"},
     "overview": {"name": "Mistral models overview", "url": "https://docs.mistral.ai/models/overview", "kind": "official"},
-    "mistral_5_notes": {"name": "Mistral 5 Nano and Flash public preview release note", "url": "https://docs.mistral.ai/resources/release-notes/2026-12-17-mistral-5-nano-and-flash-public-preview", "kind": "official"}
+    "mistral_5_notes": {"name": "Mistral 5 Nano and Flash public preview release note", "url": "https://docs.mistral.ai/resources/release-notes/2026-12-17-mistral-5-nano-and-flash-public-preview", "kind": "official"},
+    "small_4_news": {"name": "Introducing Mistral Small 4", "url": "https://mistral.ai/news/mistral-small-4/", "kind": "official"},
+    "mistral_3_news": {"name": "Introducing Mistral 3", "url": "https://mistral.ai/news/mistral-3/", "kind": "official"}
   },
   "models": [
     {
@@ -71,6 +73,88 @@
         {"dimension": "high_volume", "en": "Mistral positions it for high-volume workloads.", "zh": "官方定位于大批量任务。"},
         {"dimension": "speed", "en": "Mistral names latency-sensitive workloads as a target.", "zh": "官方把对延迟敏感的任务列为目标场景。"},
         {"dimension": "cost_efficiency", "en": "Mistral names cost-sensitive workloads as a target.", "zh": "官方把对成本敏感的任务列为目标场景。"}
+      ]
+    },
+    {
+      "id": "mistral-small-4-0-26-03", "name": "Mistral Small 4", "family": "Mistral Small",
+      "doc_url": "https://docs.mistral.ai/models/mistral-small-4-0-26-03",
+      "release_date": "2026-03-16", "release_source": "small_4_news",
+      "summary": {
+        "en": "Open-weight hybrid model that folds Mistral's instruct, reasoning and coding lines into one efficient model with image input and adjustable reasoning effort.",
+        "zh": "开放权重的混合模型，把 Mistral 的指令、推理和编码三条产品线合并成一个高效模型，支持图片输入和可调的推理强度。"
+      },
+      "context_window": 256000,
+      "input_modalities": ["text", "image"],
+      "weight_access": "open", "license_name": "Apache 2.0",
+      "total_parameters": 119000000000, "active_parameters": 6500000000,
+      "capabilities": ["reasoning"],
+      "features": ["tool_calling", "structured_output", "batch"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 0.15, "output": 0.6}]},
+      "offerings_extra": [{"api_model_id": "mistral-small-2603"}, {"api_model_id": "mistral-small-latest", "id_type": "alias"}],
+      "strengths": [
+        {"dimension": "coding", "en": "Mistral merged its Devstral coding line into this model, so it covers coding work as well.", "zh": "官方把 Devstral 编码产品线并入了这个模型，因此它同样覆盖编码任务。"},
+        {"dimension": "reasoning", "en": "It also absorbs the Magistral reasoning line: one model serves both quick replies and step-by-step reasoning.", "zh": "它同时吸收了 Magistral 推理产品线：同一个模型既能快速作答，也能逐步推理。"},
+        {"dimension": "agentic", "source": "small_4_news", "en": "Mistral's announcement aims it at developers building coding and agent workflows.", "zh": "官方发布文把它面向构建编码与智能体工作流的开发者。"}
+      ]
+    },
+    {
+      "id": "ministral-3-14b-25-12", "name": "Ministral 3 (14B)", "family": "Ministral 3",
+      "doc_url": "https://docs.mistral.ai/models/ministral-3-14b-25-12",
+      "release_date": "2025-12-02", "release_source": "mistral_3_news",
+      "summary": {
+        "en": "Largest of the open-weight Ministral 3 edge models, handling text and images in a 256K context.",
+        "zh": "开放权重的 Ministral 3 边缘模型中最大的一档，256K 上下文，可处理文本和图片。"
+      },
+      "context_window": 256000,
+      "input_modalities": ["text", "image"],
+      "weight_access": "open", "license_name": "Apache 2.0",
+      "total_parameters": 14000000000,
+      "features": ["tool_calling", "structured_output", "batch"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 0.2, "output": 0.2}]},
+      "offerings_extra": [{"api_model_id": "ministral-14b-2512"}, {"api_model_id": "ministral-14b-latest", "id_type": "alias"}],
+      "strengths": [
+        {"dimension": "self_hosting", "en": "Mistral publishes the weights under Apache 2.0 and positions the model for edge and local deployment.", "zh": "官方以 Apache 2.0 公开权重，并将其定位于边缘端和本地部署。"},
+        {"dimension": "vision", "source": "docs", "en": "Mistral's models overview credits it with strong vision abilities alongside text.", "zh": "官方模型总览称其除文本外还具备较强的视觉能力。"}
+      ]
+    },
+    {
+      "id": "ministral-3-8b-25-12", "name": "Ministral 3 (8B)", "family": "Ministral 3",
+      "doc_url": "https://docs.mistral.ai/models/ministral-3-8b-25-12",
+      "release_date": "2025-12-02", "release_source": "mistral_3_news",
+      "summary": {
+        "en": "Mid-sized open-weight Ministral 3 edge model for text and images, with a 256K context.",
+        "zh": "开放权重的 Ministral 3 边缘模型中等规格，256K 上下文，可处理文本和图片。"
+      },
+      "context_window": 256000,
+      "input_modalities": ["text", "image"],
+      "weight_access": "open", "license_name": "Apache 2.0",
+      "total_parameters": 8000000000,
+      "features": ["tool_calling", "structured_output", "batch"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 0.15, "output": 0.15}]},
+      "offerings_extra": [{"api_model_id": "ministral-8b-2512"}, {"api_model_id": "ministral-8b-latest", "id_type": "alias"}],
+      "strengths": [
+        {"dimension": "self_hosting", "en": "Mistral publishes the weights under Apache 2.0 and positions the model for edge and local deployment.", "zh": "官方以 Apache 2.0 公开权重，并将其定位于边缘端和本地部署。"},
+        {"dimension": "vision", "source": "docs", "en": "Mistral's models overview credits it with strong vision abilities alongside text.", "zh": "官方模型总览称其除文本外还具备较强的视觉能力。"}
+      ]
+    },
+    {
+      "id": "ministral-3-3b-25-12", "name": "Ministral 3 (3B)", "family": "Ministral 3",
+      "doc_url": "https://docs.mistral.ai/models/ministral-3-3b-25-12",
+      "release_date": "2025-12-02", "release_source": "mistral_3_news",
+      "summary": {
+        "en": "Smallest open-weight Ministral 3 edge model for text and images, with a 256K context.",
+        "zh": "开放权重的 Ministral 3 边缘模型中最小的一档，256K 上下文，可处理文本和图片。"
+      },
+      "context_window": 256000,
+      "input_modalities": ["text", "image"],
+      "weight_access": "open", "license_name": "Apache 2.0",
+      "total_parameters": 3000000000,
+      "features": ["tool_calling", "structured_output", "batch"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 0.1, "output": 0.1}]},
+      "offerings_extra": [{"api_model_id": "ministral-3b-2512"}, {"api_model_id": "ministral-3b-latest", "id_type": "alias"}],
+      "strengths": [
+        {"dimension": "self_hosting", "en": "Mistral publishes the weights under Apache 2.0 and positions the model for edge and local deployment.", "zh": "官方以 Apache 2.0 公开权重，并将其定位于边缘端和本地部署。"},
+        {"dimension": "vision", "source": "docs", "en": "Mistral's models overview credits it with strong vision abilities alongside text.", "zh": "官方模型总览称其除文本外还具备较强的视觉能力。"}
       ]
     }
   ]

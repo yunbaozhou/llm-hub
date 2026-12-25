@@ -109,6 +109,92 @@
       "features": ["batch", "prompt_caching"],
       "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 2, "cached_input": 0.1, "output": 10}]},
       "strengths": []
+    },
+    {
+      "id": "claude-fable-5", "name": "Claude Fable 5", "family": "Claude Fable",
+      "doc_url": "https://platform.claude.com/docs/en/models/fable-5/overview",
+      "status": "legacy", "replaced_by": "claude-fable-5-2",
+      "release_date": "2026-06-09",
+      "summary": {
+        "en": "A legacy Claude Fable release that is still available; Anthropic suggests moving to Claude Fable 5.2.",
+        "zh": "Claude Fable 的旧版本，目前仍可调用；官方建议迁移到 Claude Fable 5.2。"
+      },
+      "capabilities": ["reasoning"],
+      "features": ["batch", "prompt_caching"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 10, "cached_input": 1, "output": 50}]},
+      "strengths": []
+    },
+    {
+      "id": "claude-opus-5", "name": "Claude Opus 5", "family": "Claude Opus",
+      "doc_url": "https://platform.claude.com/docs/en/models/opus-5/overview",
+      "status": "legacy", "replaced_by": "claude-opus-5-6",
+      "release_date": "2026-07-24",
+      "summary": {
+        "en": "A legacy Claude Opus release that is still available; Anthropic suggests moving to Claude Opus 5.6.",
+        "zh": "Claude Opus 的旧版本，目前仍可调用；官方建议迁移到 Claude Opus 5.6。"
+      },
+      "capabilities": ["reasoning"],
+      "features": ["batch", "prompt_caching"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 5, "cached_input": 0.5, "output": 25}]},
+      "strengths": []
+    },
+    {
+      "id": "claude-opus-4-8", "name": "Claude Opus 4.8", "family": "Claude Opus",
+      "doc_url": "https://platform.claude.com/docs/en/models/opus-4-8/overview",
+      "status": "legacy", "replaced_by": "claude-opus-5-6",
+      "release_date": "2026-05-28",
+      "summary": {
+        "en": "A legacy Claude Opus release that is still available; Anthropic suggests moving to Claude Opus 5.6.",
+        "zh": "Claude Opus 的旧版本，目前仍可调用；官方建议迁移到 Claude Opus 5.6。"
+      },
+      "capabilities": ["reasoning"],
+      "features": ["batch", "prompt_caching"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 5, "cached_input": 0.5, "output": 25}]},
+      "strengths": []
+    },
+    {
+      "id": "claude-sonnet-5", "name": "Claude Sonnet 5", "family": "Claude Sonnet",
+      "doc_url": "https://platform.claude.com/docs/en/models/sonnet-5/overview",
+      "status": "legacy", "replaced_by": "claude-sonnet-5-6",
+      "release_date": "2026-06-30",
+      "summary": {
+        "en": "A legacy Claude Sonnet release that is still available; Anthropic suggests moving to Claude Sonnet 5.6.",
+        "zh": "Claude Sonnet 的旧版本，目前仍可调用；官方建议迁移到 Claude Sonnet 5.6。"
+      },
+      "capabilities": ["reasoning"],
+      "features": ["batch", "prompt_caching"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 2, "cached_input": 0.2, "output": 10}]},
+      "strengths": []
+    },
+    {
+      "id": "claude-sonnet-4-6", "name": "Claude Sonnet 4.6", "family": "Claude Sonnet",
+      "doc_url": "https://platform.claude.com/docs/en/models/sonnet-4-6/overview",
+      "status": "legacy", "replaced_by": "claude-sonnet-5-6",
+      "release_date": "2026-02-17",
+      "summary": {
+        "en": "A legacy Claude Sonnet release that is still available; Anthropic suggests moving to Claude Sonnet 5.6.",
+        "zh": "Claude Sonnet 的旧版本，目前仍可调用；官方建议迁移到 Claude Sonnet 5.6。"
+      },
+      "capabilities": ["reasoning"],
+      "features": ["batch", "prompt_caching"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 3, "cached_input": 0.3, "output": 15}]},
+      "strengths": []
+    },
+    {
+      "id": "claude-haiku-4-5-20251001", "name": "Claude Haiku 4.5", "family": "Claude Haiku",
+      "doc_url": "https://platform.claude.com/docs/en/models/haiku-4-5/overview",
+      "status": "legacy", "replaced_by": "claude-haiku-5-5",
+      "release_date": "2025-10-15",
+      "summary": {
+        "en": "A legacy Claude Haiku release that is still available; Anthropic suggests moving to Claude Haiku 5.5.",
+        "zh": "Claude Haiku 的旧版本，目前仍可调用；官方建议迁移到 Claude Haiku 5.5。"
+      },
+      "context_window": 200000, "max_output_tokens": 64000,
+      "capabilities": ["reasoning"],
+      "features": ["batch", "prompt_caching"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 1, "cached_input": 0.1, "output": 5}]},
+      "offerings_extra": [{"api_model_id": "claude-haiku-4-5", "id_type": "alias"}],
+      "strengths": []
     }
   ]
 }

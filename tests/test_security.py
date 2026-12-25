@@ -20,7 +20,10 @@ def test_content_security_policy_allows_every_provider_logo_source(
         if logo.scheme:
             assert f"{logo.scheme}://{logo.netloc}" in policy
         else:
-            assert provider["logo_url"].startswith("/static/provider-logos/")
+            # A local file, or none at all: pages then show the provider's initial.
+            assert not provider["logo_url"] or provider["logo_url"].startswith(
+                "/static/provider-logos/"
+            )
 
 
 def test_api_keys_are_one_way_hashed() -> None:

@@ -45,7 +45,7 @@ LLM Hub 不给模型打分。每条长处只来自三类依据，并且都链接
 
 没有标记表示目录里没有这方面的证据，不代表模型做不到。每条记录还带新鲜度：超过一年未核验的记录会明确提示，并且默认不参与推荐。
 
-**当前数据**：11 家厂商的 33 个在售模型，另有历史记录供查询和迁移。独立数据来自 [Epoch AI Benchmarking Hub](https://epoch.ai/benchmarks)（任务实测）和 [Arena 的开放排行榜数据集](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset)（偏好投票和真实智能体会话，页面上有标注），均为 CC BY 4.0，每天自动同步；厂商说明和价格来自官方文档，核验日期见每条记录。覆盖范围和已知缺口见[数据指南](docs/flagship-data.md)。价格和可用性变化很快，下单前请以厂商文档为准。
+**当前数据**：17 家厂商的 82 个在售模型，另有历史记录供查询和迁移。独立数据来自 [Epoch AI Benchmarking Hub](https://epoch.ai/benchmarks)（任务实测）和 [Arena 的开放排行榜数据集](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset)（偏好投票和真实智能体会话，页面上有标注），均为 CC BY 4.0，每天自动同步；厂商说明和价格来自官方文档，核验日期见每条记录。覆盖范围和已知缺口见[数据指南](docs/flagship-data.md)。价格和可用性变化很快，下单前请以厂商文档为准。
 
 <details>
 <summary>更多截图</summary>

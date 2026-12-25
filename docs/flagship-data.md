@@ -4,29 +4,36 @@
 
 ## 本批数据的范围
 
-各厂商文件各自写明核验日期（目前在 2026-12-24 到 2026-12-25 之间）。共 11 家厂商、36 个模型。
+各厂商文件各自写明核验日期。共 17 家厂商、94 个模型，包括仍在售的上一代型号（标为旧版的不参与推荐）。
 
-| 厂商 | 模型 | 主要来源 |
-| --- | --- | --- |
-| OpenAI | GPT-6.3 Astra、GPT-6.2 Sol、GPT-6.1 Terra、GPT-6 Luna | developers.openai.com 各模型页 |
-| Anthropic | Claude Fable 5.2、Opus 5.6、Sonnet 5.6、Haiku 5.5 | platform.claude.com 模型总览 |
-| Google | Gemini 4 Carbon、Gemini 4 Neon、Gemini 3.8 Flash、Gemini 3.5 Flash-Lite | Gemini API 价格页 |
-| xAI | Grok 4.7、Grok 4.3 | docs.grok.com 模型页与价格页 |
-| DeepSeek | DeepSeek V4.1 Flash、DeepSeek V4 Pro | api-docs.deepseek.com 模型与价格 |
-| 阿里云 | Qwen4-Max、Qwen3.7-Plus、Qwen3.8-Flash | 百炼通义千问计费页 |
-| 月之暗面 | Kimi K3 | kimi.com 价格说明、Kimi 开放平台 |
-| 智谱 | GLM-5.4 | 阿里云百炼的 glm-5.4 模型页（渠道来源） |
-| MiniMax | MiniMax M3 | minimax.io M3 模型页 |
-| Mistral AI | Mistral Large 4 | docs.mistral.ai 模型页 |
-| Meta | Muse Spark 1.3 | developer.meta.com 模型页 |
+| 厂商 | 数量 | 模型 | 官方来源（域名） | 核验日期 |
+| --- | --- | --- | --- | --- |
+| OpenAI | 16 | GPT-6.3 Astra、GPT-6.2 Sol、GPT-6.1 Terra、GPT-6 Luna、GPT-6.2 Astra、GPT-6 Astra、GPT-6.1 Sol、GPT-6 Sol、GPT-5.6 Sol、GPT-5.6 Terra、GPT-5.6 Luna、GPT-5.5、GPT-5.5 Pro、GPT-5.4、GPT-5.4 Pro、GPT-5.4 mini | developers.openai.com、help.openai.com | 2026-12-25 |
+| Anthropic | 13 | Claude Fable 5.2、Claude Opus 5.6、Claude Sonnet 5.6、Claude Haiku 5.5、Claude Opus 5.5、Claude Fable 5.1、Claude Sonnet 5.5、Claude Fable 5、Claude Opus 5、Claude Opus 4.8、Claude Sonnet 5、Claude Sonnet 4.6、Claude Haiku 4.5 | platform.claude.com | 2026-12-25 |
+| Google | 11 | Gemini 4 Carbon、Gemini 4 Neon、Gemini Helium、Gemini 4 Hydrogen、Gemini 3.8 Flash、Gemini 3.5 Flash-Lite、Gemini 3.6 Flash、Gemini 3.1 Pro Preview、Gemini 3 Flash Preview、Gemini 3.1 Flash-Lite、Gemini 4 Argon | ai.google.dev、aistudio.google.com | 2026-12-25 |
+| xAI | 7 | Grok 4.7、Grok 4.3、Grok 4.6、Grok 4.5、Grok 4.20、Grok 4.20 (Non-Reasoning)、Grok 4.20 Multi-Agent Beta | docs.grok.com | 2026-12-25 |
+| Meta | 9 | Muse Spark 1.3、Muse Wonder、Muse Ember 1.1、Muse Ember、Muse Spark 1.2、Muse Spark 1.1、Muse Spark Open、Muse Glimmer 1.5、Muse Glimmer 1.0 | dev.meta.ai、developer.meta.com、research.meta.ai | 2026-12-25 |
+| Amazon | 5 | Amazon Ergo、Amazon Nova 2 Lite、Amazon Nova Pro、Amazon Nova Lite、Amazon Nova Micro | aws.amazon.com、docs.aws.amazon.com | 2026-12-25 |
+| Mistral AI | 7 | Mistral Large 4、Mistral 5 Flash、Mistral 5 Nano、Mistral Small 4、Ministral 3 (14B)、Ministral 3 (8B)、Ministral 3 (3B) | docs.mistral.ai、mistral.ai | 2026-12-25 |
+| Cohere | 4 | Command A+、Command A、Command A Reasoning、Command R7B | docs.cohere.com | 2026-12-25 |
+| Perplexity | 1 | Sonar | docs.perplexity.ai | 2026-12-25 |
+| Thinking Machines Lab | 2 | Inkling 2 Small、Inkling 2 Mini | thinkingmachines.ai、tinker-docs.thinkingmachines.ai | 2026-12-25 |
+| Reflection AI | 1 | Beam 1.0 | developers.reflection.ai、huggingface.co、reflection.ai | 2026-12-25 |
+| DeepSeek | 2 | DeepSeek V4.1 Flash、DeepSeek V4 Pro | api-docs.deepseek.com | 2026-12-24 |
+| Alibaba Cloud | 4 | Qwen4-Max、Qwen3.7-Plus、Qwen3.8-Flash、Qwen4-35B-A3B | help.aliyun.com、huggingface.co | 2026-12-25 |
+| Tencent | 3 | Hy4、Hy4.1 flash、Hy3 | cloud.tencent.com、huggingface.co、www.tencent.com | 2026-12-25 |
+| Moonshot AI | 2 | Kimi K3、Kimi K3.1 Pro | platform.kimi.com、www.kimi.com | 2026-12-24 |
+| Zhipu AI | 4 | GLM-5.4、GLM-5.3、GLM-5.3-Flash、GLM-5.3-FlashX | docs.bigmodel.cn、huggingface.co | 2026-12-25 |
+| MiniMax | 3 | MiniMax M3、MiniMax M4、MiniMax M3.1 Flash | huggingface.co、minimax.io、platform.minimax.io | 2026-12-25 |
 
 独立实测不写在这些文件里：它们来自 Epoch AI Benchmarking Hub（CC BY 4.0），由每日任务同步到 `src/llm_hub/data/measurements/epoch.json`，见[数据运营](data-operations.md)。条款限制转载的榜单（例如 Artificial Analysis）只能作为核对线索，不能录入。厂商自测成绩目前只收录了 MiniMax 公布的 BrowseComp。
 
 ### 已知缺口
 
-- **没有收录**：Amazon Nova 2、字节豆包、Cohere、Microsoft、百度、腾讯等。本轮没有取到可逐项核对的官方页面，宁可不收。它们在 2025-05 的历史记录仍然保留。
+- **没有收录**：字节豆包、百度文心、Microsoft MAI、Kimi K3.2 Flash（官方说明尚未在开放平台上线）、GPT-Ada（只对少数公司开放，没有公开的 API ID）。没有取到可逐项核对的官方页面的，宁可不收。
+- **价格缺失**：Amazon Nova 各型号（定价页的表格没有取到）、Command A+ 和 Command A Reasoning（官方只写了限流内免费）、Beam 1.0、只发布权重的 Muse Spark Open、Muse Glimmer 和 Inkling 2。没有价格的模型不参与比价。
 - **字段留空**：多数模型的发布日期官方页面没有写，记为 `null`；Gemini 4 Carbon、Neon 等的上下文窗口和模态在价格页上没有，记为 `null`；GLM-5.4、MiniMax M3 的官方价格没有取到。
-- **需要复核**：Google 的 Gemini 4 命名在 11 月初的模型页是 Argon，12 月的价格页是 Carbon、Neon、Helium、Hydrogen。这里以价格页为准，没有收录 Argon。
+- **需要复核**：Google 现在的显示名是 Gemini Carbon、Neon、Hydrogen，文件里仍写作 Gemini 4 Carbon 等，API ID 没有变；Gemini 4 Argon 已于 2026-12-15 关停，作为已下线记录保留，用来回答「这个 ID 还能不能用」。Anthropic 的弃用页把 Claude Opus 5.5 等列为 Active，各自的模型页写的是 Active (legacy)，这里按模型页记为旧版。
 - **会过期**：Gemini 3.8 Flash 的价格在 2027-01-01 调整，两档都已记录；DeepSeek 按高峰和非高峰计价。
 
 2025-05-08 核验的 80 条旧记录超过一年未复核，接口里 `freshness.state` 为 `stale`，推荐接口默认不返回。其中 15 条已按厂商的下线公告更新了生命周期状态和替代型号，见[数据运营](data-operations.md)；其余没有查到公告，状态未改。

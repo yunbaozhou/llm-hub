@@ -55,7 +55,7 @@ No mark means the catalog holds no evidence for that strength, not that the mode
 Every record also carries a freshness state. Records not verified for over a year are flagged
 and left out of recommendations by default.
 
-**Current data**: 33 models in service from 11 providers, plus historical records for lookups
+**Current data**: 82 models in service from 17 providers, plus historical records for lookups
 and migrations. Independent data comes from the [Epoch AI Benchmarking Hub](https://epoch.ai/benchmarks)
 (task measurements) and [Arena's open leaderboard dataset](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset)
 (preference votes and real agent sessions, labelled as such), both CC BY 4.0, synced every day; provider statements and prices come from official

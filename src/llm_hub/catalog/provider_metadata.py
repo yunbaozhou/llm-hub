@@ -173,7 +173,10 @@ def provider_logo_url(slug: str, website_url: str) -> str:
     if icon_slug:
         return f"https://cdn.simpleicons.org/{icon_slug}"
 
+    # A site's own favicon is used only for the hosts the content security policy names.
+    # Any other provider gets no image, and pages show its initial instead.
     parsed = urlsplit(website_url)
-    if parsed.scheme == "https" and parsed.netloc:
-        return f"https://{parsed.netloc}/favicon.ico"
+    origin = f"https://{parsed.netloc}"
+    if parsed.scheme == "https" and parsed.netloc and origin in PROVIDER_LOGO_CSP_SOURCES:
+        return f"{origin}/favicon.ico"
     return ""

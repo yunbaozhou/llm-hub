@@ -1,0 +1,67 @@
+{
+  "provider": {"slug": "tencent", "name": "Tencent", "headquarters": "China", "website": "https://www.tencent.com"},
+  "verified_at": "2026-12-25",
+  "sources": {
+    "docs": {"name": "Tencent Cloud TokenHub model list", "url": "https://cloud.tencent.com/document/product/1823/130051", "kind": "official"},
+    "pricing": {"name": "Tencent Hunyuan pricing", "url": "https://cloud.tencent.com/product/hunyuan/pricing", "kind": "official"},
+    "hy4_launch": {"name": "Tencent newsroom: Hy4 launch", "url": "https://www.tencent.com/tencent-launches-hy4-joining-the-ranks-of-the-worlds-leading-open-source-ai-models/", "kind": "official"},
+    "hy4_card": {"name": "Hy4 model card (Tencent on Hugging Face)", "url": "https://huggingface.co/tencent/hy4", "kind": "official"}
+  },
+  "defaults": {
+    "output_modalities": ["text"],
+    "capabilities": ["reasoning"], "features": ["tool_calling", "structured_output", "prompt_caching"]
+  },
+  "models": [
+    {
+      "id": "hy4", "name": "Hy4", "family": "Hy4",
+      "doc_url": "https://cloud.tencent.com/tokenhub/hy4",
+      "release_date": "2026-11-04", "release_source": "hy4_launch",
+      "summary": {
+        "en": "Tencent Hunyuan's flagship with published weights: a 770B-parameter mixture-of-experts model (49B active) that adds image understanding and computer use, with a 1M-token context on TokenHub.",
+        "zh": "腾讯混元的旗舰模型，权重已公开：总参数 7700 亿、激活 490 亿的混合专家结构，新增图片理解与电脑操作能力，在 TokenHub 上提供 100 万 token 上下文。"
+      },
+      "context_window": 1000000, "max_output_tokens": 64000,
+      "input_modalities": ["text", "image"],
+      "weight_access": "open", "license_name": "Tencent Hy License",
+      "total_parameters": 770000000000, "active_parameters": 49000000000,
+      "evidence": {"weight_access": "hy4_card", "license_name": "hy4_card", "total_parameters": "hy4_card", "active_parameters": "hy4_card"},
+      "pricing": {"currency": "CNY", "source": "pricing", "tiers": [{"name": "standard", "input": 6, "cached_input": 0.3, "output": 18}]},
+      "strengths": [
+        {"dimension": "agentic", "en": "Tencent says this release mainly strengthens agent ability and long-running, real-world productivity tasks.", "zh": "官方说明该版本重点加强了智能体能力以及长程的真实生产力任务。"},
+        {"dimension": "coding", "en": "Long-horizon software engineering and complex game development are named as work it can take on.", "zh": "官方点名其可承担长程软件工程与复杂游戏开发。"},
+        {"dimension": "knowledge_work", "en": "Professional financial analysis is one of the demanding tasks Tencent lists for it.", "zh": "专业金融分析是官方列出的高复杂任务之一。"},
+        {"dimension": "vision", "en": "The first Hy model with image understanding, per Tencent.", "zh": "官方称这是混元首次加入视觉理解的型号。"},
+        {"dimension": "computer_use", "source": "hy4_launch", "en": "Tencent's launch note describes new computer-use ability across command-line and graphical interfaces.", "zh": "官方发布稿介绍其新增电脑操作能力，可操作命令行与图形界面。"}
+      ]
+    },
+    {
+      "id": "hy4-flash", "name": "Hy4.1 flash", "family": "Hy4",
+      "id_type": "alias",
+      "doc_url": "https://cloud.tencent.com/tokenhub/hy4-flash",
+      "summary": {
+        "en": "Tencent Hunyuan's low-cost model, about a quarter the size of the flagship, taking text, images and video with a 1M-token context. The hy4-flash id now serves Hy4.1 flash.",
+        "zh": "腾讯混元的低成本模型，参数量约为旗舰的四分之一，支持文本、图片和视频输入，上下文 100 万 token。hy4-flash 这个模型 ID 现已指向 Hy4.1 flash。"
+      },
+      "context_window": 1000000, "max_output_tokens": 64000,
+      "input_modalities": ["text", "image", "video"],
+      "pricing": {"currency": "CNY", "source": "pricing", "tiers": [{"name": "standard", "input": 0.5, "cached_input": 0.02, "output": 2}]},
+      "strengths": [
+        {"dimension": "coding", "en": "Programming assistance is the first use Tencent recommends it for.", "zh": "编程辅助是官方推荐的首要用途。"},
+        {"dimension": "agentic", "en": "Tencent recommends it for agent workflows.", "zh": "官方推荐用于智能体工作流。"},
+        {"dimension": "knowledge_work", "en": "Suited to reading documents and charts and to everyday office work, per Tencent.", "zh": "官方说明其适合文档与图表理解以及日常办公。"},
+        {"dimension": "high_volume", "en": "Aimed by Tencent at frequent, large-scale workloads.", "zh": "官方定位于高频、规模化的调用场景。"}
+      ]
+    },
+    {
+      "id": "hy3", "name": "Hy3", "family": "Hy3",
+      "summary": {
+        "en": "Earlier Hunyuan text model that TokenHub still lists, with deep thinking, a 256K-token context and outputs up to 128K tokens.",
+        "zh": "TokenHub 仍在列的上一代混元文本模型，支持深度思考，上下文 25.6 万 token，单次输出最长 12.8 万 token。"
+      },
+      "context_window": 256000, "max_output_tokens": 128000,
+      "input_modalities": ["text"],
+      "pricing": {"currency": "CNY", "source": "pricing", "tiers": [{"name": "standard", "input": 1, "cached_input": 0.25, "output": 4}]},
+      "strengths": []
+    }
+  ]
+}

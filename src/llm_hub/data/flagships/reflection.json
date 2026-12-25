@@ -1,0 +1,36 @@
+{
+  "provider": {"slug": "reflection", "name": "Reflection AI", "headquarters": "United States", "website": "https://reflection.ai"},
+  "verified_at": "2026-12-25",
+  "sources": {
+    "docs": {"name": "Reflection Developer Docs: Models", "url": "https://developers.reflection.ai/models", "kind": "official"},
+    "model_card": {"name": "Reflection: Beam model card", "url": "https://reflection.ai/beam-model-card", "kind": "official"},
+    "weights": {"name": "Hugging Face: reflection/Beam-1.0-501B-A23B", "url": "https://huggingface.co/reflection/Beam-1.0-501B-A23B", "kind": "official"},
+    "launch": {"name": "Reflection blog: Introducing Beam", "url": "https://reflection.ai/blog/introducing-beam", "kind": "official"},
+    "availability": {"name": "Reflection blog: Beam is now available", "url": "https://reflection.ai/blog/beam-is-available", "kind": "official"},
+    "beta_terms": {"name": "Reflection API beta pricing information", "url": "https://reflection.ai/legal/beta-pricing-information", "kind": "official"}
+  },
+  "defaults": {"weight_access": "open", "license_name": "Apache 2.0", "output_modalities": ["text"]},
+  "models": [
+    {
+      "id": "Beam-1.0-501B-A23B", "name": "Beam 1.0", "family": "Beam",
+      "doc_url": "https://developers.reflection.ai/models",
+      "status": "preview",
+      "release_date": "2026-10-05",
+      "summary": {
+        "en": "Reflection's first open-weight model: a text-only 501B mixture-of-experts model (23B active) for coding, reasoning and agent workloads, with Apache 2.0 weights and a first-party API in free public beta.",
+        "zh": "Reflection 的首个开放权重模型：5010 亿参数的纯文本混合专家模型（每次激活 230 亿），面向编码、推理和智能体任务；权重按 Apache 2.0 发布，官方 API 处于免费公开测试阶段。"
+      },
+      "context_window": 1048576, "max_output_tokens": 131072,
+      "input_modalities": ["text"],
+      "total_parameters": 501300000000, "active_parameters": 23400000000,
+      "evidence": {"lifecycle_status": "beta_terms", "weight_access": "availability", "license_name": "weights", "total_parameters": "model_card", "active_parameters": "model_card"},
+      "capabilities": ["reasoning"],
+      "features": ["tool_calling", "structured_output"],
+      "strengths": [
+        {"dimension": "coding", "source": "launch", "en": "Reflection says Beam is built for coding and calls it a workhorse for enterprise coding.", "zh": "官方称 Beam 为编码而构建，并把它形容为企业级编码任务的主力模型。"},
+        {"dimension": "agentic", "source": "launch", "en": "Positioned by Reflection for agentic workloads.", "zh": "官方定位于智能体类任务。"},
+        {"dimension": "reasoning", "source": "launch", "en": "Reasoning is one of the three workloads Reflection names as what Beam is built for.", "zh": "推理是官方列出的 Beam 三类目标任务之一。"}
+      ]
+    }
+  ]
+}

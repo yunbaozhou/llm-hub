@@ -1,0 +1,22 @@
+{
+  "provider": {"slug": "perplexity", "name": "Perplexity", "headquarters": "United States", "website": "https://www.perplexity.ai"},
+  "verified_at": "2026-12-25",
+  "sources": {
+    "docs": {"name": "Perplexity Agent API models", "url": "https://docs.perplexity.ai/docs/agent-api/models", "kind": "official"},
+    "sonar_migration": {"name": "Migrate from Sonar to the Agent API", "url": "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview", "kind": "official"}
+  },
+  "defaults": {},
+  "models": [
+    {
+      "id": "perplexity/sonar", "name": "Sonar", "family": "Sonar",
+      "summary": {
+        "en": "Perplexity's Sonar model as served through the Agent API, which replaces the earlier Sonar Chat Completions endpoint; it searches the web once the web_search tool is attached.",
+        "zh": "通过 Agent API 提供的 Perplexity Sonar 模型，该接口取代了此前的 Sonar Chat Completions；附加 web_search 工具后即可联网检索。"
+      },
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 0.25, "cached_input": 0.0625, "output": 2.5}]},
+      "strengths": [
+        {"dimension": "web_research", "en": "Perplexity documents Sonar as a model that searches the web when the request includes the web_search tool.", "zh": "官方文档说明：请求中带上 web_search 工具后，Sonar 会联网检索。"}
+      ]
+    }
+  ]
+}

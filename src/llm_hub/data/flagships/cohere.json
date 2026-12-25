@@ -1,0 +1,82 @@
+{
+  "provider": {"slug": "cohere", "name": "Cohere", "headquarters": "Canada", "website": "https://cohere.com"},
+  "verified_at": "2026-12-25",
+  "sources": {
+    "docs": {"name": "Cohere models overview", "url": "https://docs.cohere.com/docs/models", "kind": "official"},
+    "deprecations": {"name": "Cohere deprecations", "url": "https://docs.cohere.com/docs/deprecations", "kind": "official"},
+    "reasoning_notes": {"name": "Announcing Cohere's Command A Reasoning Model", "url": "https://docs.cohere.com/changelog/2025-08-21-command-a-reasoning", "kind": "official"}
+  },
+  "defaults": {"input_modalities": ["text"]},
+  "models": [
+    {
+      "id": "command-a-plus-05-2026", "name": "Command A+", "family": "Command",
+      "doc_url": "https://docs.cohere.com/docs/command-a-plus",
+      "release_date": "2026-05-20",
+      "summary": {
+        "en": "Cohere's newest Command A model and its first mixture-of-experts design: open weights, text and image input, reasoning, and support for 48 languages.",
+        "zh": "Cohere 最新的 Command A 模型，也是其首个混合专家架构：开放权重，支持文本和图片输入、推理，覆盖 48 种语言。"
+      },
+      "context_window": 128000, "max_output_tokens": 64000,
+      "input_modalities": ["text", "image"], "output_modalities": ["text"],
+      "weight_access": "open", "license_name": "Apache 2.0",
+      "total_parameters": 218000000000, "active_parameters": 25000000000,
+      "capabilities": ["reasoning", "multilingual"],
+      "strengths": [
+        {"dimension": "agentic", "en": "Cohere positions Command A+ for complex agentic tasks that act on both images and text.", "zh": "官方把 Command A+ 定位于同时处理图片和文本的复杂智能体任务。"},
+        {"dimension": "multilingual", "en": "Multilingual work is a named use; Cohere lists 48 supported languages, including every official EU language.", "zh": "多语言任务是官方点名的用途之一；官方列出 48 种支持语言，包含欧盟全部官方语言。"},
+        {"dimension": "speed", "en": "Cohere calls it the fastest model in the Command A family and stresses low latency.", "zh": "官方称它是 Command A 系列中最快的模型，并强调低延迟。"}
+      ]
+    },
+    {
+      "id": "command-a-03-2025", "name": "Command A", "family": "Command",
+      "doc_url": "https://docs.cohere.com/docs/command-a",
+      "summary": {
+        "en": "Cohere's enterprise text model for tool use, multistep agents, retrieval-augmented generation and multilingual work, with a 256K context.",
+        "zh": "Cohere 面向企业的文本模型，用于工具调用、多步智能体、检索增强生成和多语言任务，上下文 256K。"
+      },
+      "context_window": 256000, "max_output_tokens": 8000,
+      "total_parameters": 111000000000,
+      "capabilities": ["multilingual"],
+      "features": ["tool_calling"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 2.5, "output": 10}]},
+      "strengths": [
+        {"dimension": "agentic", "en": "Cohere aims Command A at tool use and multistep agents, such as research agents that plan their own tool calls.", "zh": "官方把 Command A 定位于工具调用和多步智能体，例如自行规划工具调用的研究型智能体。"},
+        {"dimension": "multilingual", "en": "Multilingual and cross-lingual tasks are a stated use; the model page names 23 languages.", "zh": "多语言与跨语言任务是官方说明的用途；模型页列出了 23 种语言。"}
+      ]
+    },
+    {
+      "id": "command-a-reasoning-08-2025", "name": "Command A Reasoning", "family": "Command",
+      "doc_url": "https://docs.cohere.com/docs/command-a-reasoning",
+      "release_date": "2025-08-21", "release_source": "reasoning_notes",
+      "summary": {
+        "en": "Cohere's first reasoning model: it works through a problem before answering, with thinking that can be switched off or given a token budget, for agentic and multilingual enterprise tasks.",
+        "zh": "Cohere 的首个推理模型：先推演再作答，思考过程可以关闭或限定 token 预算，面向智能体和多语言的企业任务。"
+      },
+      "context_window": 256000, "max_output_tokens": 32000,
+      "total_parameters": 111000000000,
+      "capabilities": ["reasoning", "multilingual"],
+      "features": ["tool_calling"],
+      "strengths": [
+        {"dimension": "reasoning", "en": "Introduced by Cohere as its first reasoning model, one that thinks a problem through before it answers.", "zh": "官方称这是其首个推理模型，会先把问题推演一遍再作答。"},
+        {"dimension": "agentic", "en": "Cohere built it for agentic work in which the model takes actions and uses tools such as search engines and APIs.", "zh": "官方为智能体任务打造了它：模型可以自主采取行动，并调用搜索引擎、API 等工具。"},
+        {"dimension": "multilingual", "en": "Reasoning over inputs in 23 languages is one of the highlighted uses.", "zh": "对 23 种语言的输入进行推理是官方强调的用途之一。"}
+      ]
+    },
+    {
+      "id": "command-r7b-12-2024", "name": "Command R7B", "family": "Command",
+      "doc_url": "https://docs.cohere.com/docs/command-r7b",
+      "summary": {
+        "en": "The smallest and fastest model in Cohere's R family, for high-throughput, latency-sensitive uses such as chatbots and code assistants, plus retrieval-augmented generation and tool use.",
+        "zh": "Cohere R 系列中最小、最快的模型，面向聊天机器人、代码助手等高吞吐且对延迟敏感的场景，也用于检索增强生成和工具调用。"
+      },
+      "context_window": 128000, "max_output_tokens": 4000,
+      "weight_access": "open",
+      "features": ["tool_calling"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 0.0375, "output": 0.15}]},
+      "strengths": [
+        {"dimension": "speed", "en": "Cohere describes R7B as the fastest model of its R family and targets latency-sensitive applications.", "zh": "官方称 R7B 是 R 系列中最快的模型，面向对延迟敏感的应用。"},
+        {"dimension": "high_volume", "en": "High-throughput workloads are a named target for this model.", "zh": "高吞吐的工作负载是官方为该模型点名的目标场景。"}
+      ]
+    }
+  ]
+}

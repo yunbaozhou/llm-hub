@@ -1,8 +1,10 @@
 {
   "provider": {"slug": "alibaba", "name": "Alibaba Cloud", "headquarters": "China", "website": "https://www.alibabacloud.com"},
-  "verified_at": "2026-12-24",
+  "verified_at": "2026-12-25",
   "sources": {
-    "docs": {"name": "Alibaba Cloud Model Studio Qwen billing", "url": "https://help.aliyun.com/zh/model-studio/developer-reference/billing-for-tongyiqianwen", "kind": "official"}
+    "docs": {"name": "Alibaba Cloud Model Studio Qwen billing", "url": "https://help.aliyun.com/zh/model-studio/developer-reference/billing-for-tongyiqianwen", "kind": "official"},
+    "releases": {"name": "Alibaba Cloud Model Studio model releases and updates", "url": "https://help.aliyun.com/zh/model-studio/newly-released-models", "kind": "official"},
+    "qwen4_35b_card": {"name": "Qwen4-35B-A3B model card (Qwen on Hugging Face)", "url": "https://huggingface.co/Qwen/Qwen4-35B-A3B", "kind": "official"}
   },
   "defaults": {"capabilities": ["reasoning"], "features": ["prompt_caching"]},
   "models": [
@@ -41,6 +43,28 @@
         {"name": "standard", "conditions": {"max_tokens": 1000000, "region": "China (Beijing)"}, "input": 0.8, "cached_input": 0.08, "output": 2.7}
       ]},
       "strengths": []
+    },
+    {
+      "id": "qwen4-35b-a3b", "name": "Qwen4-35B-A3B", "family": "Qwen4",
+      "doc_url": "https://help.aliyun.com/zh/model-studio/qwen4-35b-a3b",
+      "release_date": "2026-12-04", "release_source": "releases",
+      "summary": {
+        "en": "Open-weight member of the Qwen4 series: a sparse mixture-of-experts model with about 35B parameters and 3B active, taking text, images and video in a 1M-token context, also served on Model Studio.",
+        "zh": "通义千问 Qwen4 系列的开放权重型号：稀疏混合专家结构，总参数约 350 亿、激活约 30 亿，支持文本、图片和视频输入，上下文 100 万 token，百炼同时提供 API。"
+      },
+      "context_window": 1000000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image", "video"], "output_modalities": ["text"],
+      "weight_access": "open", "license_name": "Apache-2.0",
+      "total_parameters": 35000000000, "active_parameters": 3000000000,
+      "evidence": {"weight_access": "qwen4_35b_card", "license_name": "qwen4_35b_card"},
+      "features": ["tool_calling", "structured_output", "streaming", "prompt_caching", "fine_tuning"],
+      "pricing": {"currency": "CNY", "tiers": [
+        {"name": "standard", "conditions": {"max_tokens": 1000000, "region": "China (Beijing)"}, "input": 0.4, "cached_input": 0.02, "output": 2.4}
+      ]},
+      "strengths": [
+        {"dimension": "agentic", "source": "qwen4_35b_card", "en": "The Qwen model card highlights long-horizon agentic ability.", "zh": "官方模型卡强调其长程智能体能力。"},
+        {"dimension": "coding", "source": "qwen4_35b_card", "en": "The model card points to coding for visual and creative results such as front ends, 3D models and games.", "zh": "官方模型卡提到其擅长产出前端、3D 建模、游戏等视觉与创意类代码。"}
+      ]
     }
   ]
 }

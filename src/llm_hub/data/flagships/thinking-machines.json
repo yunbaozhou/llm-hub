@@ -1,0 +1,53 @@
+{
+  "provider": {"slug": "thinking-machines", "name": "Thinking Machines Lab", "headquarters": "United States", "website": "https://thinkingmachines.ai"},
+  "verified_at": "2026-12-25",
+  "sources": {
+    "docs": {"name": "Tinker models and pricing", "url": "https://tinker-docs.thinkingmachines.ai/tinker/models/models_and_pricing/", "kind": "official"},
+    "family": {"name": "Thinking Machines Lab: Inkling models", "url": "https://thinkingmachines.ai/inkling/", "kind": "official"},
+    "small_post": {"name": "Thinking Machines Lab news: Introducing Inkling 2 Small", "url": "https://thinkingmachines.ai/news/inkling-2-small/", "kind": "official"},
+    "mini_post": {"name": "Thinking Machines Lab news: Introducing Inkling 2 Mini", "url": "https://thinkingmachines.ai/news/inkling-2-mini/", "kind": "official"},
+    "cookbook": {"name": "Tinker cookbook: Using Inkling", "url": "https://tinker-docs.thinkingmachines.ai/cookbook/inkling/", "kind": "official"},
+    "serving": {"name": "Thinking Machines Lab news: Tinker Serving public beta", "url": "https://thinkingmachines.ai/news/tinker-serving/", "kind": "official"}
+  },
+  "defaults": {
+    "weight_access": "open", "license_name": "Apache 2.0",
+    "input_modalities": ["text", "image"], "output_modalities": ["text"],
+    "capabilities": ["reasoning"],
+    "features": ["tool_calling"]
+  },
+  "models": [
+    {
+      "id": "thinkingmachines/Inkling-2-Small", "name": "Inkling 2 Small", "family": "Inkling 2",
+      "doc_url": "https://huggingface.co/thinkingmachines/Inkling-2-Small",
+      "release_date": "2026-11-05", "release_source": "small_post",
+      "summary": {
+        "en": "Thinking Machines' most capable open-weight model: a 594B mixture-of-experts model (17B active) with image input and a context of up to 1M tokens, callable on Tinker and downloadable under Apache 2.0.",
+        "zh": "Thinking Machines 目前能力最强的开放权重模型：5940 亿参数的混合专家模型（每次激活 170 亿），支持图像输入，上下文最长 100 万 token，可在 Tinker 上调用，也可按 Apache 2.0 下载。"
+      },
+      "context_window": 1000000,
+      "total_parameters": 594000000000, "active_parameters": 17000000000,
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "conditions": {"note": "Tinker sampling and Tinker Serving rates: prefill, cached prefill and sample."}, "input": 0.3, "cached_input": 0.03, "output": 1}]},
+      "strengths": [
+        {"dimension": "agentic", "source": "small_post", "en": "The lab says its biggest gain over the first generation is in long-horizon autonomous work.", "zh": "官方称它相对第一代进步最大的地方是长程自主任务。"},
+        {"dimension": "coding", "source": "family", "en": "Presented as the lab's most capable model, with a large jump in agentic coding.", "zh": "官方把它列为自家能力最强的模型，并称其在智能体编码上有大幅提升。"},
+        {"dimension": "vision", "source": "family", "en": "The lab also highlights a large jump in vision for this generation.", "zh": "官方同时强调这一代在视觉能力上有大幅提升。"}
+      ]
+    },
+    {
+      "id": "thinkingmachines/Inkling-2-Mini", "name": "Inkling 2 Mini", "family": "Inkling 2",
+      "doc_url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini",
+      "release_date": "2026-11-20",
+      "summary": {
+        "en": "Thinking Machines' smallest open-weight model: a 26.4B looped transformer meant to run on a laptop, with image input and a context of up to 1M tokens; also served on Tinker.",
+        "zh": "Thinking Machines 最小的开放权重模型：264 亿参数的循环 Transformer，可以在笔记本电脑上运行，支持图像输入，上下文最长 100 万 token；同时在 Tinker 上提供调用。"
+      },
+      "context_window": 1000000,
+      "total_parameters": 26400000000, "active_parameters": 3400000000,
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "conditions": {"note": "Tinker sampling and Tinker Serving rates: prefill, cached prefill and sample. A rate-limited free tier with a 64K context also exists."}, "input": 0.15, "cached_input": 0.015, "output": 0.5}]},
+      "strengths": [
+        {"dimension": "coding", "source": "family", "en": "The lab describes it as strong at agentic coding for a model that runs on a laptop.", "zh": "官方称它在智能体编码上表现突出，同时可以在笔记本电脑上运行。"},
+        {"dimension": "speed", "source": "mini_post", "en": "Introduced as a fast model small enough for local use.", "zh": "发布时的定位是速度快、小到可以本地运行的模型。"}
+      ]
+    }
+  ]
+}

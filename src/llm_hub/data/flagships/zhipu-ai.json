@@ -1,8 +1,13 @@
 {
   "provider": {"slug": "zhipu-ai", "name": "Zhipu AI", "headquarters": "China", "website": "https://www.zhipuai.cn"},
-  "verified_at": "2026-12-24",
+  "verified_at": "2026-12-25",
   "sources": {
-    "docs": {"name": "Alibaba Cloud Model Studio: glm-5.4", "url": "https://help.aliyun.com/en/model-studio/glm-5-4", "kind": "official_channel"}
+    "docs": {"name": "Alibaba Cloud Model Studio: glm-5.4", "url": "https://help.aliyun.com/en/model-studio/glm-5-4", "kind": "official_channel"},
+    "bigmodel_pricing": {"name": "Zhipu BigModel API pricing", "url": "https://docs.bigmodel.cn/cn/guide/start/pricing", "kind": "official"},
+    "glm_5_3": {"name": "Zhipu BigModel docs: GLM-5.3", "url": "https://docs.bigmodel.cn/cn/guide/models/text/glm-5.3", "kind": "official"},
+    "glm_5_3_flash": {"name": "Zhipu BigModel docs: GLM-5.3-Flash/FlashX", "url": "https://docs.bigmodel.cn/cn/guide/models/vlm/glm-5.3-flash", "kind": "official"},
+    "glm_5_3_card": {"name": "GLM-5.3 model card (zai-org on Hugging Face)", "url": "https://huggingface.co/zai-org/GLM-5.3", "kind": "official"},
+    "glm_5_3_flash_card": {"name": "GLM-5.3-Flash model card (zai-org on Hugging Face)", "url": "https://huggingface.co/zai-org/GLM-5.3-Flash", "kind": "official"}
   },
   "extra_channels": {
     "alibaba-model-studio": {"name": "Alibaba Cloud Model Studio", "type": "cloud", "provider": "alibaba", "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1"}
@@ -22,6 +27,60 @@
       "strengths": [
         {"dimension": "coding", "en": "Positioned for 'generalized coding' that extends programming to video production, game development and 3D modeling.", "zh": "定位于「泛 Coding」：把编程延伸到视频制作、游戏开发与 3D 建模。"},
         {"dimension": "agentic", "en": "Described as excelling at long-horizon, complex tasks.", "zh": "说明其擅长长程复杂任务。"}
+      ]
+    },
+    {
+      "id": "glm-5.3", "name": "GLM-5.3", "family": "GLM-5",
+      "doc_url": "https://docs.bigmodel.cn/cn/guide/models/text/glm-5.3",
+      "summary": {
+        "en": "Text-only GLM flagship for complex software engineering and agent tasks, with always-on thinking, a 1M-token context and published weights.",
+        "zh": "智谱面向复杂软件工程与智能体任务的纯文本旗舰模型，思考模式始终开启，上下文 100 万 token，权重已公开。"
+      },
+      "context_window": 1000000, "max_output_tokens": 128000,
+      "input_modalities": ["text"],
+      "weight_access": "open", "total_parameters": 753000000000,
+      "evidence": {"api_model_id": "glm_5_3", "context_window": "glm_5_3", "max_output_tokens": "glm_5_3", "input_modalities": "glm_5_3", "weight_access": "glm_5_3_card", "total_parameters": "glm_5_3_card"},
+      "capabilities": ["reasoning"], "features": ["tool_calling", "structured_output", "streaming", "prompt_caching"],
+      "pricing": {"currency": "CNY", "source": "bigmodel_pricing", "tiers": [{"name": "standard", "input": 8, "cached_input": 2, "output": 28}]},
+      "strengths": [
+        {"dimension": "coding", "source": "glm_5_3", "en": "Zhipu presents it as its flagship for complex software engineering.", "zh": "官方称其为面向复杂软件工程的旗舰模型。"},
+        {"dimension": "agentic", "source": "glm_5_3", "en": "Agent tasks are the other workload Zhipu aims the model at.", "zh": "智能体任务是官方为该模型设定的另一类目标场景。"}
+      ]
+    },
+    {
+      "id": "glm-5.3-flash", "name": "GLM-5.3-Flash", "family": "GLM-5",
+      "doc_url": "https://docs.bigmodel.cn/cn/guide/models/vlm/glm-5.3-flash",
+      "summary": {
+        "en": "Low-cost, MIT-licensed GLM model and the first natively multimodal one in the GLM-5 line, taking text, images, video and files in a 1M-token context.",
+        "zh": "智谱的低成本模型，权重以 MIT 许可公开，是 GLM-5 系列首个原生多模态型号，支持文本、图片、视频和文件输入，上下文 100 万 token。"
+      },
+      "context_window": 1000000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image", "video", "file"], "output_modalities": ["text"],
+      "weight_access": "open", "license_name": "MIT",
+      "total_parameters": 320000000000, "active_parameters": 18000000000,
+      "evidence": {"api_model_id": "glm_5_3_flash", "context_window": "glm_5_3_flash", "max_output_tokens": "glm_5_3_flash", "input_modalities": "glm_5_3_flash", "output_modalities": "glm_5_3_flash", "total_parameters": "glm_5_3_flash", "active_parameters": "glm_5_3_flash", "weight_access": "glm_5_3_flash_card", "license_name": "glm_5_3_flash_card"},
+      "capabilities": ["reasoning"], "features": ["tool_calling", "structured_output", "streaming", "prompt_caching"],
+      "pricing": {"currency": "CNY", "source": "bigmodel_pricing", "tiers": [{"name": "standard", "input": 0.8, "cached_input": 0.23, "output": 2.8}]},
+      "strengths": [
+        {"dimension": "coding", "source": "glm_5_3_flash", "en": "Coding is the first workload Zhipu aims the model at.", "zh": "编程是官方为该模型列出的首要场景。"},
+        {"dimension": "knowledge_work", "source": "glm_5_3_flash", "en": "Zhipu also targets office documents and finance and legal workflows.", "zh": "官方同时面向办公文档以及金融、法律类工作流。"},
+        {"dimension": "multimodal", "source": "glm_5_3_flash", "en": "Introduced as the first natively multimodal model of the GLM-5 series.", "zh": "官方介绍其为 GLM-5 系列首个原生多模态模型。"}
+      ]
+    },
+    {
+      "id": "glm-5.3-flashx", "name": "GLM-5.3-FlashX", "family": "GLM-5",
+      "doc_url": "https://docs.bigmodel.cn/cn/guide/models/vlm/glm-5.3-flash",
+      "summary": {
+        "en": "Faster-serving variant of GLM-5.3-Flash at a higher price, with the same 1M-token context and multimodal input.",
+        "zh": "GLM-5.3-Flash 的高速版本，价格更高，同样支持多模态输入和 100 万 token 上下文。"
+      },
+      "context_window": 1000000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image", "video", "file"], "output_modalities": ["text"],
+      "evidence": {"api_model_id": "glm_5_3_flash", "context_window": "bigmodel_pricing", "input_modalities": "bigmodel_pricing"},
+      "capabilities": ["reasoning"], "features": ["tool_calling", "structured_output", "streaming", "prompt_caching"],
+      "pricing": {"currency": "CNY", "source": "bigmodel_pricing", "tiers": [{"name": "standard", "input": 2, "cached_input": 0.57, "output": 7}]},
+      "strengths": [
+        {"dimension": "speed", "source": "glm_5_3_flash", "en": "Zhipu quotes output of about 200 tokens per second for this variant.", "zh": "官方给出的输出速度约为每秒 200 token。"}
       ]
     }
   ]

@@ -56,7 +56,8 @@ def test_provider_catalog_covers_global_vendors(client: TestClient) -> None:
     response = client.get("/v1/providers", params={"limit": 50})
     assert response.status_code == 200
     payload = response.json()
-    assert len(payload["data"]) == 25
+    # New providers arrive with new data files; the count only has a floor.
+    assert len(payload["data"]) >= 25
     slugs = {provider["slug"] for provider in payload["data"]}
     assert {
         "openai",
@@ -71,8 +72,10 @@ def test_provider_catalog_covers_global_vendors(client: TestClient) -> None:
         "tii",
         "lg-ai-research",
     } <= slugs
+    # A logo is a local file, an allowed remote icon, or absent (pages then show an initial).
     assert all(
-        provider["logo_url"].startswith(("/static/provider-logos/", "https://"))
+        not provider["logo_url"]
+        or provider["logo_url"].startswith(("/static/provider-logos/", "https://"))
         for provider in payload["data"]
     )
     assert all(provider["description"] for provider in payload["data"])
@@ -85,8 +88,12 @@ def test_bootstrap_catalog_has_versions_and_is_idempotent(client: TestClient) ->
     with SessionLocal() as session:
         provider_count = session.scalar(select(func.count()).select_from(Provider))
         version_count = session.scalar(select(func.count()).select_from(ModelVersion))
-        assert provider_count == 25
-        assert version_count == len(PROVIDERS) + len(ADDITIONAL_MODELS) + FLAGSHIP_COUNT
+        # Floors, not exact counts: a data file may add a provider, or describe a model
+        # the seed already holds, in which case the record is updated in place.
+        assert provider_count >= 25
+        assert FLAGSHIP_COUNT <= version_count <= (
+            len(PROVIDERS) + len(ADDITIONAL_MODELS) + FLAGSHIP_COUNT
+        )
 
         seed_catalog(session)
 

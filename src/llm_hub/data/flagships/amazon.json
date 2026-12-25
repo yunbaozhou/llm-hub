@@ -1,0 +1,103 @@
+{
+  "provider": {"slug": "amazon", "name": "Amazon", "headquarters": "United States", "website": "https://aws.amazon.com/bedrock/"},
+  "verified_at": "2026-12-25",
+  "sources": {
+    "docs": {"name": "Amazon Bedrock model cards: Amazon", "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards-amazon.html", "kind": "official"},
+    "ergo_service_card": {"name": "AWS AI Service Card: Amazon Ergo", "url": "https://docs.aws.amazon.com/ai/responsible-ai/amazon-ergo/overview.html", "kind": "official"},
+    "ergo_license": {"name": "Amazon Ergo license FAQs", "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0-license.html", "kind": "official"},
+    "ergo_product": {"name": "Amazon Ergo product page", "url": "https://aws.amazon.com/products/ergo/", "kind": "official"},
+    "nova2_guide": {"name": "Amazon Nova 2 developer guide: What is Amazon Nova 2?", "url": "https://docs.aws.amazon.com/nova/latest/nova2-userguide/what-is-nova-2.html", "kind": "official"},
+    "nova_guide": {"name": "Amazon Nova user guide: What is Amazon Nova?", "url": "https://docs.aws.amazon.com/nova/latest/userguide/what-is-nova.html", "kind": "official"}
+  },
+  "defaults": {"output_modalities": ["text"], "features": ["streaming", "prompt_caching"]},
+  "models": [
+    {
+      "id": "amazon.ergo-1.0", "name": "Amazon Ergo", "family": "Amazon Ergo",
+      "doc_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html",
+      "release_date": "2026-12-01",
+      "summary": {
+        "en": "Amazon's open-weight reasoning model (Ergo 1.0) for agentic coding and long-running professional tasks: text only, 1M-token context, served on Bedrock through cross-Region inference IDs.",
+        "zh": "Amazon 的开放权重推理模型（Ergo 1.0），面向智能体编码和长时间运行的专业任务：仅支持文本，上下文 100 万 token，在 Bedrock 上通过跨区域推理 ID 调用。"
+      },
+      "context_window": 1000000, "max_output_tokens": 131072,
+      "input_modalities": ["text"],
+      "weight_access": "open", "license_name": "Amazon Ergo Open-Weights License",
+      "total_parameters": 1100000000000, "active_parameters": 55000000000,
+      "evidence": {"license_name": "ergo_license", "total_parameters": "ergo_service_card", "active_parameters": "ergo_service_card"},
+      "capabilities": ["reasoning"],
+      "features": ["streaming", "tool_calling", "structured_output", "batch", "prompt_caching"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "global", "conditions": {"inference": "Global cross-Region (global.amazon.ergo-1.0), Standard tier", "note": "Cache write with a 30-minute TTL is 1.25. Flex and Batch are billed at the same rate."}, "input": 1, "cached_input": 0.03, "output": 3},
+        {"name": "us", "conditions": {"inference": "US cross-Region (us.amazon.ergo-1.0), Standard tier", "note": "Cache write with a 30-minute TTL is 1.375."}, "input": 1.1, "cached_input": 0.033, "output": 3.3}
+      ]},
+      "offerings_extra": [{"api_model_id": "global.amazon.ergo-1.0"}, {"api_model_id": "us.amazon.ergo-1.0"}],
+      "strengths": [
+        {"dimension": "coding", "en": "Amazon says the model is built for agentic coding and names software engineering as a primary use case.", "zh": "官方说明该模型为智能体编码而构建，并把软件工程列为主要用途。"},
+        {"dimension": "agentic", "en": "Designed for complex, long-running agent workflows that plan, call tools and check their own results.", "zh": "面向复杂、长时间运行的智能体工作流：自行规划、调用工具并检查结果。"},
+        {"dimension": "speed", "source": "ergo_service_card", "en": "Amazon's service card calls it fast and cost efficient and cites more than 400 output tokens per second.", "zh": "官方服务卡称其速度快、成本低，并给出每秒 400 个以上输出 token 的数字。"}
+      ]
+    },
+    {
+      "id": "amazon.nova-2-lite-v1:0", "name": "Amazon Nova 2 Lite", "family": "Amazon Nova",
+      "doc_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-2-lite.html",
+      "release_date": "2025-12-02",
+      "summary": {
+        "en": "Amazon's cost-efficient multimodal Nova 2 model for simple automation, document processing and customer support, with a 1M-token context and optional reasoning.",
+        "zh": "Amazon Nova 2 系列中注重成本的多模态模型，用于简单自动化、文档处理和客户支持，上下文 100 万 token，可选开启推理。"
+      },
+      "context_window": 1000000, "max_output_tokens": 65536,
+      "input_modalities": ["text", "image", "video"],
+      "evidence": {"max_output_tokens": "nova2_guide"},
+      "capabilities": ["reasoning"],
+      "features": ["streaming", "tool_calling", "prompt_caching"],
+      "strengths": [
+        {"dimension": "cost_efficiency", "en": "Described by Amazon as its cost-efficient multimodal model for automation, document processing and support.", "zh": "官方称其为注重成本效率的多模态模型，用于自动化、文档处理和客服。"},
+        {"dimension": "high_volume", "source": "nova2_guide", "en": "The Nova 2 guide assigns it to high-volume applications where speed and cost come first.", "zh": "Nova 2 指南把它定位于优先考虑速度和成本的大批量应用。"}
+      ]
+    },
+    {
+      "id": "amazon.nova-pro-v1:0", "name": "Amazon Nova Pro", "family": "Amazon Nova",
+      "doc_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-pro.html",
+      "release_date": "2024-12-05",
+      "summary": {
+        "en": "First-generation Nova model that Amazon describes as its balanced multimodal option for accuracy, speed and cost across text, image and video; still active on Bedrock.",
+        "zh": "第一代 Nova 模型，官方称其在准确度、速度和成本之间取得平衡，支持文本、图像和视频输入；在 Bedrock 上仍为在售状态。"
+      },
+      "context_window": 300000, "max_output_tokens": 10000,
+      "input_modalities": ["text", "image", "video"],
+      "strengths": []
+    },
+    {
+      "id": "amazon.nova-lite-v1:0", "name": "Amazon Nova Lite", "family": "Amazon Nova",
+      "doc_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-lite.html",
+      "release_date": "2024-12-05",
+      "summary": {
+        "en": "First-generation low-cost multimodal Nova model that reads text, images and video, aimed at tasks such as document analysis and visual Q&A.",
+        "zh": "第一代 Nova 中的低成本多模态模型，可处理文本、图像和视频输入，用于文档分析、视觉问答等任务。"
+      },
+      "context_window": 300000, "max_output_tokens": 10000,
+      "input_modalities": ["text", "image", "video"],
+      "features": ["streaming", "tool_calling", "prompt_caching"],
+      "strengths": [
+        {"dimension": "cost_efficiency", "en": "Amazon presents it as its low-cost multimodal model.", "zh": "官方把它定位为低成本的多模态模型。"},
+        {"dimension": "vision", "en": "Amazon names document analysis and visual Q&A as the tasks it is meant for.", "zh": "官方列出的典型任务是文档分析和视觉问答。"}
+      ]
+    },
+    {
+      "id": "amazon.nova-micro-v1:0", "name": "Amazon Nova Micro", "family": "Amazon Nova",
+      "doc_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-micro.html",
+      "release_date": "2024-12-05",
+      "summary": {
+        "en": "Text-only first-generation Nova model that Amazon calls its fastest, tuned for speed and low cost on summarization, translation and classification.",
+        "zh": "第一代 Nova 中仅支持文本的模型，官方称其速度最快，针对摘要、翻译、分类等任务的速度和低成本做了优化。"
+      },
+      "context_window": 128000, "max_output_tokens": 10000,
+      "input_modalities": ["text"],
+      "features": ["streaming", "tool_calling", "prompt_caching"],
+      "strengths": [
+        {"dimension": "speed", "en": "Amazon calls it its fastest text-only model.", "zh": "官方称其为自家最快的纯文本模型。"},
+        {"dimension": "cost_efficiency", "en": "Optimized for low cost on summarization, translation and classification, per Amazon.", "zh": "官方说明其针对摘要、翻译和分类任务的低成本做了优化。"}
+      ]
+    }
+  ]
+}

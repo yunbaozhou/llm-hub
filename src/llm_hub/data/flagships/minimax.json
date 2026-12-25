@@ -1,8 +1,12 @@
 {
   "provider": {"slug": "minimax", "name": "MiniMax", "headquarters": "China", "website": "https://www.minimax.io"},
-  "verified_at": "2026-12-24",
+  "verified_at": "2026-12-25",
   "sources": {
-    "docs": {"name": "MiniMax M3 model page", "url": "https://minimax.io/models/text/m3", "kind": "official"}
+    "docs": {"name": "MiniMax M3 model page", "url": "https://minimax.io/models/text/m3", "kind": "official"},
+    "pricing": {"name": "MiniMax API pay-as-you-go pricing", "url": "https://platform.minimax.io/docs/guides/pricing-paygo", "kind": "official"},
+    "matrix": {"name": "MiniMax API text model comparison", "url": "https://platform.minimax.io/docs/guides/text-models-matrix", "kind": "official"},
+    "release_notes": {"name": "MiniMax API model release notes", "url": "https://platform.minimax.io/docs/release-notes/models", "kind": "official"},
+    "m31f_card": {"name": "MiniMax-M3.1-Flash model card (MiniMaxAI on Hugging Face)", "url": "https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash", "kind": "official"}
   },
   "models": [
     {
@@ -21,6 +25,50 @@
       ],
       "benchmarks": [
         {"benchmark": "browsecomp", "score": 83.5, "setting": "", "reported_by": "provider", "source": "docs"}
+      ]
+    },
+    {
+      "id": "MiniMax-M4", "name": "MiniMax M4", "family": "MiniMax M",
+      "doc_url": "https://www.minimax.io/blog/m4",
+      "release_date": "2026-12-03", "release_source": "release_notes",
+      "summary": {
+        "en": "MiniMax's current flagship: a natively multimodal mixture-of-experts model with 2.74T parameters (66B active) and a 1M-token context. A faster Highspeed variant is sold at twice the price; the weights are announced but not yet published.",
+        "zh": "MiniMax 当前的旗舰模型：原生多模态的混合专家结构，总参数 2.74 万亿、激活 660 亿，上下文 100 万 token。另有价格翻倍的 Highspeed 高速版；官方已预告开放权重，但尚未发布。"
+      },
+      "context_window": 1000000, "max_output_tokens": 256000,
+      "input_modalities": ["text", "image", "video"], "output_modalities": ["text"],
+      "total_parameters": 2740000000000, "active_parameters": 66000000000,
+      "evidence": {"max_output_tokens": "matrix", "input_modalities": "matrix"},
+      "capabilities": ["reasoning"], "features": ["prompt_caching"],
+      "pricing": {"currency": "USD", "source": "pricing", "tiers": [
+        {"name": "standard", "input": 0.8, "cached_input": 0.05, "output": 3.1},
+        {"name": "highspeed", "conditions": {"api_model_id": "MiniMax-M4-Highspeed"}, "input": 1.6, "cached_input": 0.1, "output": 6.2}
+      ]},
+      "offerings_extra": [{"api_model_id": "MiniMax-M4-Highspeed"}],
+      "strengths": [
+        {"dimension": "coding", "en": "MiniMax places it at the front of Chinese and open-source models for coding, showing a browser built from scratch.", "zh": "官方称其编码能力处于国产与开源模型前列，并展示了从零构建浏览器的案例。"},
+        {"dimension": "computer_use", "en": "Computer use is among the areas MiniMax lists as the model's strong suits.", "zh": "官方把电脑操作列为该模型的强项之一。"}
+      ]
+    },
+    {
+      "id": "MiniMax-M3.1-Flash", "name": "MiniMax M3.1 Flash", "family": "MiniMax M",
+      "doc_url": "https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash",
+      "release_date": "2026-10-19", "release_source": "release_notes",
+      "summary": {
+        "en": "Low-cost open-weight MiniMax model for everyday work, multimodal with a 1M-token context, always-on thinking with adjustable depth and outputs up to 512K tokens.",
+        "zh": "MiniMax 面向日常工作的低成本开放权重模型，多模态输入，上下文 100 万 token，始终开启思考且深度可调，单次输出最长 51.2 万 token。"
+      },
+      "context_window": 1000000, "max_output_tokens": 512000,
+      "input_modalities": ["text", "image", "video"], "output_modalities": ["text"],
+      "weight_access": "open", "license_name": "minimax-community",
+      "total_parameters": 428000000000, "active_parameters": 23000000000,
+      "evidence": {"max_output_tokens": "matrix"},
+      "capabilities": ["reasoning"], "features": ["tool_calling", "streaming", "prompt_caching"],
+      "pricing": {"currency": "USD", "source": "pricing", "tiers": [{"name": "standard", "input": 0.15, "cached_input": 0.015, "output": 0.6}]},
+      "strengths": [
+        {"dimension": "coding", "en": "The model card names coding as a core use.", "zh": "官方模型卡把编码列为核心用途。"},
+        {"dimension": "agentic", "en": "Built for agentic workflows, per the model card.", "zh": "官方模型卡说明其面向智能体工作流。"},
+        {"dimension": "computer_use", "en": "The model card lists computer use among its intended tasks.", "zh": "官方模型卡把电脑操作列入目标任务。"}
       ]
     }
   ]
