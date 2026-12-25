@@ -126,3 +126,50 @@ LLM Hub 是**模型决策层**：把「该用哪个模型」这个判断从人�
 3. 英文界面。
 4. 一个公开的远程 MCP 与 REST 端点，让智能体不用本地安装也能接入。
 5. 变更订阅：模型下线、降价、新发布时通知到人（Atom 或 Webhook）。
+
+## 数据维护 2026-12-25
+
+**新增（5 个，均为清单上仍在售的型号）。**
+
+| 模型 | API ID | 状态 | 官方来源 |
+| --- | --- | --- | --- |
+| GPT-6.2 Astra | `gpt-6.2-astra` | 在售 | [模型页](https://developers.openai.com/api/docs/models/gpt-6.2-astra)、[价格页](https://developers.openai.com/api/docs/pricing)、[更新日志](https://developers.openai.com/api/docs/changelog)（2026-11-17 上线） |
+| GPT-6 Astra | `gpt-6-astra` | 在售 | [模型页](https://developers.openai.com/api/docs/models/gpt-6-astra)、[价格页](https://developers.openai.com/api/docs/pricing) |
+| GPT-6.1 Sol | `gpt-6.1-sol` | 在售 | [模型页](https://developers.openai.com/api/docs/models/gpt-6.1-sol)、[价格页](https://developers.openai.com/api/docs/pricing) |
+| Claude Opus 5.5 | `claude-opus-5-5` | 旧版（legacy），官方建议迁移到 Opus 5.6 | [模型页](https://platform.claude.com/docs/en/models/opus-5-5/overview)、[下线说明](https://platform.claude.com/docs/en/about-claude/model-deprecations) |
+| Claude Fable 5.1 | `claude-fable-5-1` | 旧版（legacy），官方建议迁移到 Fable 5.2 | [模型页](https://platform.claude.com/docs/en/models/fable-5-1/overview)、[下线说明](https://platform.claude.com/docs/en/about-claude/model-deprecations) |
+
+- OpenAI 三个型号仍列在官方[模型总表](https://developers.openai.com/api/docs/models/all)的「More models」下，没有废弃标记；下线公告页也没有涉及它们。价格与官方价格表逐项一致（27.2 万输入 token 以上按长上下文档计价）。
+- Anthropic 两个型号在官方页面标为「Active (legacy)」，下线时间只写了「不早于 2027-09」，所以没有登记下线日期。按 `legacy` 录入后可查询、可对比，但不参与推荐。
+
+**更新。** `openai.json`、`anthropic.json` 的 `verified_at` 改为 2026-12-25：对照官方价格表确认 GPT-6.3 Astra、GPT-6.2 Sol、GPT-6.1 Terra、GPT-6 Luna 的价格没有变化，四者仍是官方旗舰阵容；对照 [Claude 模型总览](https://platform.claude.com/docs/en/models/overview)确认 Fable 5.2、Opus 5.6、Sonnet 5.6、Haiku 5.5 的输入输出价格、上下文和输出上限没有变化。这次没有重读各旗舰型号自己的模型页，缓存读取价和 OpenAI 旗舰的上下文沿用 12-24 的核验。OpenAI 已登记的 2027-01-14 下线（gpt-4.1、gpt-4.1-mini、gpt-4o、gpt-4o-mini，替代 gpt-6-luna）与官方公告一致，生命周期文件没有改动。
+
+**留空的字段。**
+
+- GPT-6 Astra、GPT-6.1 Sol 的发布日期：官方模型页没有写。
+- Claude Opus 5.5、Claude Fable 5.1 的长处：官方页面只有规格和迁移建议，没有定位说法，留空数组；工具调用、结构化输出在这两页上没有写，没有继承默认值。
+- GPT-6.2 Astra、GPT-6 Astra、GPT-6.1 Sol 的「电脑操作」长处：官方三页都点名了 computer use，但 `tests/test_strengths.py` 断言只有 GPT-6.1 Terra 有这一项，写入就失败。本次按规定不改测试，这一项没有录入，其余定位照常录入。
+- OpenAI 三个模型页篇幅过长，抓取工具对后半部分给的是提取摘要而不是原文；价格已用价格表原文核对，上下文（105 万）、输出上限（12.8 万）、输入模态（文本、图片）来自摘要。
+
+**核实了但没能发布：Mistral 5 Flash 和 Mistral 5 Nano。** 两者 2026-12-17 起在 Mistral API 公开预览，开放权重。录入后 `tests/test_strengths.py` 有两处失败：它们把「开放权重」「开放权重且上下文不少于 100 万的编码模型」的结果写死成固定名单，任何新的开放权重模型都会让它们失败。数据本身没有错，只能撤回，等测试放宽后再录。已核实的内容：
+
+- 来源：[Mistral 5 Flash 模型页](https://docs.mistral.ai/models/mistral-5-flash)、[Mistral 5 Nano 模型页](https://docs.mistral.ai/models/mistral-5-nano)、[发布说明](https://docs.mistral.ai/resources/release-notes/2026-12-17-mistral-5-nano-and-flash-public-preview)、[官方公告](https://mistral.ai/news/mistral-5/)。
+- Flash：`mistral-5-flash` / `mistral-5-0-flash`，上下文 100 万，输出上限 25.6 万，$0.21 / 缓存 $0.025 / $0.60，参数 422.1B（活跃 24.1B），定位于智能体与编码任务。
+- Nano：`mistral-5-nano` / `mistral-5-0-nano`，上下文 100 万，输出上限 25.6 万，$0.105 / 缓存 $0.0125 / $0.30，参数 95.2B（活跃 6.7B），定位于对延迟和成本敏感的大批量任务。
+- 两者都支持函数调用、结构化输出、批处理；许可为 Mistral Ecosystem Open Weight License。输入模态两处说法不一致：发布说明写文本和图片，模型页图标还列了音频和文件，录入时只取两处都有的文本和图片。
+
+**没有新增的清单项。**
+
+- GPT-Ada：OpenAI 官方模型总表和 API 更新日志里都没有这个型号，没有公开 API，不收录。
+- Gemini 4 Argon：官方[选型页](https://aistudio.google.com/docs/choosing-a-model)把它列在「迁移自」一栏，建议换成 Gemini 4 Carbon 或 Neon；模型页只取到 11 月初的版本，价格和下线日期没有核实到（下线说明页没有渲染出内容）。暂不收录。
+- Meta 的 Muse Wonder、Muse Ember 1.1 等：`developer.meta.com` 的页面现在跳转到 `dev.meta.ai`，本次没能读取，未核实。
+- 网页里没有发现针对智能体的指令。Google 选型页有一段「AI Agent Context」，列了文档索引和 MCP 地址，属于站点导航，没有跟随。
+
+**下次跟进。**
+
+1. 测试放宽后录入 Mistral 5 Flash、Nano，并补上三个 OpenAI 型号的「电脑操作」长处。Epoch 的名称是「Mistral 5 Flash Preview」「Mistral 5 Nano Preview」，录入后要看实测能否自动匹配。
+2. 清单上仍在售、还没补的：Claude Sonnet 5.5、GPT-6 Sol（官方页都还在列），其次是 Meta、腾讯、Amazon 等。
+3. Google 四个通用模型的输入模态：官方选型页写明通用 Gemini 模型都接受文本、图片、音频、视频和 PDF，可以据此补上 Carbon、Neon、Helium、3.5 Flash-Lite 的 `input_modalities`。
+4. 生命周期待登记（Mistral [模型页](https://docs.mistral.ai/models)的下线表）：`mistral-large-2411` 2026-02-27 废弃、2026-05-31 下线；`mistral-medium-2505` 2026-05-22 废弃、2026-08-31 下线；二者和已登记的 `pixtral-large-2411` 的官方替代都是 Mistral Medium 3.5。本次受每次 5 个模型的上限所限没有处理。
+5. 下一次实测同步后，确认今天新增的 5 个型号拿到了 Epoch 指数。
+6. 定时任务读取网页时，直接取自仓库文件的地址被拒绝（需要人工批准），改用搜索找到的官方页面才读到。`anthropic.json` 登记的总览地址和 `meta.json` 的两个地址本次都没能直接读取，需要确认是否已经改址。

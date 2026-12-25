@@ -1,9 +1,10 @@
 {
   "provider": {"slug": "openai", "name": "OpenAI", "headquarters": "United States", "website": "https://openai.com"},
-  "verified_at": "2026-12-24",
+  "verified_at": "2026-12-25",
   "sources": {
     "docs": {"name": "OpenAI API model pages", "url": "https://developers.openai.com/api/docs/models", "kind": "official"},
-    "release_notes": {"name": "OpenAI model release notes", "url": "https://help.openai.com/en/articles/9624314", "kind": "official"}
+    "release_notes": {"name": "OpenAI model release notes", "url": "https://help.openai.com/en/articles/9624314", "kind": "official"},
+    "changelog": {"name": "OpenAI API changelog", "url": "https://developers.openai.com/api/docs/changelog", "kind": "official"}
   },
   "defaults": {
     "weight_access": "closed",
@@ -85,6 +86,62 @@
       ]},
       "strengths": [
         {"dimension": "high_volume", "en": "Described by OpenAI as its most efficient model for focused, high-volume tasks.", "zh": "官方称其为面向目标明确的大批量任务的最高效模型。"}
+      ]
+    },
+    {
+      "id": "gpt-6.2-astra", "name": "GPT-6.2 Astra", "family": "GPT-6",
+      "doc_url": "https://developers.openai.com/api/docs/models/gpt-6.2-astra",
+      "release_date": "2026-11-17", "release_source": "changelog",
+      "summary": {
+        "en": "An OpenAI reasoning model for coding, operating a computer and editing documents; still offered alongside the newer GPT-6.3 Astra.",
+        "zh": "OpenAI 的推理模型，面向编码、电脑操作和文档编辑；在更新的 GPT-6.3 Astra 之外仍然在售。"
+      },
+      "context_window": 1050000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 8, "cached_input": 0.4, "output": 40},
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 16, "cached_input": 0.8, "output": 60}
+      ]},
+      "strengths": [
+        {"dimension": "coding", "en": "Described by OpenAI as a reasoning model for coding that can build and revise software.", "zh": "官方称其为面向编码的推理模型，可以构建并修改软件。"},
+        {"dimension": "knowledge_work", "en": "OpenAI lists document editing among its target tasks.", "zh": "官方把文档编辑列为它的目标任务之一。"}
+      ]
+    },
+    {
+      "id": "gpt-6-astra", "name": "GPT-6 Astra", "family": "GPT-6",
+      "doc_url": "https://developers.openai.com/api/docs/models/gpt-6-astra",
+      "summary": {
+        "en": "An OpenAI reasoning model for complex coding and professional work; an earlier GPT-6 Astra release that is still offered.",
+        "zh": "OpenAI 面向复杂编码与专业工作的推理模型；GPT-6 Astra 的较早版本，目前仍在售。"
+      },
+      "context_window": 1050000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 10, "cached_input": 1, "output": 50},
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 20, "cached_input": 2, "output": 75}
+      ]},
+      "strengths": [
+        {"dimension": "coding", "en": "Positioned by OpenAI for complex coding.", "zh": "官方定位于复杂编码。"},
+        {"dimension": "reasoning", "en": "OpenAI recommends it for complex reasoning.", "zh": "官方建议用于复杂推理。"},
+        {"dimension": "knowledge_work", "en": "OpenAI recommends it for research and document creation.", "zh": "官方建议用于研究与文档撰写。"}
+      ]
+    },
+    {
+      "id": "gpt-6.1-sol", "name": "GPT-6.1 Sol", "family": "GPT-6",
+      "doc_url": "https://developers.openai.com/api/docs/models/gpt-6.1-sol",
+      "summary": {
+        "en": "An OpenAI model for complex work that the vendor says comes close to Astra at a lower price; an earlier Sol release that is still offered.",
+        "zh": "OpenAI 面向复杂工作的模型，官方称其以更低价格接近 Astra 的表现；Sol 的较早版本，目前仍在售。"
+      },
+      "context_window": 1050000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 2, "cached_input": 0.1, "output": 10},
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 4, "cached_input": 0.2, "output": 15}
+      ]},
+      "strengths": [
+        {"dimension": "coding", "en": "OpenAI recommends it for complex coding.", "zh": "官方建议用于复杂编码。"},
+        {"dimension": "knowledge_work", "en": "OpenAI recommends it for professional work.", "zh": "官方建议用于专业工作。"}
       ]
     }
   ]
