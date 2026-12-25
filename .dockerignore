@@ -3,6 +3,7 @@
 .tmp-*
 .uv-cache
 .venv
+node_modules
 __pycache__
 .pytest_cache
 .pytest-tmp

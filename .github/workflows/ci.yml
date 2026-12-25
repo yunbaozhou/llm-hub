@@ -29,6 +29,9 @@ jobs:
           enable-cache: true
       - name: Install dependencies
         run: uv sync --locked --extra dev
+      # The runner's own Node (20 or newer) is enough; pytest runs the Node tests.
+      - name: Install Node dependencies
+        run: npm ci
       - name: Run tests
         run: uv run --locked pytest
       - name: Check Python syntax, imports and undefined names
