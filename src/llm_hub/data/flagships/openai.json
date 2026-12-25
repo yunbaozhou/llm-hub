@@ -164,6 +164,162 @@
         {"dimension": "coding", "en": "OpenAI says it is built for complex coding.", "zh": "官方称它面向复杂编码。"},
         {"dimension": "agentic", "en": "OpenAI says it is built for agentic workflows.", "zh": "官方称它面向智能体工作流。"}
       ]
+    },
+    {
+      "id": "gpt-5.6-sol", "name": "GPT-5.6 Sol", "family": "GPT-5.6",
+      "doc_url": "https://developers.openai.com/api/docs/models/gpt-5.6-sol",
+      "release_date": "2026-07-09", "release_source": "changelog",
+      "offerings_extra": [{"api_model_id": "gpt-5.6", "id_type": "alias"}],
+      "summary": {
+        "en": "The top model of the GPT-5.6 family, aimed at complex professional work; listed under OpenAI's other models and still offered next to the GPT-6 series.",
+        "zh": "GPT-5.6 系列中最强的型号，面向复杂的专业工作；列在 OpenAI 的其他模型里，在 GPT-6 系列之外仍然在售。"
+      },
+      "context_window": 1050000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 5, "cached_input": 0.5, "output": 30},
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 10, "output": 45}
+      ]},
+      "strengths": [
+        {"dimension": "knowledge_work", "en": "OpenAI presents it as the GPT-5.6 flagship for complex professional work.", "zh": "官方把它定位为 GPT-5.6 系列里面向复杂专业工作的旗舰。"}
+      ]
+    },
+    {
+      "id": "gpt-5.6-terra", "name": "GPT-5.6 Terra", "family": "GPT-5.6",
+      "doc_url": "https://developers.openai.com/api/docs/models/gpt-5.6-terra",
+      "release_date": "2026-07-09", "release_source": "changelog",
+      "summary": {
+        "en": "The mid-tier GPT-5.6 model, a trade-off between capability and price; listed under OpenAI's other models and still offered.",
+        "zh": "GPT-5.6 系列的中档型号，在能力和价格之间取折中；列在 OpenAI 的其他模型里，目前仍在售。"
+      },
+      "context_window": 1050000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 2, "cached_input": 0.2, "output": 12},
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 4, "output": 18}
+      ]},
+      "strengths": [
+        {"dimension": "cost_efficiency", "en": "OpenAI's page sets it apart as the GPT-5.6 choice when capability has to be weighed against cost.", "zh": "官方页面把它定位为 GPT-5.6 系列里兼顾能力与成本的选择。"}
+      ]
+    },
+    {
+      "id": "gpt-5.6-luna", "name": "GPT-5.6 Luna", "family": "GPT-5.6",
+      "doc_url": "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
+      "release_date": "2026-07-09", "release_source": "changelog",
+      "summary": {
+        "en": "The smallest GPT-5.6 model, meant for workloads where cost matters most; listed under OpenAI's other models and still offered.",
+        "zh": "GPT-5.6 系列里最小的型号，适合最看重成本的任务；列在 OpenAI 的其他模型里，目前仍在售。"
+      },
+      "context_window": 1050000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 0.2, "cached_input": 0.02, "output": 1.2},
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 0.4, "output": 1.8}
+      ]},
+      "strengths": [
+        {"dimension": "cost_efficiency", "en": "Cost-sensitive workloads are the use OpenAI tuned it for.", "zh": "官方说明它针对成本敏感的任务做了优化。"},
+        {"dimension": "high_volume", "en": "OpenAI's page names high-volume work as its intended load.", "zh": "官方页面把大批量任务列为它的目标负载。"}
+      ]
+    },
+    {
+      "id": "gpt-5.5", "id_type": "alias", "name": "GPT-5.5", "family": "GPT-5.5",
+      "doc_url": "https://developers.openai.com/api/docs/models/gpt-5.5",
+      "release_date": "2026-04-24", "release_source": "changelog",
+      "offerings_extra": [{"api_model_id": "gpt-5.5-2026-04-23"}],
+      "summary": {
+        "en": "An earlier OpenAI flagship for coding and demanding professional work; listed under OpenAI's other models and still offered.",
+        "zh": "OpenAI 较早的一代旗舰，面向编码和高难度的专业工作；列在 OpenAI 的其他模型里，目前仍在售。"
+      },
+      "context_window": 1050000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 5, "cached_input": 0.5, "output": 30},
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 10, "output": 45}
+      ]},
+      "strengths": [
+        {"dimension": "coding", "en": "Coding is one of the two uses OpenAI's tagline gives for it.", "zh": "官方标语给出的两个用途之一是编码。"},
+        {"dimension": "knowledge_work", "en": "OpenAI's page calls it a flagship for the most complex professional work.", "zh": "官方页面称它是面向最复杂专业工作的旗舰。"}
+      ]
+    },
+    {
+      "id": "gpt-5.5-pro", "id_type": "alias", "name": "GPT-5.5 Pro", "family": "GPT-5.5",
+      "doc_url": "https://developers.openai.com/api/docs/models/gpt-5.5-pro",
+      "release_date": "2026-04-24", "release_source": "changelog",
+      "offerings_extra": [{"api_model_id": "gpt-5.5-pro-2026-04-23"}],
+      "features": ["tool_calling", "structured_output", "batch"],
+      "summary": {
+        "en": "A GPT-5.5 variant that spends more compute on each answer for higher precision; no streaming and no cached-input discount.",
+        "zh": "GPT-5.5 的高算力版本，每次回答投入更多计算以换取更高的精确度；不支持流式输出，也没有缓存输入折扣。"
+      },
+      "context_window": 1050000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "input": 30, "output": 180}
+      ]},
+      "strengths": [
+        {"dimension": "reasoning", "en": "Extra compute lets it think harder, which OpenAI credits for smarter and more precise answers.", "zh": "它用更多算力做更深的思考，官方称由此得到更聪明、更精确的回答。"}
+      ]
+    },
+    {
+      "id": "gpt-5.4", "id_type": "alias", "name": "GPT-5.4", "family": "GPT-5.4",
+      "doc_url": "https://developers.openai.com/api/docs/models/gpt-5.4",
+      "release_date": "2026-03-05", "release_source": "changelog",
+      "offerings_extra": [{"api_model_id": "gpt-5.4-2026-03-05"}],
+      "summary": {
+        "en": "A lower-priced earlier OpenAI model for coding and professional work; listed under OpenAI's other models and still offered.",
+        "zh": "OpenAI 较早的一代模型，价格更低，面向编码和专业工作；列在 OpenAI 的其他模型里，目前仍在售。"
+      },
+      "context_window": 1050000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 2.5, "cached_input": 0.25, "output": 15},
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 5, "output": 22.5}
+      ]},
+      "strengths": [
+        {"dimension": "coding", "en": "OpenAI's tagline offers it as a cheaper option for coding.", "zh": "官方标语把它作为更便宜的编码选择。"},
+        {"dimension": "knowledge_work", "en": "Complex professional work is the other use OpenAI's page gives for it.", "zh": "官方页面给出的另一个用途是复杂的专业工作。"}
+      ]
+    },
+    {
+      "id": "gpt-5.4-pro", "id_type": "alias", "name": "GPT-5.4 Pro", "family": "GPT-5.4",
+      "doc_url": "https://developers.openai.com/api/docs/models/gpt-5.4-pro",
+      "release_date": "2026-03-05", "release_source": "changelog",
+      "offerings_extra": [{"api_model_id": "gpt-5.4-pro-2026-03-05"}],
+      "features": ["tool_calling", "streaming", "batch"],
+      "summary": {
+        "en": "A GPT-5.4 variant that spends more compute on tough problems; Responses API only, and a request can run for several minutes.",
+        "zh": "GPT-5.4 的高算力版本，为难题投入更多计算；只能通过 Responses API 调用，单次请求可能要几分钟。"
+      },
+      "context_window": 1050000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 30, "output": 180},
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 60, "output": 270}
+      ]},
+      "strengths": [
+        {"dimension": "reasoning", "en": "Tough problems are its target: OpenAI says the added compute buys harder thinking and more precise answers.", "zh": "它面向难题：官方称增加的算力换来更深的思考和更精确的回答。"}
+      ]
+    },
+    {
+      "id": "gpt-5.4-mini", "id_type": "alias", "name": "GPT-5.4 mini", "family": "GPT-5.4",
+      "doc_url": "https://developers.openai.com/api/docs/models/gpt-5.4-mini",
+      "release_date": "2026-03-17", "release_source": "changelog",
+      "offerings_extra": [{"api_model_id": "gpt-5.4-mini-2026-03-17"}],
+      "summary": {
+        "en": "A smaller, faster GPT-5.4 for coding, computer use and subagents in high-volume workloads.",
+        "zh": "更小更快的 GPT-5.4，用于大批量任务中的编码、电脑操作和子智能体。"
+      },
+      "context_window": 400000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "input": 0.75, "cached_input": 0.075, "output": 4.5}
+      ]},
+      "strengths": [
+        {"dimension": "coding", "en": "Coding heads the list of uses in OpenAI's tagline for this mini model.", "zh": "官方标语为这款 mini 模型列出的用途里，第一项是编码。"},
+        {"dimension": "computer_use", "en": "OpenAI's tagline also lists computer use.", "zh": "官方标语还列出了电脑操作。"},
+        {"dimension": "agentic", "en": "Subagents are the third use OpenAI's tagline gives.", "zh": "官方标语给出的第三个用途是子智能体。"},
+        {"dimension": "high_volume", "en": "OpenAI's page describes it as a faster, more efficient model for high-volume workloads.", "zh": "官方页面称它是面向大批量任务的更快、更高效的模型。"}
+      ]
     }
   ]
 }

@@ -1,16 +1,18 @@
 {
   "provider": {"slug": "google", "name": "Google", "headquarters": "United States", "website": "https://ai.google.dev"},
-  "verified_at": "2026-12-24",
+  "verified_at": "2026-12-25",
   "sources": {
     "docs": {"name": "Gemini API pricing", "url": "https://aistudio.google.com/docs/pricing", "kind": "official"},
     "epoch": {"name": "Epoch AI Benchmarking Hub", "url": "https://epoch.ai/benchmarks", "kind": "independent"},
-    "models": {"name": "Gemini API models", "url": "https://ai.google.dev/gemini-api/docs/models", "kind": "official"}
+    "models": {"name": "Gemini API models", "url": "https://ai.google.dev/gemini-api/docs/models", "kind": "official"},
+    "deprecations": {"name": "Gemini API deprecations", "url": "https://aistudio.google.com/docs/deprecations", "kind": "official"}
   },
   "defaults": {"weight_access": "closed", "features": ["batch", "prompt_caching"]},
   "models": [
     {
       "id": "gemini-4-carbon", "name": "Gemini 4 Carbon", "family": "Gemini 4",
       "max_output_tokens": 1000000, "release_date": "2026-11-10", "release_source": "epoch",
+      "input_modalities": ["text", "image", "audio", "video", "file"],
       "summary": {
         "en": "Google's most capable reasoning model, built for complex software engineering.",
         "zh": "Google 能力最强的推理模型，为复杂软件工程而设计。"
@@ -25,6 +27,7 @@
     {
       "id": "gemini-4-neon", "name": "Gemini 4 Neon", "family": "Gemini 4",
       "context_window": 1000000, "max_output_tokens": 1000000, "release_date": "2026-11-18", "release_source": "epoch",
+      "input_modalities": ["text", "image", "audio", "video", "file"],
       "summary": {
         "en": "Frontier-level Gemini model tuned for fast task completion across coding, knowledge work and science.",
         "zh": "前沿水平的 Gemini 模型，强调在编码、知识工作和科学任务上快速完成。"
@@ -39,6 +42,7 @@
     {
       "id": "gemini-helium", "name": "Gemini Helium", "family": "Gemini Helium",
       "context_window": 1000000, "release_date": "2026-12-18", "release_source": "epoch",
+      "input_modalities": ["text", "image", "audio", "video", "file"],
       "summary": {
         "en": "Efficient Gemini model for high-volume work, parallel subagents and everyday tasks.",
         "zh": "高效率的 Gemini 模型，面向大批量任务、并行子智能体和日常工作。"
@@ -88,6 +92,104 @@
         {"dimension": "speed", "en": "Described by Google as the fastest model in the 3.5 series.", "zh": "官方称其为 3.5 系列中最快的模型。"},
         {"dimension": "high_volume", "en": "Optimized for high-volume, high-throughput execution.", "zh": "针对大批量、高吞吐执行做了优化。"}
       ]
+    },
+    {
+      "id": "gemini-3.6-flash", "name": "Gemini 3.6 Flash", "family": "Gemini 3 Flash",
+      "doc_url": "https://aistudio.google.com/docs/models/gemini-3.6-flash",
+      "release_date": "2026-07-21", "release_source": "deprecations",
+      "summary": {
+        "en": "A previous-generation Flash model kept available for production; Google aims it at agent loops with heavy coding, and Gemini 3.8 Flash is the newer release.",
+        "zh": "上一代 Flash 模型，仍可用于生产；官方把它用于编码密集的智能体循环，更新的版本是 Gemini 3.8 Flash。"
+      },
+      "context_window": 1048576, "max_output_tokens": 65536,
+      "input_modalities": ["text", "image", "audio", "video", "file"], "output_modalities": ["text"],
+      "capabilities": ["reasoning"],
+      "features": ["tool_calling", "structured_output", "batch", "prompt_caching"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "through_2026", "conditions": {"effective_until": "2026-12-31"}, "input": 0.75, "cached_input": 0.075, "output": 3.75},
+        {"name": "from_2027", "conditions": {"effective_from": "2027-01-01"}, "input": 1.5, "cached_input": 0.15, "output": 7.5}
+      ]},
+      "strengths": [
+        {"dimension": "coding", "en": "Code generation is the first use Google's model page gives for it.", "zh": "官方模型页给出的第一个用途是代码生成。"},
+        {"dimension": "agentic", "en": "Google's page singles out fast agent loops that carry out multi-step work.", "zh": "官方页面特别提到执行多步任务的快速智能体循环。"}
+      ]
+    },
+    {
+      "id": "gemini-3.1-pro-preview", "name": "Gemini 3.1 Pro Preview", "family": "Gemini 3 Pro",
+      "doc_url": "https://aistudio.google.com/docs/models/gemini-3.1-pro-preview",
+      "status": "preview", "release_date": "2026-02-19", "release_source": "deprecations",
+      "summary": {
+        "en": "A preview Pro model from the Gemini 3 series for software engineering and agent workflows that depend on exact tool use; paid tier only.",
+        "zh": "Gemini 3 系列的预览版 Pro 模型，面向依赖精确工具调用的软件工程和智能体工作流；仅付费层可用。"
+      },
+      "context_window": 1048576, "max_output_tokens": 65536,
+      "input_modalities": ["text", "image", "audio", "video", "file"], "output_modalities": ["text"],
+      "capabilities": ["reasoning"],
+      "features": ["tool_calling", "structured_output", "batch", "prompt_caching"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "conditions": {"max_input_tokens": 200000}, "input": 2, "cached_input": 0.2, "output": 12},
+        {"name": "long_context", "conditions": {"min_input_tokens": 200001}, "input": 4, "cached_input": 0.4, "output": 18}
+      ]},
+      "strengths": [
+        {"dimension": "coding", "en": "Software engineering is a stated target on Google's model page.", "zh": "官方模型页把软件工程列为目标场景。"},
+        {"dimension": "agentic", "en": "Google's page points it at agent workflows needing precise tool calls and dependable multi-step runs.", "zh": "官方页面把它用于需要精确工具调用、多步执行可靠的智能体工作流。"},
+        {"dimension": "factuality", "en": "Better factual consistency is one of the gains Google claims over the earlier Gemini 3 Pro.", "zh": "官方称它相对此前的 Gemini 3 Pro 的改进之一是事实一致性更好。"}
+      ]
+    },
+    {
+      "id": "gemini-3-flash-preview", "name": "Gemini 3 Flash Preview", "family": "Gemini 3 Flash",
+      "doc_url": "https://aistudio.google.com/docs/models/gemini-3-flash-preview",
+      "status": "legacy", "replaced_by": "gemini-3.6-flash",
+      "release_date": "2025-12-17", "release_source": "deprecations",
+      "summary": {
+        "en": "The first Gemini 3 Flash, still in preview; Google's deprecations page names Gemini 3.6 Flash as its replacement, with no shutdown date set.",
+        "zh": "第一版 Gemini 3 Flash，仍处于预览阶段；官方弃用页把 Gemini 3.6 Flash 列为替代型号，尚未公布下线日期。"
+      },
+      "context_window": 1048576, "max_output_tokens": 65536,
+      "input_modalities": ["text", "image", "audio", "video", "file"], "output_modalities": ["text"],
+      "capabilities": ["reasoning"],
+      "features": ["tool_calling", "structured_output", "batch", "prompt_caching"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 0.5, "cached_input": 0.05, "output": 3}]},
+      "strengths": [
+        {"dimension": "multimodal", "en": "Multimodal understanding is the area where Google's page ranks it best.", "zh": "官方页面称它在多模态理解上最强。"},
+        {"dimension": "agentic", "en": "Google's page claims it was the company's strongest agentic model at release.", "zh": "官方页面称它是发布时公司最强的智能体模型。"},
+        {"dimension": "coding", "en": "The same page puts it forward for building apps from prompts.", "zh": "同一页面把它用于按提示词生成应用。"}
+      ]
+    },
+    {
+      "id": "gemini-3.1-flash-lite", "name": "Gemini 3.1 Flash-Lite", "family": "Gemini 3 Flash-Lite",
+      "doc_url": "https://aistudio.google.com/docs/models/gemini-3.1-flash-lite",
+      "status": "deprecated", "retirement_at": "2027-05-07", "replaced_by": "gemini-3.5-flash-lite",
+      "release_date": "2026-05-07", "release_source": "deprecations",
+      "summary": {
+        "en": "A low-cost multimodal model for light tasks in bulk, such as extraction, translation and classification; the earliest shutdown date Google lists is 2027-05-07.",
+        "zh": "低成本的多模态模型，用于大批量的轻量任务，例如抽取、翻译和分类；官方列出的最早下线日期是 2027-05-07。"
+      },
+      "context_window": 1048576, "max_output_tokens": 65536,
+      "input_modalities": ["text", "image", "audio", "video", "file"], "output_modalities": ["text"],
+      "capabilities": ["reasoning"],
+      "features": ["tool_calling", "structured_output", "batch", "prompt_caching"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 0.25, "cached_input": 0.025, "output": 1.5}]},
+      "strengths": [
+        {"dimension": "high_volume", "en": "Google's model page targets it at lightweight jobs run in bulk: data extraction, classification, summarization.", "zh": "官方模型页把它用于大批量的轻量任务：数据抽取、分类、摘要。"},
+        {"dimension": "speed", "en": "Low latency is part of how Google's page describes it.", "zh": "官方页面对它的描述里包含低延迟。"},
+        {"dimension": "cost_efficiency", "en": "Google's page labels it cost-effective.", "zh": "官方页面称它成本低。"}
+      ]
+    },
+    {
+      "id": "gemini-4-argon", "name": "Gemini 4 Argon", "family": "Gemini 4",
+      "doc_url": "https://aistudio.google.com/docs/models/gemini-4-argon",
+      "status": "deprecated", "retirement_at": "2026-12-15", "replaced_by": "gemini-4-carbon",
+      "release_date": "2026-10-13", "release_source": "deprecations",
+      "summary": {
+        "en": "A deprecated Gemini 4 reasoning model: since 2026-12-15 existing projects are routed to Gemini Carbon at Carbon rates, and new projects cannot call it.",
+        "zh": "已弃用的 Gemini 4 推理模型：自 2026-12-15 起，已有项目的请求转到 Gemini Carbon 并按 Carbon 计价，新项目无法调用。"
+      },
+      "context_window": 1048576, "max_output_tokens": 1048576,
+      "input_modalities": ["text", "image", "audio", "video", "file"], "output_modalities": ["text"],
+      "capabilities": ["reasoning"],
+      "features": ["tool_calling", "structured_output", "batch", "prompt_caching"],
+      "strengths": []
     }
   ]
 }
