@@ -48,9 +48,21 @@
 
   // Map a free-text task to strength ids, in the order `keywords` lists them.
   // `keywords` is the catalog's `task_keywords`. Plain substring search.
+  // A keyword written in Latin letters must start a word ("voice" does not find "invoice").
+  // A longer one may be a stem ("summar" finds "summarize"); one of four letters or fewer must
+  // be the whole word, give or take a common ending ("repo" finds "repos", not "report").
+  // Any other keyword matches anywhere.
+  const SHORT_WORD = 4;
+  const WORD_ENDINGS = "(?:s|es|d|[a-z]?ed|[a-z]?ing|er|ers|ion|ions|ation|ations|e)?";
+  function mentions(lowered, word) {
+    if (!/^[a-z0-9][a-z0-9 .+#/-]*$/.test(word)) return lowered.includes(word);
+    const escaped = word.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");
+    const tail = word.length <= SHORT_WORD ? `${WORD_ENDINGS}(?:$|[^a-z0-9])` : "";
+    return new RegExp(`(?:^|[^a-z0-9])${escaped}${tail}`).test(lowered);
+  }
   function interpretTask(text, keywords) {
     const lowered = String(text).toLowerCase();
-    return Object.keys(keywords).filter((dimension) => keywords[dimension].some((word) => lowered.includes(word)));
+    return Object.keys(keywords).filter((dimension) => keywords[dimension].some((word) => mentions(lowered, word)));
   }
 
   // Names of the hard constraints this model fails.

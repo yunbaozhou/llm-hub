@@ -413,6 +413,12 @@ textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--line); borde
   body { background: #fff; }
 }
 
+/* Example tasks under the task box, and the feedback line under an answer */
+.examples { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: -6px; color: var(--ink-3); font-size: 0.875rem; }
+.examples button { padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-2); font: inherit; cursor: pointer; }
+.examples button:hover, .examples button:focus-visible { border-color: var(--ink-3); color: var(--ink); }
+.feedback { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 0.875rem; }
+
 /* Briefs: what a move changes, price steps, notes under exported configuration */
 .brief-title { margin-top: 18px; font: 600 1rem/1.4 var(--sans); }
 .brief-title a { text-decoration: none; }

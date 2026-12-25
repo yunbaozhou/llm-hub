@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from llm_hub.catalog import engine
+from llm_hub.domain.strengths import interpret_task
 
 WORKLOAD = {
     "input_tokens": 300_000,
@@ -157,6 +158,9 @@ CASES: list[dict[str, Any]] = [
     {"kind": "task", "text": "Refactor a large codebase with an autonomous agent"},
     {"kind": "task", "text": "从扫描的发票图片里抽取字段，量很大，要便宜"},
     {"kind": "task", "text": "nothing recognisable"},
+    {"kind": "task", "text": "Research the web and write a report with citations"},
+    {"kind": "task", "text": "Extract fields from scanned invoices, high volume, low cost"},
+    {"kind": "task", "text": "summarize long PDFs, classify tickets cheaply; debugging C++ repos"},
     {
         "kind": "decide",
         "wanted": ["coding"],
@@ -615,3 +619,20 @@ def test_check_explains_what_migration_costs(catalog: dict[str, Any], client: Te
     ).json()["data"]
     warned = [row for row in big if row["cost"]["warnings"]]
     assert warned and all("倍" in row["cost"]["warnings"][0] for row in warned)
+
+
+def test_task_keywords_match_words_not_fragments() -> None:
+    def read(text: str) -> set[str]:
+        return set(interpret_task(text))
+
+    # "repo" is not in "report", "voice" is not in "invoices", "local" is not "localization".
+    assert "coding" not in read("write the quarterly report")
+    assert "multimodal" not in read("extract fields from scanned invoices")
+    assert "self_hosting" not in read("localization of our app")
+    # Stems and endings still work.
+    assert {"knowledge_work", "long_context"} <= read("summarize long PDFs")
+    assert {"high_volume", "cost_efficiency"} <= read("classify millions of tickets cheaply")
+    assert "coding" in read("debugging two repos") and "coding" in read("a REST API in Python")
+    assert "web_research" in read("research the web for sources")
+    # Chinese keywords match anywhere in the sentence.
+    assert {"coding", "long_context"} <= read("重构一个大型代码库")

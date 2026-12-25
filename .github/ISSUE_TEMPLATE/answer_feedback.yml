@@ -1,0 +1,29 @@
+name: An answer looks wrong
+description: The site, API or command line picked a model you disagree with, or left one out
+title: "[Answer] "
+labels: ["answer-feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for telling us. English or 中文 are both fine. The more concrete the case, the faster it gets fixed.
+  - type: input
+    id: page
+    attributes:
+      label: Page address or command
+      description: The address of the page with the answer (it carries your choices), or the command you ran.
+      placeholder: https://yunbaozhou.github.io/llm-hub/?strength=coding
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead, and why?
+      description: For example a model that should have been picked, a model that is missing, or a reason that does not hold.
+    validations:
+      required: true
+  - type: input
+    id: evidence
+    attributes:
+      label: Evidence (optional)
+      description: A link to official documentation or a public benchmark that supports it.

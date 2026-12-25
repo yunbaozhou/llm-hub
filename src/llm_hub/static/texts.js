@@ -27,6 +27,8 @@
     "复制 API ID": "Copy API ID",
     "复制 JSON": "Copy JSON",
     "复制配置": "Copy configuration",
+    "这个答案不对，或者缺了你要的模型？{link}，一分钟就够。": "Is this answer wrong, or is a model you need missing? {link}; it takes a minute.",
+    "告诉我们": "Tell us",
     "厂商的下线与迁移公告：{link}": "The provider's deprecation and migration notices: {link}",
     "{tool} 的官方文档": "Official documentation for {tool}",
     "按所选工具的写法生成，首选在前。粘贴前看一下下面的说明。": "Written the way the chosen tool expects, primary first. Read the notes below before pasting.",

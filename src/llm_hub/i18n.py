@@ -43,6 +43,11 @@ ENGLISH: dict[str, str | tuple[str, str]] = {
     "接入": "Connect",
     "厂商": "Providers",
     "变更": "Changes",
+    "试试：": "Try: ",
+    "重构一个大型代码库": "Refactor a large codebase",
+    "从扫描的发票里抽取字段，量很大，要便宜": "Extract fields from scanned invoices, high volume, low cost",
+    "联网查资料，写一份有出处的报告": "Research the web and write a report with citations",
+    "客服聊天机器人，回答要快": "A customer-support chatbot that answers fast",
     "偏好投票": "preference votes",
     "使用会话": "usage sessions",
     # --- Answers worked out ahead of time ----------------------------------------

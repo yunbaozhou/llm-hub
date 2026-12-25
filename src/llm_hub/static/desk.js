@@ -278,6 +278,28 @@
       else element.value = query.get(element.name);
     }
   }
+  // Under every computed answer: one line that opens a filled-in issue for this exact page.
+  const ISSUES = "https://github.com/yunbaozhou/llm-hub/issues/new";
+  function invite(output) {
+    if (!output || output.querySelector("[data-feedback]")) return;
+    output.insertAdjacentHTML(
+      "beforeend",
+      `<p class="feedback">${T("这个答案不对，或者缺了你要的模型？{link}，一分钟就够。", { link: `<a data-feedback href="${ISSUES}?template=answer_feedback.yml" target="_blank" rel="noopener noreferrer">${T("告诉我们")}</a>` })}</p>`
+    );
+  }
+  // The address is read when the link is used, so it carries the choices on screen at that moment.
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest("[data-feedback]");
+    if (link) link.href = `${ISSUES}?template=answer_feedback.yml&page=${encodeURIComponent(location.href)}`;
+    const example = event.target.closest("[data-example]");
+    const form = example && example.closest("form");
+    if (form && form.elements.task) {
+      form.elements.task.value = example.textContent.trim();
+      form.elements.task.dispatchEvent(new Event("input", { bubbles: true }));
+      form.elements.task.focus();
+    }
+  });
+
   function bind(form, render) {
     restore(form);
     const update = () => { render(); syncUrl(form); };
@@ -486,15 +508,16 @@
 
   /* ---- Boot ------------------------------------------------------------- */
   const targets = {
-    home: () => bind($("#desk-form"), () => renderDesk($("#desk-form"), $("#answer"))),
-    cost: () => bind($("#cost-form"), () => renderCost($("#cost-form"), $("#cost-output"))),
-    team: () => bind($("#team-form"), () => renderTeam($("#team-form"), $("#team-output"))),
-    route: () => bind($("#route-form"), () => renderRoute($("#route-form"), $("#route-output"))),
+    home: () => bind($("#desk-form"), () => { renderDesk($("#desk-form"), $("#answer")); invite($("#answer")); }),
+    cost: () => bind($("#cost-form"), () => { renderCost($("#cost-form"), $("#cost-output")); invite($("#cost-output")); }),
+    team: () => bind($("#team-form"), () => { renderTeam($("#team-form"), $("#team-output")); invite($("#team-output")); }),
+    route: () => bind($("#route-form"), () => { renderRoute($("#route-form"), $("#route-output")); invite($("#route-output")); }),
     lifecycle: () => {
       const form = $("#check-form");
       restore(form);
-      form.addEventListener("submit", (event) => { event.preventDefault(); renderCheck(form, $("#check-output")); syncUrl(form); });
-      if (form.elements.model.value) renderCheck(form, $("#check-output"));
+      const check = () => { renderCheck(form, $("#check-output")); invite($("#check-output")); };
+      form.addEventListener("submit", (event) => { event.preventDefault(); check(); syncUrl(form); });
+      if (form.elements.model.value) check();
     },
     compare: () => renderCompare($("#compare-root")),
     model: () => renderMigration($("#migration-brief")),

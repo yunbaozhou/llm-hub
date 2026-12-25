@@ -389,6 +389,11 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
         "frontend",
         "backend",
         "sql",
+        "python",
+        "javascript",
+        "typescript",
+        "api",
+        "bug",
         "修 bug",
         "前端",
         "后端",
@@ -502,6 +507,10 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
         "browse",
         "web search",
         "search the web",
+        "research the web",
+        "web research",
+        "search online",
+        "online research",
         "联网",
         "搜索",
         "浏览",
@@ -675,7 +684,10 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
         "self-host",
         "self host",
         "on-prem",
-        "local",
+        "locally",
+        "local model",
+        "own gpu",
+        "own hardware",
         "开源",
         "开放权重",
         "自部署",
@@ -702,13 +714,15 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
 
 
 def interpret_task(task: str) -> list[str]:
-    """Map free text to dimension ids, in taxonomy order."""
-    text = task.lower()
-    return [
-        dimension
-        for dimension in DIMENSIONS
-        if any(keyword in text for keyword in TASK_KEYWORDS.get(dimension, ()))
-    ]
+    """Map free text to dimension ids, in taxonomy order.
+
+    The matching rule lives in the decision engine, so the service, the pages and the
+    command line read a sentence the same way.
+    """
+    from llm_hub.catalog.engine import interpret_task as read
+
+    ordered = {dimension: list(TASK_KEYWORDS.get(dimension, ())) for dimension in DIMENSIONS}
+    return read(task, ordered)
 
 
 def validate_dimensions(values: list[str]) -> list[str]:

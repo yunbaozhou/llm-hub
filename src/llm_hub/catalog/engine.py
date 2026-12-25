@@ -52,13 +52,29 @@ def normalize(identifier: str) -> str:
 def interpret_task(text: str, keywords: dict[str, list[str]]) -> list[str]:
     """Map a free-text task to strength ids, in the order ``keywords`` lists them.
 
-    ``keywords`` is the catalog's ``task_keywords``. Matching is plain substring
-    search, so the result is a starting point the caller can correct.
+    ``keywords`` is the catalog's ``task_keywords``. A keyword written in Latin letters
+    must start a word ("voice" does not find "invoice"). A longer one may be a stem
+    ("summar" finds "summarize"); one of four letters or fewer must be the whole word,
+    give or take a common ending ("repo" finds "repos", not "report"). Any other
+    keyword matches anywhere. The result is a starting point the caller can correct.
     """
     lowered = str(text).lower()
     return [
-        dimension for dimension, words in keywords.items() if any(word in lowered for word in words)
+        dimension
+        for dimension, words in keywords.items()
+        if any(_mentions(lowered, word) for word in words)
     ]
+
+
+_SHORT_WORD = 4
+_WORD_ENDINGS = "(?:s|es|d|[a-z]?ed|[a-z]?ing|er|ers|ion|ions|ation|ations|e)?"
+
+
+def _mentions(lowered: str, word: str) -> bool:
+    if not re.fullmatch(r"[a-z0-9][a-z0-9 .+#/-]*", word):
+        return word in lowered
+    tail = _WORD_ENDINGS + "(?:$|[^a-z0-9])" if len(word) <= _SHORT_WORD else ""
+    return re.search("(?:^|[^a-z0-9])" + re.escape(word) + tail, lowered) is not None
 
 
 def best_claims(model: dict[str, Any]) -> dict[str, dict[str, Any]]:
