@@ -30,27 +30,27 @@ claude-fable-5-2_high,0.700,0.01,2026-11-20,Anthropic
 """
 
 
-TERMINAL = """Model version,Agent,Accuracy mean,Release date,Organization
-claude-fable-5-2,Harness A,61.5,2026-11-20,Anthropic
-claude-fable-5-2,Harness B,70.25,2026-11-20,Anthropic
-gpt-6.3-astra-2026-12-11,Harness A,0.66,2026-12-11,OpenAI
+HORIZONS = """Model version,Time horizon,METR version,Release date,Organization
+claude-fable-5-2,310.5,1.0,2026-11-20,Anthropic
+claude-fable-5-2,402.25,1.1,2026-11-20,Anthropic
+gpt-6.3-astra-2026-12-11,95,1.1,2026-12-11,OpenAI
 """
 
 
 def test_external_results_keep_their_own_source_and_setting(client: TestClient) -> None:
     models = client.get("/v1/catalog").json()["models"]
     tables = sync.read_archive(
-        archive({"terminalbench_external.csv": TERMINAL, "eci_scores.csv": ECI})
+        archive({"metr_time_horizons_external.csv": HORIZONS, "eci_scores.csv": ECI})
     )
     document = sync.build_document(tables, models, date(2026, 12, 24))
     found = {(item["model"], item["benchmark"]): item for item in document["results"]}
-    best = found[("anthropic-claude-fable-5-2", "terminal-bench")]
-    # The best harness wins and is recorded as the setting; fractions become percentages.
-    assert best["score"] == 70.2 and best["setting"] == "Harness B"
-    assert best["source"] == "terminal-bench"
-    assert found[("openai-gpt-6-3-astra", "terminal-bench")]["score"] == 66.0
+    best = found[("anthropic-claude-fable-5-2", "metr-time-horizon")]
+    # The best run wins and its suite version is the setting; the value is not a percentage.
+    assert best["score"] == 402.2 and best["setting"] == "1.1"
+    assert best["source"] == "metr"
+    assert found[("openai-gpt-6-3-astra", "metr-time-horizon")]["score"] == 95.0
     # The external project is credited with its own licence; Epoch's own rows are not tagged.
-    assert document["external_sources"]["terminal-bench"]["license"] == "Apache-2.0"
+    assert document["external_sources"]["metr"]["license"] == "CC BY 4.0"
     assert "source" not in found[("anthropic-claude-fable-5-2", "epoch-capabilities-index")]
 
 

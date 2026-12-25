@@ -56,11 +56,11 @@ class Measure:
 # Data Epoch collected from other projects keeps its own licence. Only sources whose
 # licence clearly allows redistribution are listed; each is credited in the catalog.
 EXTERNAL_SOURCES: dict[str, dict[str, str]] = {
-    "terminal-bench": {
-        "name": "Terminal-Bench leaderboard",
-        "url": "https://tbench.ai/leaderboard",
-        "license": "Apache-2.0",
-        "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+    "metr": {
+        "name": "METR time-horizon measurements",
+        "url": "https://metr.org/time-horizons/",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
         "via": "Epoch AI Benchmarking Hub",
     },
 }
@@ -88,12 +88,12 @@ MEASURES = (
         True,
     ),
     Measure(
-        "terminal-bench",
-        "terminalbench_external.csv",
-        ("Accuracy mean",),
-        True,
-        setting_column="Agent",
-        external="terminal-bench",
+        "metr-time-horizon",
+        "metr_time_horizons_external.csv",
+        ("Time horizon",),
+        False,
+        setting_column="METR version",
+        external="metr",
     ),
 )
 # Columns that may name the model, most specific first. ``model_versions`` holds several.

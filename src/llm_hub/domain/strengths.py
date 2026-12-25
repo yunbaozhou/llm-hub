@@ -282,17 +282,17 @@ _BENCHMARKS = [
         "给出一张家具组装实拍照片和说明书，判断组装是否正确、错在哪一步。考的就是看图理解。",
     ),
     Benchmark(
-        "terminal-bench",
-        "Terminal-Bench (best published agent)",
+        "metr-time-horizon",
+        "METR time horizon (50% success)",
         "agentic",
-        "%",
-        "Terminal-Bench",
-        "https://tbench.ai/leaderboard",
-        "Share of long terminal tasks completed, taking the model's best result with any "
-        "agent harness on the public leaderboard. Results under Apache-2.0, collected by "
-        "Epoch AI.",
-        "终端里的长程任务完成率，取该模型在公开排行榜上搭配任一智能体框架的最好成绩。"
-        "成绩按 Apache-2.0 开放，经 Epoch AI 汇集。",
+        "minutes",
+        "METR",
+        "https://metr.org/time-horizons/",
+        "Length of task, in human expert time, that the model completes half the time when "
+        "working as an agent. Published by METR under CC BY 4.0; METR stopped updating it in "
+        "September 2026, so newer models have no value.",
+        "模型作为智能体工作时，有一半把握完成的任务长度（按人类专家耗时计）。METR 按 CC BY 4.0 发布；"
+        "2026 年 9 月起不再更新，更新的模型没有这项成绩。",
     ),
     Benchmark(
         "browsecomp",
