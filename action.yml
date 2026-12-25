@@ -1,0 +1,39 @@
+name: LLM Hub model lifecycle scan
+description: Find model ids in your repository that their provider has deprecated or retired, before calls start failing.
+branding:
+  icon: alert-triangle
+  color: orange
+
+inputs:
+  paths:
+    description: Files or directories to scan, separated by spaces or new lines.
+    default: "."
+  fail-on:
+    description: "Fail the step when a finding has this status: retired or deprecated."
+    default: retired
+  fail-within-days:
+    description: Also fail when a deprecated model retires within this many days.
+    default: ""
+  catalog:
+    description: An https URL or a path to a catalog.json. Defaults to the public LLM Hub catalog.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Scan for deprecated and retired model ids
+      shell: bash
+      # Inputs reach the script as environment variables, never as script text.
+      env:
+        INPUT_PATHS: ${{ inputs.paths }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_FAIL_WITHIN_DAYS: ${{ inputs.fail-within-days }}
+        INPUT_CATALOG: ${{ inputs.catalog }}
+      run: |
+        args=(scan --github --fail-on "$INPUT_FAIL_ON")
+        if [ -n "$INPUT_FAIL_WITHIN_DAYS" ]; then args+=(--fail-within-days "$INPUT_FAIL_WITHIN_DAYS"); fi
+        if [ -n "$INPUT_CATALOG" ]; then args+=(--catalog "$INPUT_CATALOG"); fi
+        set -f
+        paths=($INPUT_PATHS)
+        set +f
+        node "$GITHUB_ACTION_PATH/bin/llm-hub.mjs" "${args[@]}" -- "${paths[@]}"

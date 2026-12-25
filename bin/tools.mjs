@@ -1,0 +1,254 @@
+// What each command and MCP tool answers: pure functions from a catalog and plain
+// arguments to a JSON-ready result. The CLI's --json output and the MCP tools both
+// return these, so they cannot drift apart.
+import { engine } from "./engine.mjs";
+import { card, costView, localizeDecision, localizeRoute, localizeTeam, profile, vocabulary } from "./localize.mjs";
+import { MESSAGES } from "./messages.mjs";
+
+/** A mistake in the caller's input, reported back instead of thrown as a crash. */
+export class ToolError extends Error {}
+
+const langOf = (args) => (MESSAGES[args.lang] ? args.lang : "en");
+
+function strengthsOf(context, args) {
+  const known = context.catalog.dimensions.map((item) => item.id);
+  const given = args.strengths || [];
+  const unknown = given.filter((id) => !known.includes(id));
+  if (unknown.length) {
+    throw new ToolError(MESSAGES[langOf(args)].unknownStrength(unknown.join(", "), known.join(", ")));
+  }
+  return given;
+}
+
+/**
+ * Map free text to strength ids with the catalog's keywords. The keyword table
+ * (`catalog.task_keywords`) and `engine.interpretTask(task, keywords)` are being added
+ * to the catalog and the engine; until both are there, or if the call does not behave
+ * as assumed here, the text is left uninterpreted.
+ */
+export function interpretTask(context, task) {
+  const { catalog } = context;
+  if (!task || !catalog.task_keywords || typeof engine.interpretTask !== "function") return [];
+  try {
+    const known = new Set(catalog.dimensions.map((item) => item.id));
+    const found = engine.interpretTask(task, catalog.task_keywords);
+    return Array.isArray(found) ? found.filter((id) => known.has(id)) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Strengths asked for by id plus those read from the task text, and a note when the text added nothing. */
+function wantedOf(context, args) {
+  const interpreted = interpretTask(context, args.task);
+  const wanted = [...new Set([...strengthsOf(context, args), ...interpreted])];
+  const head = { interpreted_from_task: interpreted };
+  if (args.task && !interpreted.length) head.note = MESSAGES[langOf(args)].taskIgnored;
+  return { wanted, head };
+}
+
+function workloadOf(args) {
+  if (args.input_tokens == null && args.output_tokens == null && args.requests_per_month == null) return null;
+  const reference = engine.REFERENCE_WORKLOAD;
+  return {
+    input_tokens: args.input_tokens ?? reference.input_tokens,
+    output_tokens: args.output_tokens ?? reference.output_tokens,
+    requests: args.requests_per_month || reference.requests,
+    cached_fraction: 0,
+  };
+}
+
+export function decideModel(context, args = {}) {
+  const { catalog } = context;
+  const { wanted, head } = wantedOf(context, args);
+  const decision = engine.decide(
+    catalog.models,
+    wanted,
+    catalog.today,
+    args.priority || "balanced",
+    {
+      provider: args.provider ?? null,
+      min_context: args.min_context ?? null,
+      open_weights: args.open_weights ?? null,
+    },
+    workloadOf(args)
+  );
+  const view = localizeDecision(decision, vocabulary(catalog, langOf(args)));
+  if (view.pick && context.site) view.pick.page = `${context.site}/models/${view.pick.slug}/`;
+  return { ...head, ...view };
+}
+
+export function routeModels(context, args = {}) {
+  const { catalog } = context;
+  const { wanted, head } = wantedOf(context, args);
+  const route = engine.route(
+    catalog.models,
+    args.models || [],
+    wanted,
+    catalog.today,
+    args.priority || "balanced",
+    { min_context: args.min_context ?? null, inputs: args.needs_image_input ? ["image"] : [] },
+    workloadOf(args),
+    args.diversify !== false
+  );
+  return { ...head, ...localizeRoute(route, vocabulary(catalog, langOf(args))) };
+}
+
+export function planAgentTeam(context, args = {}) {
+  const { catalog } = context;
+  const words = vocabulary(catalog, langOf(args));
+  const known = catalog.roles.map((role) => role.id);
+  const asked = args.roles?.length ? args.roles : known;
+  const unknown = asked.filter((id) => !known.includes(id));
+  if (unknown.length) throw new ToolError(MESSAGES[words.lang].unknownRole(unknown.join(", "), known.join(", ")));
+  const roles = catalog.roles.filter((role) => asked.includes(role.id));
+  const pool = args.models?.length ? args.models : null;
+  const plan = engine.planTeam(
+    catalog.models,
+    roles,
+    catalog.today,
+    {
+      provider: args.provider ?? null,
+      open_weights: args.open_weights ?? null,
+      only: pool ? engine.resolveSlugs(catalog.models, pool) : null,
+    },
+    null,
+    args.priority || null
+  );
+  const result = {
+    // Every role is priced on the engine's reference workload.
+    workload: engine.REFERENCE_WORKLOAD,
+    ...localizeTeam(plan, roles, words),
+  };
+  if (pool) result.unresolved = pool.filter((id) => !engine.resolve(catalog.models, id));
+  return result;
+}
+
+export function estimateCost(context, args = {}) {
+  const { catalog } = context;
+  const words = vocabulary(catalog, langOf(args));
+  const wanted = strengthsOf(context, args);
+  const workload = {
+    input_tokens: args.input_tokens ?? 0,
+    output_tokens: args.output_tokens ?? 0,
+    requests: args.requests_per_month ?? 1000,
+    cached_fraction: args.cached_fraction ?? 0,
+  };
+  if (args.models?.length) {
+    const data = args.models.map((query) => {
+      const model = engine.resolve(catalog.models, query);
+      const cost = model ? engine.estimateCost(model, workload, catalog.today) : null;
+      return {
+        query,
+        ...(model ? { id: model.id, name: model.name, provider: model.provider } : {}),
+        cost: costView(cost, words),
+      };
+    });
+    return { workload, data };
+  }
+  const table = engine.costTable(catalog.models, workload, catalog.today, wanted);
+  const data = table.slice(0, args.limit ?? 15).map(({ model, cost }) => ({
+    id: model.id,
+    name: model.name,
+    provider: model.provider,
+    cost: costView(cost, words),
+  }));
+  return { workload, total: table.length, data };
+}
+
+export function checkModel(context, args = {}) {
+  const { catalog } = context;
+  const words = vocabulary(catalog, langOf(args));
+  const { query, found, verdict, alternatives, ...facts } = engine.check(catalog.models, args.model, catalog.today);
+  const view = { query, found, verdict, message: words.verdict(verdict), ...facts };
+  if (alternatives) {
+    // What to use instead: the pick and why, without the full decision around it.
+    const { rule, coverage, pick, explanation, fallbacks } = localizeDecision(alternatives, words);
+    view.alternatives = { rule, coverage, pick, explanation, fallbacks };
+  }
+  return view;
+}
+
+export function listLifecycle(context, args = {}) {
+  const { catalog } = context;
+  const words = vocabulary(catalog, langOf(args));
+  const data = engine.lifecycleCalendar(catalog.models, catalog.today).map((row) => ({
+    id: row.model.id,
+    name: row.model.name,
+    provider: row.model.provider,
+    status: row.status,
+    deprecated: row.deprecated,
+    retires: row.retires,
+    days_left: row.days_left,
+    replaced_by: row.replaced_by,
+  }));
+  const statuses = [...new Set(data.map((row) => row.status))];
+  return {
+    today: catalog.today,
+    meaning: Object.fromEntries(statuses.map((status) => [status, words.verdict(status)])),
+    data,
+  };
+}
+
+export function getModel(context, args = {}) {
+  const { catalog } = context;
+  const model = engine.resolve(catalog.models, args.model ?? "");
+  if (!model) throw new ToolError(MESSAGES[langOf(args)].noModel(args.model));
+  return profile(model, vocabulary(catalog, langOf(args)), context.site);
+}
+
+export function searchModels(context, args = {}) {
+  const { catalog } = context;
+  const words = vocabulary(catalog, langOf(args));
+  if (args.strength) strengthsOf(context, { ...args, strengths: [args.strength] });
+  const query = (args.query || "").trim().toLowerCase();
+  // The catalog lists models most recently released or verified first.
+  const found = catalog.models.filter(
+    (model) =>
+      (!query ||
+        model.name.toLowerCase().includes(query) ||
+        model.slug.includes(query) ||
+        model.call.some((item) => item.id.toLowerCase().includes(query))) &&
+      (!args.provider || model.provider === args.provider) &&
+      (!args.strength || model.strengths.some((claim) => claim.dimension === args.strength)) &&
+      (args.include_stale !== false || !model.archived)
+  );
+  return { total: found.length, data: found.slice(0, args.limit ?? 10).map((model) => card(model, words)) };
+}
+
+export function listStrengths(context, args = {}) {
+  const { catalog } = context;
+  const words = vocabulary(catalog, langOf(args));
+  const counts = {};
+  for (const model of catalog.models) {
+    for (const id of new Set(model.strengths.map((claim) => claim.dimension))) counts[id] = (counts[id] || 0) + 1;
+  }
+  return {
+    bases: (catalog.bases || []).map((item) => ({ id: item.id, label: words.text(item.label), weight: item.weight })),
+    priorities: (catalog.priorities || []).map((item) => ({
+      id: item.id,
+      label: words.text(item.label),
+      rule: words.text(item.rule),
+    })),
+    dimensions: catalog.dimensions.map((item) => ({
+      id: item.id,
+      group: item.group,
+      label: words.text(item.label),
+      description: words.text(item.description),
+      model_count: counts[item.id] || 0,
+    })),
+    roles: (catalog.roles || []).map((item) => ({
+      id: item.id,
+      label: words.text(item.label),
+      strengths: item.strengths,
+      priority: item.priority,
+    })),
+    benchmarks: (catalog.benchmarks || []).map((item) => ({
+      id: item.id,
+      name: item.name,
+      dimension: item.dimension,
+      publisher: item.publisher,
+      url: item.url,
+    })),
+  };
+}

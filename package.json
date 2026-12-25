@@ -1,0 +1,34 @@
+{
+  "name": "llm-hub",
+  "version": "0.2.0",
+  "description": "Pick, route and check large language models with evidence: a CLI, an MCP server and a scanner for deprecated model ids",
+  "license": "MIT",
+  "author": "yunbaozhou",
+  "homepage": "https://yunbaozhou.github.io/llm-hub/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yunbaozhou/llm-hub.git"
+  },
+  "bugs": "https://github.com/yunbaozhou/llm-hub/issues",
+  "keywords": ["llm", "model-selection", "mcp", "deprecation", "cli"],
+  "bin": {
+    "llm-hub": "bin/llm-hub.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/llm_hub/static/engine.js"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/js/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0"
+  }
+}
