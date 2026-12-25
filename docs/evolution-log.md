@@ -183,3 +183,36 @@ LLM Hub 是**模型决策层**：把「该用哪个模型」这个判断从人�
 **手册补充。** 抓取工具不允许直接打开仓库里登记的地址时的做法；正确的数据让测试失败时的做法。
 
 **教训。** 测试应该约束规则，不应该约束数据。会随数据变化的事实不能写进断言。
+
+## 数据维护 2026-12-25（补录）
+
+测试放宽后（见上一节），把当天早些时候已核实、被测试挡住的内容补上。来源和核实过程见「数据维护 2026-12-25」，这里没有新读取的页面。
+
+**新增（2 个）。**
+
+| 模型 | API ID | 状态 | 官方来源 |
+| --- | --- | --- | --- |
+| Mistral 5 Flash | `mistral-5-flash`（另有 `mistral-5-0-flash`） | 公开预览 | [模型页](https://docs.mistral.ai/models/mistral-5-flash)、[发布说明](https://docs.mistral.ai/resources/release-notes/2026-12-17-mistral-5-nano-and-flash-public-preview)、[官方公告](https://mistral.ai/news/mistral-5/) |
+| Mistral 5 Nano | `mistral-5-nano`（另有 `mistral-5-0-nano`） | 公开预览 | [模型页](https://docs.mistral.ai/models/mistral-5-nano)、发布说明与公告同上 |
+
+价格和发布日期引用发布说明；规格、许可和参数量引用各自的模型页。
+
+**更新。**
+
+- GPT-6.2 Astra、GPT-6 Astra、GPT-6.1 Sol 补上「电脑操作」长处，出处是各自的官方模型页。
+- `mistral-ai.json` 的 `verified_at` 改为 2026-12-25。Mistral Large 4 在官方[模型页](https://docs.mistral.ai/models)上仍列为当前型号；它自己的模型页这次没能读取，价格和上下文沿用 12-24 的核验。
+
+**留空或存疑的字段。**
+
+- 两个 Mistral 5 型号的输入模态只录了文本和图片：发布说明这样写，模型页的图标还列了音频和文件，两处不一致，取两处都有的部分。
+- 两个 API ID 哪个是固定版本、哪个是别名，官方没有写明，都按普通 ID 登记。
+- 活跃参数量按模型页和发布说明录入（Nano 6.7B）；官方公告里写的是约 7B。
+
+**下次跟进。**
+
+1. Epoch 把这两个型号叫作「Mistral 5 Flash Preview」「Mistral 5 Nano Preview」。实测同步后确认它们匹配上了；匹配不上就需要改匹配代码，写进汇报。
+2. 清单上仍在售、还没补的：Claude Sonnet 5.5、GPT-6 Sol（官方页都还在列），其次是 Meta、腾讯、Amazon 等。
+3. Google 四个通用模型的输入模态：官方[选型页](https://aistudio.google.com/docs/choosing-a-model)写明通用 Gemini 模型都接受文本、图片、音频、视频和 PDF，可以据此补上 Carbon、Neon、Helium、3.5 Flash-Lite 的 `input_modalities`。
+4. 生命周期待登记（Mistral 模型页的下线表）：`mistral-large-2411` 2026-02-27 废弃、2026-05-31 下线；`mistral-medium-2505` 2026-05-22 废弃、2026-08-31 下线；二者和已登记的 `pixtral-large-2411` 的官方替代都是 Mistral Medium 3.5。
+5. `anthropic.json` 登记的总览地址和 `meta.json` 的两个地址当天没能直接读取。Anthropic 实际读到的是 `https://platform.claude.com/docs/en/models/overview`；Meta 的页面跳转到 `dev.meta.ai`。确认改址后更新 `sources`。
+6. Gemini 4 Argon 的价格和下线日期仍未核实，暂不收录；GPT-Ada 没有公开 API，不收录。

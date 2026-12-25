@@ -104,6 +104,7 @@
       ]},
       "strengths": [
         {"dimension": "coding", "en": "Described by OpenAI as a reasoning model for coding that can build and revise software.", "zh": "官方称其为面向编码的推理模型，可以构建并修改软件。"},
+        {"dimension": "computer_use", "en": "OpenAI lists computer use among its target tasks.", "zh": "官方把电脑操作列为它的目标任务之一。"},
         {"dimension": "knowledge_work", "en": "OpenAI lists document editing among its target tasks.", "zh": "官方把文档编辑列为它的目标任务之一。"}
       ]
     },
@@ -123,6 +124,7 @@
       "strengths": [
         {"dimension": "coding", "en": "Positioned by OpenAI for complex coding.", "zh": "官方定位于复杂编码。"},
         {"dimension": "reasoning", "en": "OpenAI recommends it for complex reasoning.", "zh": "官方建议用于复杂推理。"},
+        {"dimension": "computer_use", "en": "OpenAI recommends it for computer use.", "zh": "官方建议用于电脑操作。"},
         {"dimension": "knowledge_work", "en": "OpenAI recommends it for research and document creation.", "zh": "官方建议用于研究与文档撰写。"}
       ]
     },
@@ -141,6 +143,7 @@
       ]},
       "strengths": [
         {"dimension": "coding", "en": "OpenAI recommends it for complex coding.", "zh": "官方建议用于复杂编码。"},
+        {"dimension": "computer_use", "en": "OpenAI recommends it for computer use.", "zh": "官方建议用于电脑操作。"},
         {"dimension": "knowledge_work", "en": "OpenAI recommends it for professional work.", "zh": "官方建议用于专业工作。"}
       ]
     }

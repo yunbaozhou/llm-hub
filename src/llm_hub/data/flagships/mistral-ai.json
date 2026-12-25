@@ -1,9 +1,10 @@
 {
   "provider": {"slug": "mistral-ai", "name": "Mistral AI", "headquarters": "France", "website": "https://mistral.ai"},
-  "verified_at": "2026-12-24",
+  "verified_at": "2026-12-25",
   "sources": {
     "docs": {"name": "Mistral Large 4 model page", "url": "https://docs.mistral.ai/models/mistral-large-4-0", "kind": "official"},
-    "overview": {"name": "Mistral models overview", "url": "https://docs.mistral.ai/models/overview", "kind": "official"}
+    "overview": {"name": "Mistral models overview", "url": "https://docs.mistral.ai/models/overview", "kind": "official"},
+    "mistral_5_notes": {"name": "Mistral 5 Nano and Flash public preview release note", "url": "https://docs.mistral.ai/resources/release-notes/2026-12-17-mistral-5-nano-and-flash-public-preview", "kind": "official"}
   },
   "models": [
     {
@@ -24,6 +25,51 @@
         {"dimension": "coding", "source": "overview", "en": "Described by Mistral as its most capable model for agentic coding and cybersecurity.", "zh": "官方称其为自家在智能体编码与网络安全方面能力最强的模型。"},
         {"dimension": "agentic", "en": "Combines instruction following, reasoning and agentic abilities in one mixture-of-experts system.", "zh": "在同一个混合专家系统里结合了指令遵循、推理与智能体能力。"},
         {"dimension": "multilingual", "en": "Supports more than 160 languages, per Mistral.", "zh": "官方说明支持 160 多种语言。"}
+      ]
+    },
+    {
+      "id": "mistral-5-flash", "name": "Mistral 5 Flash", "family": "Mistral 5",
+      "doc_url": "https://docs.mistral.ai/models/mistral-5-flash",
+      "status": "preview",
+      "release_date": "2026-12-17", "release_source": "mistral_5_notes",
+      "summary": {
+        "en": "Open-weight Mistral 5 model in public preview that pairs strong reasoning with efficient serving, aimed at agentic and coding workloads.",
+        "zh": "公开预览中的 Mistral 5 开放权重模型，兼顾推理能力与部署效率，面向智能体和编码任务。"
+      },
+      "context_window": 1000000, "max_output_tokens": 256000,
+      "input_modalities": ["text", "image"],
+      "weight_access": "open", "license_name": "Mistral Ecosystem Open Weight License",
+      "total_parameters": 422100000000, "active_parameters": 24100000000,
+      "capabilities": ["reasoning"],
+      "features": ["tool_calling", "structured_output", "batch"],
+      "pricing": {"currency": "USD", "source": "mistral_5_notes", "tiers": [{"name": "standard", "input": 0.21, "cached_input": 0.025, "output": 0.6}]},
+      "offerings_extra": [{"api_model_id": "mistral-5-0-flash"}],
+      "strengths": [
+        {"dimension": "coding", "en": "Mistral says it is built for coding workloads.", "zh": "官方说明其为编码类任务而设计。"},
+        {"dimension": "agentic", "en": "Mistral positions it for agentic workloads, balancing intelligence, speed and cost.", "zh": "官方定位于智能体任务，在智能、速度和成本之间取平衡。"}
+      ]
+    },
+    {
+      "id": "mistral-5-nano", "name": "Mistral 5 Nano", "family": "Mistral 5",
+      "doc_url": "https://docs.mistral.ai/models/mistral-5-nano",
+      "status": "preview",
+      "release_date": "2026-12-17", "release_source": "mistral_5_notes",
+      "summary": {
+        "en": "Compact open-weight Mistral 5 model in public preview for high-volume work where latency and cost matter most.",
+        "zh": "公开预览中的 Mistral 5 小型开放权重模型，面向对延迟和成本敏感的大批量任务。"
+      },
+      "context_window": 1000000, "max_output_tokens": 256000,
+      "input_modalities": ["text", "image"],
+      "weight_access": "open", "license_name": "Mistral Ecosystem Open Weight License",
+      "total_parameters": 95200000000, "active_parameters": 6700000000,
+      "capabilities": ["reasoning"],
+      "features": ["tool_calling", "structured_output", "batch"],
+      "pricing": {"currency": "USD", "source": "mistral_5_notes", "tiers": [{"name": "standard", "input": 0.105, "cached_input": 0.0125, "output": 0.3}]},
+      "offerings_extra": [{"api_model_id": "mistral-5-0-nano"}],
+      "strengths": [
+        {"dimension": "high_volume", "en": "Mistral positions it for high-volume workloads.", "zh": "官方定位于大批量任务。"},
+        {"dimension": "speed", "en": "Mistral names latency-sensitive workloads as a target.", "zh": "官方把对延迟敏感的任务列为目标场景。"},
+        {"dimension": "cost_efficiency", "en": "Mistral names cost-sensitive workloads as a target.", "zh": "官方把对成本敏感的任务列为目标场景。"}
       ]
     }
   ]
