@@ -6,6 +6,15 @@
   "license_url": "https://creativecommons.org/licenses/by/4.0/",
   "citation": "Epoch AI, 'Capabilities & benchmarking'. Published online at epoch.ai."
  },
+ "external_sources": {
+  "terminal-bench": {
+   "name": "Terminal-Bench leaderboard",
+   "url": "https://tbench.ai/leaderboard",
+   "license": "Apache-2.0",
+   "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+   "via": "Epoch AI Benchmarking Hub"
+  }
+ },
  "retrieved_at": "2026-12-25",
  "coverage": {
   "epoch-capabilities-index": {
@@ -27,6 +36,11 @@
    "rows": 127,
    "matched_rows": 39,
    "models": 36
+  },
+  "terminal-bench": {
+   "rows": 140,
+   "matched_rows": 4,
+   "models": 1
   }
  },
  "results": [
@@ -1213,6 +1227,15 @@
    "setting": "",
    "epoch_model": "gpt-4.1-nano-2025-04-14",
    "released": "2025-04-14"
+  },
+  {
+   "model": "google-gemini-2-5-pro-preview-03-25",
+   "benchmark": "terminal-bench",
+   "score": 32.6,
+   "setting": "Terminus 2",
+   "source": "terminal-bench",
+   "epoch_model": "gemini-2.5-pro",
+   "released": "2025-06-17"
   }
  ],
  "leads": [
