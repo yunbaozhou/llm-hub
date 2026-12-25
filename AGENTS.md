@@ -4,7 +4,11 @@
 
 `docs/product-requirements.md` defines product scope and acceptance criteria; `docs/technical-design.md` defines the architecture. Read both before changing behavior.
 
-Application code lives under `src/llm_hub/`: keep HTTP contracts in `api/`, published queries in `catalog/`, provider integrations in `connectors/`, and ingestion rules in `pipeline/`. The strength taxonomy is in `domain/strengths.py`; curated flagship profiles are JSON files in `data/flagships/` (see `docs/flagship-data.md`); `catalog/intel.py` is the read model shared by the strengths API, `mcp_server.py` and the server-rendered pages in `web.py`. Templates and browser assets are in `templates/` and `static/`. Mirror behavior under `tests/`. Do not commit runtime snapshots, credentials, databases, or generated artifacts.
+Application code lives under `src/llm_hub/`: keep HTTP contracts in `api/`, published queries in `catalog/`, provider integrations in `connectors/`, and ingestion rules in `pipeline/`. The strength taxonomy is in `domain/strengths.py`; curated flagship profiles are JSON files in `data/flagships/` (see `docs/flagship-data.md`); `catalog/intel.py` is the read model shared by the strengths API, `mcp_server.py` and the server-rendered pages in `web.py`. Templates and browser assets are in `templates/` and `static/`. Mirror behavior under `tests/`.
+
+Three browser files are also loaded by the Node command line in `bin/` and have a Python twin, kept equal by parity tests: `static/engine.js` and `catalog/engine.py` (the decision rules), `static/briefs.js` and `catalog/briefs.py` (wording of migration briefs and price steps), `static/exporters.js` and `catalog/exporters.py` (gateway configuration). Change both sides together. Sentences that explain an engine result live in the catalog texts (`domain/strengths.py`), in both languages.
+
+Interface text is written in Chinese and passed through `t()` in templates and `T()` in scripts; its English text goes in `i18n.py` and `static/texts.js`. `tests/test_i18n.py` fails on a string without an English entry and on Chinese left in an English page. Do not commit runtime snapshots, credentials, databases, or generated artifacts.
 
 ## Build, Test, and Development Commands
 
@@ -18,6 +22,8 @@ Application code lives under `src/llm_hub/`: keep HTTP contracts in `api/`, publ
 - Catalog upkeep follows `ops/data-maintenance.md`; run `uv run python scripts/maintenance_gate.py` before pushing a data update.
 - `uv run uvicorn llm_hub.main:app --reload` starts the local service.
 - `uv run pytest` runs tests; `uv run ruff check .` and `uv run mypy src` run static checks.
+- `npm ci` then `npm test` runs the Node tests in `tests/js` (pytest also runs them when `node_modules` is present). `node bin/llm-hub.mjs --help` lists the command line.
+- `uv run python scripts/build_pages_demo.py` writes the static site (both languages, data files, change history, sitemap) to `dist/pages`.
 - `docker compose up --build` starts PostgreSQL, Redis, API, worker, and scheduler.
 
 ## Coding Style & Naming Conventions
@@ -26,7 +32,7 @@ Use four-space indentation and type annotations for Python. Prefer `snake_case` 
 
 ## Testing Guidelines
 
-Use `pytest` conventions (`test_*.py`, `Test*`, and `test_*`). Add connector contract tests using fixed official-response samples, unit tests for normalization and resolution rules, pipeline integration tests from immutable snapshots, and API contract tests against OpenAPI. Verify idempotent retries, stable cursor pagination, quarantine behavior, and that a single missing fetch never retires published data.
+Use `pytest` conventions (`test_*.py`, `Test*`, and `test_*`). Add connector contract tests using fixed official-response samples, unit tests for normalization and resolution rules, pipeline integration tests from immutable snapshots, and API contract tests against OpenAPI. Assert rules, not data: a test that pins a fact the catalog may correct later (a model list, a missing price) blocks valid updates. Verify idempotent retries, stable cursor pagination, quarantine behavior, and that a single missing fetch never retires published data.
 
 ## Commit & Pull Request Guidelines
 
