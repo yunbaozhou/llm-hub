@@ -14,10 +14,12 @@ from llm_hub.api.intel_schemas import (
 )
 from llm_hub.api.routes import _csv, throttle
 from llm_hub.api.security import require_api_key
-from llm_hub.catalog import engine
+from llm_hub.catalog import engine, exporters
 from llm_hub.catalog.intel import (
     MAX_COMPARE,
     IntelService,
+    export_for_route,
+    export_for_team,
     localize_cost,
     localize_decision,
     localize_route,
@@ -267,6 +269,12 @@ def routes(
         default=True,
         description="Make each fallback step change provider while another provider is left.",
     ),
+    export: str | None = Query(
+        default=None,
+        description="Also return ready-to-paste configuration for one of: "
+        + ", ".join(exporters.TARGETS)
+        + ".",
+    ),
     lang: Lang = "en",
     service: IntelService = Depends(intel),
 ) -> dict[str, Any]:
@@ -274,6 +282,8 @@ def routes(
     first and the order to fall back in. Nothing outside your list is chosen and no usable
     model is dropped; unknown ids, retired models and models that fail a hard requirement
     come back in `excluded` with the reason. `routing` echoes your own spelling of each id."""
+    if export is not None and export not in exporters.TARGETS:
+        raise HTTPException(status_code=422, detail=f"Unsupported export target: {export}")
     candidates = _csv(models)
     if len(candidates) > MAX_ROUTE_MODELS:
         raise HTTPException(
@@ -304,7 +314,10 @@ def routes(
         _workload(input_tokens, output_tokens, requests, cached_fraction),
         diversify,
     )
-    return {"task": task, "interpreted_from_task": interpreted, **localize_route(route, lang)}
+    response = {"task": task, "interpreted_from_task": interpreted, **localize_route(route, lang)}
+    if export:
+        response["export"] = export_for_route(route, export, lang)
+    return response
 
 
 @router.get("/costs", summary="Price a workload on every model")
@@ -362,6 +375,10 @@ def teams(
         description="Only choose among these model ids (comma-separated): the models you "
         "can actually call. Omit to choose from the whole catalog.",
     ),
+    export: Literal["litellm"] | None = Query(
+        default=None,
+        description="Also return the whole team as one LiteLLM proxy config.",
+    ),
     lang: Lang = "en",
     service: IntelService = Depends(intel),
 ) -> dict[str, Any]:
@@ -399,6 +416,7 @@ def teams(
             for item in plan
         ],
         "routing": routing_table(plan),
+        **({"export": export_for_team(plan, export, lang)} if export else {}),
     }
 
 

@@ -6,8 +6,8 @@ archive, matches rows to catalog models, and writes a small JSON document that
 the catalog loads as ``independent`` benchmark results.
 
 Only files produced by Epoch AI's own runs are read. The archive also carries
-results collected from other projects under their own licences; those are left
-out until each licence has been checked.
+results Epoch collected from other projects under their own licences. Those are
+read only where the licence clearly allows redistribution (``EXTERNAL_SOURCES``).
 """
 
 import csv
@@ -47,6 +47,23 @@ class Measure:
     file: str
     score_columns: tuple[str, ...]
     percent: bool
+    # Column naming the run setting when it is not part of the model version.
+    setting_column: str | None = None
+    # Key into EXTERNAL_SOURCES when Epoch collected the data from another project.
+    external: str | None = None
+
+
+# Data Epoch collected from other projects keeps its own licence. Only sources whose
+# licence clearly allows redistribution are listed; each is credited in the catalog.
+EXTERNAL_SOURCES: dict[str, dict[str, str]] = {
+    "terminal-bench": {
+        "name": "Terminal-Bench leaderboard",
+        "url": "https://tbench.ai/leaderboard",
+        "license": "Apache-2.0",
+        "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+        "via": "Epoch AI Benchmarking Hub",
+    },
+}
 
 
 MEASURES = (
@@ -63,6 +80,14 @@ MEASURES = (
         "simpleqa_verified.csv",
         ("mean_score", "Best score (across scorers)"),
         True,
+    ),
+    Measure(
+        "terminal-bench",
+        "terminalbench_external.csv",
+        ("Accuracy mean",),
+        True,
+        setting_column="Agent",
+        external="terminal-bench",
     ),
 )
 # Columns that may name the model, most specific first. ``model_versions`` holds several.
@@ -209,7 +234,10 @@ def build_document(
                     "model": slug,
                     "benchmark": measure.benchmark,
                     "score": score,
-                    "setting": setting,
+                    "setting": (row.get(measure.setting_column) or "").strip()
+                    if measure.setting_column
+                    else setting,
+                    **({"source": measure.external} if measure.external else {}),
                     "epoch_model": epoch_name,
                     "released": released or None,
                 }
@@ -225,8 +253,10 @@ def build_document(
         for lead in unmatched.values()
         if lead["released"] and _days_ago(lead["released"], today) <= LEAD_WINDOW_DAYS
     ]
+    used = dict.fromkeys(item["source"] for item in results if item.get("source"))
     return {
         "source": SOURCE,
+        "external_sources": {key: EXTERNAL_SOURCES[key] for key in used},
         "retrieved_at": today.isoformat(),
         "coverage": coverage,
         "results": results,

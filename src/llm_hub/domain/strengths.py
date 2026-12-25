@@ -271,6 +271,19 @@ _BENCHMARKS = [
         "不借助工具时，简短事实题答对的比例。",
     ),
     Benchmark(
+        "terminal-bench",
+        "Terminal-Bench (best published agent)",
+        "agentic",
+        "%",
+        "Terminal-Bench",
+        "https://tbench.ai/leaderboard",
+        "Share of long terminal tasks completed, taking the model's best result with any "
+        "agent harness on the public leaderboard. Results under Apache-2.0, collected by "
+        "Epoch AI.",
+        "终端里的长程任务完成率，取该模型在公开排行榜上搭配任一智能体框架的最好成绩。"
+        "成绩按 Apache-2.0 开放，经 Epoch AI 汇集。",
+    ),
+    Benchmark(
         "browsecomp",
         "BrowseComp",
         "web_research",

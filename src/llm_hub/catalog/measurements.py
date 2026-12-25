@@ -28,12 +28,10 @@ def apply_measurements(session: Session, documents: list[dict[str, Any]] | None 
     written = 0
     for document in load_measurement_files() if documents is None else documents:
         source = document["source"]
+        external = document.get("external_sources", {})
         benchmarks = {item["benchmark"] for item in document["results"]} & set(BENCHMARKS)
-        session.execute(
-            delete(BenchmarkResult).where(
-                BenchmarkResult.source_name == source["name"],
-            )
-        )
+        names = [source["name"], *[item["name"] for item in external.values()]]
+        session.execute(delete(BenchmarkResult).where(BenchmarkResult.source_name.in_(names)))
         versions = {
             version.slug: version
             for version in session.scalars(
@@ -55,7 +53,9 @@ def apply_measurements(session: Session, documents: list[dict[str, Any]] | None 
                     setting=item.get("setting") or "",
                     reported_by="independent",
                     evidence_url=BENCHMARKS[item["benchmark"]].url,
-                    source_name=source["name"],
+                    source_name=external[item["source"]]["name"]
+                    if item.get("source") in external
+                    else source["name"],
                     published_at=retrieved,
                 )
             )

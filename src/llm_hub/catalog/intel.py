@@ -12,7 +12,7 @@ from typing import Any
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from llm_hub.catalog import engine
+from llm_hub.catalog import engine, exporters
 from llm_hub.catalog.measurements import load_measurement_files
 from llm_hub.catalog.provider_metadata import provider_logo_url
 from llm_hub.domain.strengths import (
@@ -271,10 +271,11 @@ class IntelService:
             "attribution": [
                 {
                     "data": "independent measurements",
-                    **document["source"],
+                    **source,
                     "retrieved_at": document["retrieved_at"],
                 }
                 for document in load_measurement_files()
+                for source in [document["source"], *document.get("external_sources", {}).values()]
             ],
             **catalog_vocabulary(),
             "models": [catalog_entry(version) for version in versions],
@@ -876,6 +877,34 @@ def localize_route(route: dict[str, Any], lang: str) -> dict[str, Any]:
         if primary
         else None,
     }
+
+
+def exported(result: dict[str, Any], lang: str) -> dict[str, Any]:
+    """An exporter result with its notes in one language."""
+    return {**result, "notes": [note[lang] for note in result["notes"]]}
+
+
+def export_for_route(route: dict[str, Any], target: str, lang: str) -> dict[str, Any] | None:
+    """Gateway configuration for an ``engine.route`` result, or None when nothing is usable."""
+    steps = [step for step in [route["primary"], *route["fallbacks"]] if step]
+    if not steps:
+        return None
+    return exported(exporters.export_route(steps, target), lang)
+
+
+def export_for_team(plan: list[dict[str, Any]], target: str, lang: str) -> dict[str, Any] | None:
+    """Gateway configuration for an ``engine.plan_team`` result."""
+    routes = {
+        item["role"]: [
+            {"id": step["id"], "provider": step["provider"], "query": step["id"]}
+            for step in [item["decision"]["pick"], *item["decision"]["fallbacks"]]
+            if step
+        ]
+        for item in plan
+    }
+    if not any(routes.values()):
+        return None
+    return exported(exporters.export_team(routes, target), lang)
 
 
 def routing_table(plan: list[dict[str, Any]]) -> dict[str, Any]:

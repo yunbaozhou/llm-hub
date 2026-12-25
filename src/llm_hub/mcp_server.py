@@ -25,6 +25,8 @@ from llm_hub.catalog import engine
 from llm_hub.catalog.intel import (
     MAX_COMPARE,
     IntelService,
+    export_for_route,
+    export_for_team,
     localize_decision,
     localize_route,
     routing_table,
@@ -334,6 +336,11 @@ def build_mcp() -> FastMCP:
             bool,
             Field(description="Make each fallback step change provider while one is left."),
         ] = True,
+        export: Annotated[
+            Literal["litellm", "openrouter", "vercel", "portkey", "langchain", "pydantic-ai"]
+            | None,
+            Field(description="Also return ready-to-paste configuration for this gateway or SDK."),
+        ] = None,
         lang: Lang = "en",
     ) -> dict[str, Any]:
         """Use this when the set of models is already fixed (the keys you hold, what your
@@ -373,7 +380,10 @@ def build_mcp() -> FastMCP:
             workload,
             diversify,
         )
-        return _json({"interpreted_from_task": interpreted, **localize_route(route, lang)})
+        response = {"interpreted_from_task": interpreted, **localize_route(route, lang)}
+        if export:
+            response["export"] = export_for_route(route, export, lang)
+        return _json(response)
 
     @server.tool(title="Price a workload", annotations=READ_ONLY)
     def estimate_cost(
@@ -431,6 +441,9 @@ def build_mcp() -> FastMCP:
             list[str] | None,
             Field(description="Only choose among these model ids: the ones you can call."),
         ] = None,
+        export_litellm: Annotated[
+            bool, Field(description="Also return the team as one LiteLLM proxy config.")
+        ] = False,
         lang: Lang = "en",
     ) -> dict[str, Any]:
         """For a multi-agent system: pick a model per role (planner, coder, researcher,
@@ -457,7 +470,10 @@ def build_mcp() -> FastMCP:
         decisions = [
             {"role": item["role"], **localize_decision(item["decision"], lang)} for item in plan
         ]
-        return _json({"roles": decisions, "routing": routing_table(plan)})
+        response = {"roles": decisions, "routing": routing_table(plan)}
+        if export_litellm:
+            response["export"] = export_for_team(plan, "litellm", lang)
+        return _json(response)
 
     @server.tool(title="Check a model id", annotations=READ_ONLY)
     def check_model(
