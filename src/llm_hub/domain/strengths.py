@@ -484,8 +484,9 @@ PRIORITY_TEXT: dict[str, dict[str, dict[str, str]]] = {
     "balanced": {
         "label": {"en": "Balanced", "zh": "均衡"},
         "rule": {
-            "en": "The cheapest of the top third by evidence and independent capability index.",
-            "zh": "按证据和独立能力指数排在前三分之一的候选里，选最便宜的。",
+            "en": "The cheapest of the top third (at least two) by evidence and independent "
+            "capability index.",
+            "zh": "按证据和独立能力指数排在前三分之一（至少两个）的候选里，选最便宜的。",
         },
     },
     "budget": {
@@ -501,6 +502,15 @@ REASON_TEXT: dict[str, dict[str, str]] = {
     "no_candidates": {
         "en": "No model meets these constraints.",
         "zh": "没有模型同时满足这些条件。",
+    },
+    "no_evidence": {
+        "en": "None of these models has evidence for the requested strengths, so they are "
+        "ordered by the independent capability index and price alone.",
+        "zh": "这些模型对所要的长处都没有证据，只能按独立能力指数和价格排。",
+    },
+    "only_deprecated": {
+        "en": "Every callable model in the list has been deprecated by its provider.",
+        "zh": "清单里还能调用的模型都已被厂商废弃。",
     },
     "partial_coverage": {
         "en": "No model evidences all {wanted} strengths; the best covers {matched}.",
@@ -666,4 +676,61 @@ AGENT_ROLES: dict[str, AgentRole] = {
             "budget",
         ),
     ]
+}
+
+
+# Texts for ``engine.route``: ordering the caller's own list of models.
+ROUTE_TEXT: dict[str, dict[str, dict[str, str]]] = {
+    "flags": {
+        "no_evidence": {
+            "en": "No evidence on record for the requested strengths.",
+            "zh": "目录里没有它在这些长处上的证据。",
+        },
+        "deprecated": {
+            "en": "Deprecated by its provider, so it goes last.",
+            "zh": "已被厂商废弃，排在最后。",
+        },
+        "unverified": {
+            "en": "Record not re-verified for over a year.",
+            "zh": "记录超过一年没有复核。",
+        },
+        "same_provider": {
+            "en": "Same provider as the step before it: one outage takes out both.",
+            "zh": "和上一步是同一家厂商，这家出故障时两步会一起失效。",
+        },
+    },
+    "excluded": {
+        "unknown": {
+            "en": "Not in the catalog: check the spelling, or it may not be recorded yet.",
+            "zh": "目录里没有这个模型：检查拼写，或者它还没被收录。",
+        },
+        "retired": {
+            "en": "Retired: calls to it fail.",
+            "zh": "已下线，调用会失败。",
+        },
+        "constraint": {
+            "en": "Fails a hard requirement: {unmet}.",
+            "zh": "不满足硬性要求：{unmet}。",
+        },
+    },
+    "constraints": {
+        "min_context": {"en": "context window too small", "zh": "上下文不够长"},
+        "inputs": {"en": "cannot take the required input type", "zh": "不支持要求的输入类型"},
+        "features": {"en": "lacks a required API feature", "zh": "缺少要求的接口特性"},
+        "open_weights": {"en": "weights access does not match", "zh": "权重开放情况不符"},
+        "max_input_price": {"en": "input price above the ceiling", "zh": "输入单价超过上限"},
+        "provider": {"en": "different provider", "zh": "不是指定的厂商"},
+        "exclude": {"en": "explicitly excluded", "zh": "被明确排除"},
+        "only": {"en": "not in the allowed list", "zh": "不在允许的清单里"},
+    },
+    "warnings": {
+        "no_fallback": {
+            "en": "Only one usable model: there is nothing to fall back to.",
+            "zh": "只有一个可用模型，没有可回退的对象。",
+        },
+        "single_provider": {
+            "en": "Every usable model is from one provider, so an outage there stops everything.",
+            "zh": "可用模型都来自同一家厂商，这家出故障时会全部失效。",
+        },
+    },
 }

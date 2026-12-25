@@ -46,6 +46,7 @@ def test_mcp_initializes_without_a_redirect_and_lists_read_only_tools(client: Te
         "plan_agent_team",
         "check_model",
         "list_lifecycle",
+        "route_models",
     }
     assert all(tool["annotations"]["readOnlyHint"] for tool in tools)
     assert rpc(client, "tools/list", path="/mcp/")["tools"]

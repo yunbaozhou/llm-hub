@@ -26,6 +26,7 @@ from llm_hub.domain.strengths import (
     GROUPS,
     PRIORITY_TEXT,
     REASON_TEXT,
+    ROUTE_TEXT,
     VERDICT_TEXT,
     interpret_task,
 )
@@ -710,7 +711,12 @@ def catalog_vocabulary() -> dict[str, Any]:
             for item in BENCHMARKS.values()
         ],
         "general_index": GENERAL_INDEX,
-        "texts": {"reasons": REASON_TEXT, "cost_notes": COST_NOTE_TEXT, "verdicts": VERDICT_TEXT},
+        "texts": {
+            "reasons": REASON_TEXT,
+            "cost_notes": COST_NOTE_TEXT,
+            "verdicts": VERDICT_TEXT,
+            "route": ROUTE_TEXT,
+        },
         "reference_workload": engine.REFERENCE_WORKLOAD,
         "reference_rates": engine.REFERENCE_RATES,
     }
@@ -777,6 +783,65 @@ def localize_decision(decision: dict[str, Any], lang: str, ranking: int = 5) -> 
             | {"monthly_usd": item["cost"]["monthly_usd"] if item["cost"] else None}
             for item in decision["ranking"][:ranking]
         ],
+    }
+
+
+def localize_route(route: dict[str, Any], lang: str) -> dict[str, Any]:
+    """Readable text for ``engine.route`` plus a config block that echoes the caller's ids."""
+    text = ROUTE_TEXT
+
+    def step(item: dict[str, Any] | None) -> dict[str, Any] | None:
+        if not item:
+            return item
+        cost = item.get("cost")
+        return {
+            **item,
+            "matched": [
+                {
+                    "dimension": claim["dimension"],
+                    "label": DIMENSIONS[claim["dimension"]].label(lang),
+                    "basis": claim["basis"],
+                    "summary": claim["summary"][lang],
+                    "evidence_url": claim["evidence_url"],
+                }
+                for claim in item["matched"]
+            ],
+            "cost": {**cost, "notes": [COST_NOTE_TEXT[note][lang] for note in cost["notes"]]}
+            if cost
+            else None,
+            "notes": [text["flags"][flag][lang] for flag in item["flags"]],
+        }
+
+    def excluded(item: dict[str, Any]) -> dict[str, Any]:
+        unmet = "、" if lang == "zh" else ", "
+        names = unmet.join(text["constraints"][name][lang] for name in item.get("unmet", []))
+        return {**item, "message": text["excluded"][item["reason"]][lang].format(unmet=names)}
+
+    primary = route["primary"]
+    suggestion = route["suggestion"]
+    return {
+        **route,
+        "rule": PRIORITY_TEXT[route["priority"]]["rule"][lang],
+        "explanation": explain(route["reasons"], lang),
+        "primary": step(primary),
+        "fallbacks": [step(item) for item in route["fallbacks"]],
+        "excluded": [excluded(item) for item in route["excluded"]],
+        "warnings": [
+            {**item, "message": text["warnings"][item["code"]][lang]} for item in route["warnings"]
+        ],
+        "suggestion": {
+            key: suggestion[key] for key in ("id", "slug", "name", "provider", "provider_name")
+        }
+        if suggestion
+        else None,
+        # The caller's own spelling of each id, ready to paste into a gateway or router.
+        "routing": {
+            "source": "LLM Hub",
+            "primary": primary["query"],
+            "fallbacks": [item["query"] for item in route["fallbacks"]],
+        }
+        if primary
+        else None,
     }
 
 

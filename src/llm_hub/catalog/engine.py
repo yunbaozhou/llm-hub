@@ -26,8 +26,10 @@ REFERENCE_WORKLOAD = {
     "requests": 1000,
     "cached_fraction": 0,
 }
-# The balanced rule needs at least this many candidates with an independent index.
+# The balanced rule needs at least this many candidates with an independent index,
+# and always keeps at least this many in its top tier so it differs from "quality".
 MIN_MEASURED = 3
+MIN_TIER = 2
 # Fixed reference rates for putting prices side by side; not live exchange rates.
 REFERENCE_RATES = {"USD": 1.0, "CNY": 7.0}
 _VARIANT = re.compile(r":[a-z0-9-]+$")
@@ -62,32 +64,40 @@ def to_usd(amount: float | None, currency: str) -> float | None:
     return None if amount is None or rate is None else amount / rate
 
 
-def eligible(model: dict[str, Any], constraints: dict[str, Any]) -> bool:
-    if model["status"] not in SUGGESTABLE:
-        return False
-    if model["archived"] and not constraints.get("include_stale"):
-        return False
+def unmet(model: dict[str, Any], constraints: dict[str, Any]) -> list[str]:
+    """Names of the hard constraints this model fails."""
+    failed = []
     if constraints.get("provider") and model["provider"] != constraints["provider"]:
-        return False
+        failed.append("provider")
     if constraints.get("exclude") and model["slug"] in constraints["exclude"]:
-        return False
+        failed.append("exclude")
+    if constraints.get("only") is not None and model["slug"] not in constraints["only"]:
+        failed.append("only")
     if constraints.get("min_context") and (model.get("context") or 0) < constraints["min_context"]:
-        return False
+        failed.append("min_context")
     inputs = model.get("inputs") or []
     if any(item not in inputs for item in constraints.get("inputs") or []):
-        return False
+        failed.append("inputs")
     if any(item not in model["features"] for item in constraints.get("features") or []):
-        return False
+        failed.append("features")
     open_weights = constraints.get("open_weights")
     if open_weights is not None and (model["weights"] == "open") != open_weights:
-        return False
+        failed.append("open_weights")
     ceiling = constraints.get("max_input_price")
     if ceiling is not None:
         price = model.get("price")
         first = to_usd(price["tiers"][0]["input"], price["currency"]) if price else None
         if first is None or first > ceiling:
-            return False
-    return True
+            failed.append("max_input_price")
+    return failed
+
+
+def eligible(model: dict[str, Any], constraints: dict[str, Any]) -> bool:
+    if model["status"] not in SUGGESTABLE:
+        return False
+    if model["archived"] and not constraints.get("include_stale"):
+        return False
+    return not unmet(model, constraints)
 
 
 def match(model: dict[str, Any], wanted: list[str]) -> list[dict[str, Any]]:
@@ -231,76 +241,10 @@ def decide(
         result["reasons"].append({"code": "no_candidates"})
         return result
 
-    top = len(ranked[0]["matched"])
     for entry in ranked:
         entry["cost"] = estimate_cost(entry["model"], load, today)
-
-    def by_quality(entry: dict[str, Any]) -> tuple[Any, ...]:
-        # Evidence strength, then the independent index, then recency.
-        model = entry["model"]
-        return (
-            -entry["weight"],
-            -(model.get("index") or 0),
-            _descending(recency(model)),
-            model["name"],
-        )
-
-    def by_cost(entry: dict[str, Any]) -> tuple[Any, ...]:
-        usd = _usd(entry)
-        return (0, usd) if usd is not None else (1, 0)
-
-    pool = sorted((entry for entry in ranked if len(entry["matched"]) == top), key=by_quality)
-    result["coverage"] = (
-        "unrequested" if not wanted else "full" if top == len(wanted) else "partial"
-    )
-    if result["coverage"] == "partial":
-        result["reasons"].append(
-            {"code": "partial_coverage", "matched": top, "wanted": len(wanted)}
-        )
-
-    priced = [entry for entry in pool if _usd(entry) is not None]
-    tied = [entry for entry in pool if entry["weight"] == pool[0]["weight"]]
-    measured = [entry for entry in pool if entry["model"].get("index") is not None]
-    if priority == "quality":
-        ordered = pool
-        result["reasons"].append({"code": "strongest_evidence"})
-        if len(tied) > 1:
-            index = pool[0]["model"].get("index")
-            result["reasons"].append(
-                {"code": "highest_index", "index": index, "tied": len(tied)}
-                if index is not None
-                else {"code": "tied_recent", "tied": len(tied)}
-            )
-    elif priority == "budget":
-        ordered = sorted(pool, key=lambda entry: (*by_cost(entry), *by_quality(entry)))
-        result["reasons"].append({"code": "cheapest_meeting_all" if priced else "no_prices"})
-    elif len(measured) >= MIN_MEASURED:
-        # Balanced: the cheapest of the top third by evidence and independent index.
-        size = -(-len(measured) // 3)
-        tier = sorted(measured[:size], key=lambda entry: (*by_cost(entry), *by_quality(entry)))
-        ordered = tier + _without(pool, tier)
-        result["reasons"].append(
-            {
-                "code": "cheapest_in_top_tier" if _usd(tier[0]) is not None else "top_tier",
-                "tier": size,
-                "measured": len(measured),
-            }
-        )
-    else:
-        ordered = sorted(tied, key=lambda entry: (*by_cost(entry), *by_quality(entry)))
-        ordered += _without(pool, tied)
-        result["reasons"].append(
-            {
-                "code": "cheapest_among_strongest"
-                if _usd(ordered[0]) is not None
-                else "strongest_evidence"
-            }
-        )
+    ordered, lower = _order(ranked, wanted, priority, result)
     pick = ordered[0]
-    unpriced = len(pool) - len(priced)
-    if unpriced and priority != "quality":
-        result["reasons"].append({"code": "unpriced_skipped", "count": unpriced})
-    lower = sorted((entry for entry in ranked if len(entry["matched"]) < top), key=by_quality)
     result["ranking"] = [_entry(entry) for entry in ordered + lower]
 
     rest = [entry for entry in ordered if entry is not pick]
@@ -335,6 +279,244 @@ def decide(
             break
     result["pick"] = _entry(pick)
     return result
+
+
+def _by_quality(entry: dict[str, Any]) -> tuple[Any, ...]:
+    """Evidence strength, then the independent index, then recency."""
+    model = entry["model"]
+    return (
+        -entry["weight"],
+        -(model.get("index") or 0),
+        _descending(recency(model)),
+        model["name"],
+    )
+
+
+def _cheapest_first(entry: dict[str, Any]) -> tuple[Any, ...]:
+    usd = _usd(entry)
+    return ((0, usd) if usd is not None else (1, 0)) + _by_quality(entry)
+
+
+def _order(
+    entries: list[dict[str, Any]], wanted: list[str], priority: str, result: dict[str, Any]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Apply the priority rule to priced entries.
+
+    Returns the models with the best coverage in the order the rule gives, and the
+    models with less coverage behind them. Writes ``coverage`` and ``reasons``.
+    """
+    top = max(len(entry["matched"]) for entry in entries)
+    pool = sorted((entry for entry in entries if len(entry["matched"]) == top), key=_by_quality)
+    result["coverage"] = (
+        "unrequested"
+        if not wanted
+        else "none"
+        if top == 0
+        else "full"
+        if top == len(wanted)
+        else "partial"
+    )
+    if result["coverage"] == "partial":
+        result["reasons"].append(
+            {"code": "partial_coverage", "matched": top, "wanted": len(wanted)}
+        )
+    elif result["coverage"] == "none":
+        result["reasons"].append({"code": "no_evidence"})
+
+    priced = [entry for entry in pool if _usd(entry) is not None]
+    tied = [entry for entry in pool if entry["weight"] == pool[0]["weight"]]
+    measured = [entry for entry in pool if entry["model"].get("index") is not None]
+    if priority == "quality":
+        ordered = pool
+        result["reasons"].append({"code": "strongest_evidence"})
+        if len(tied) > 1:
+            index = pool[0]["model"].get("index")
+            result["reasons"].append(
+                {"code": "highest_index", "index": index, "tied": len(tied)}
+                if index is not None
+                else {"code": "tied_recent", "tied": len(tied)}
+            )
+    elif priority == "budget":
+        ordered = sorted(pool, key=_cheapest_first)
+        result["reasons"].append({"code": "cheapest_meeting_all" if priced else "no_prices"})
+    elif len(measured) >= MIN_MEASURED:
+        # Balanced: the cheapest of the top third (at least two) by evidence and index.
+        size = max(MIN_TIER, -(-len(measured) // 3))
+        tier = sorted(measured[:size], key=_cheapest_first)
+        ordered = tier + _without(pool, tier)
+        result["reasons"].append(
+            {
+                "code": "cheapest_in_top_tier" if _usd(tier[0]) is not None else "top_tier",
+                "tier": size,
+                "measured": len(measured),
+            }
+        )
+    else:
+        ordered = sorted(tied, key=_cheapest_first) + _without(pool, tied)
+        result["reasons"].append(
+            {
+                "code": "cheapest_among_strongest"
+                if _usd(ordered[0]) is not None
+                else "strongest_evidence"
+            }
+        )
+    unpriced = len(pool) - len(priced)
+    if unpriced and priority != "quality":
+        result["reasons"].append({"code": "unpriced_skipped", "count": unpriced})
+    lower = sorted((entry for entry in entries if len(entry["matched"]) < top), key=_by_quality)
+    return ordered, lower
+
+
+def route(
+    models: list[dict[str, Any]],
+    candidates: list[str],
+    wanted: list[str],
+    today: str,
+    priority: str = "balanced",
+    constraints: dict[str, Any] | None = None,
+    workload: dict[str, Any] | None = None,
+    diversify: bool = True,
+) -> dict[str, Any]:
+    """Order the caller's own models: which to use first, which to fall back to.
+
+    Unlike ``decide`` this never looks outside the given list and never drops a
+    usable model: every model that can still be called and meets the hard
+    constraints gets a place. Models in service are ordered by the priority rule;
+    with ``diversify`` each fallback step changes provider when another provider is
+    left, so one provider's outage does not take out two steps in a row. Deprecated
+    models go last. Unknown ids, retired models and models that fail a hard
+    constraint are returned in ``excluded`` with the reason.
+    """
+    priority = priority if priority in PRIORITIES else "balanced"
+    constraints = constraints or {}
+    load = workload or REFERENCE_WORKLOAD
+    result: dict[str, Any] = {
+        "priority": priority,
+        "wanted": wanted,
+        "workload": load,
+        "workload_is_reference": workload is None,
+        "primary": None,
+        "fallbacks": [],
+        "excluded": [],
+        "coverage": "none",
+        "reasons": [],
+        "warnings": [],
+        "suggestion": None,
+    }
+    current: list[dict[str, Any]] = []
+    leaving: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for identifier in candidates:
+        model = resolve(models, identifier)
+        if model is None:
+            result["excluded"].append({"query": identifier, "reason": "unknown"})
+            continue
+        if model["slug"] in seen:
+            continue
+        seen.add(model["slug"])
+        if model["status"] not in CALLABLE:
+            result["excluded"].append(
+                {
+                    "query": identifier,
+                    "reason": "retired",
+                    "model": brief(model),
+                    "replaced_by": model.get("replaced_by"),
+                }
+            )
+            continue
+        failed = unmet(model, constraints)
+        if failed:
+            result["excluded"].append(
+                {
+                    "query": identifier,
+                    "reason": "constraint",
+                    "model": brief(model),
+                    "unmet": failed,
+                }
+            )
+            continue
+        matched = match(model, wanted)
+        entry = {
+            "model": model,
+            "matched": matched,
+            "weight": weight_of(matched),
+            "cost": estimate_cost(model, load, today),
+            "query": identifier,
+        }
+        (current if model["status"] in SUGGESTABLE else leaving).append(entry)
+
+    chain: list[dict[str, Any]] = []
+    if current:
+        ordered, lower = _order(current, wanted, priority, result)
+        chain = ordered + lower
+        if diversify:
+            chain = _alternate_providers(chain)
+    elif leaving:
+        result["reasons"].append({"code": "only_deprecated"})
+    chain += sorted(leaving, key=_by_quality)
+    if not chain:
+        result["reasons"] = [{"code": "no_candidates"}]
+        return result
+
+    steps = []
+    for position, entry in enumerate(chain):
+        model = entry["model"]
+        flags = []
+        if wanted and not entry["matched"]:
+            flags.append("no_evidence")
+        if model["status"] not in SUGGESTABLE:
+            flags.append("deprecated")
+        elif model["fresh"] == "stale":
+            flags.append("unverified")
+        if position and chain[position - 1]["model"]["provider"] == model["provider"]:
+            flags.append("same_provider")
+        steps.append(
+            {
+                **_entry(entry),
+                "query": entry["query"],
+                "flags": flags,
+                "retires": model.get("retires"),
+            }
+        )
+    result["primary"] = steps[0]
+    result["fallbacks"] = steps[1:]
+
+    providers = {entry["model"]["provider"] for entry in chain}
+    if len(chain) == 1:
+        result["warnings"].append({"code": "no_fallback"})
+    elif len(providers) == 1:
+        result["warnings"].append({"code": "single_provider"})
+    if len(providers) == 1:
+        # Name the best model from another provider, so the gap is actionable.
+        others = [item["slug"] for item in models if item["provider"] in providers]
+        outside = decide(
+            models,
+            wanted,
+            today,
+            priority,
+            {**constraints, "exclude": others, "only": None},
+            workload,
+        )
+        result["suggestion"] = outside["pick"]
+    return result
+
+
+def _alternate_providers(chain: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Keep the order, but make each step change provider while another one is left."""
+    result = chain[:1]
+    rest = chain[1:]
+    while rest:
+        last = result[-1]["model"]["provider"]
+        following = next((entry for entry in rest if entry["model"]["provider"] != last), rest[0])
+        result.append(following)
+        rest = _without(rest, [following])
+    return result
+
+
+def resolve_slugs(models: list[dict[str, Any]], identifiers: list[str]) -> list[str]:
+    """Catalog slugs for the ids that resolve; unknown ids are skipped."""
+    found = (resolve(models, identifier) for identifier in identifiers)
+    return list(dict.fromkeys(model["slug"] for model in found if model))
 
 
 def plan_team(

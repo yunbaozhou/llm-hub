@@ -22,7 +22,13 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from llm_hub.api.security import hash_api_key, rate_limiter
 from llm_hub.catalog import engine
-from llm_hub.catalog.intel import MAX_COMPARE, IntelService, localize_decision, routing_table
+from llm_hub.catalog.intel import (
+    MAX_COMPARE,
+    IntelService,
+    localize_decision,
+    localize_route,
+    routing_table,
+)
 from llm_hub.catalog.service import (
     CatalogService,
     validate_modalities,
@@ -42,18 +48,21 @@ from llm_hub.models import ApiKey
 Lang = Annotated[Literal["en", "zh"], Field(description="Language of labels and summaries.")]
 READ_ONLY = ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
 
-INSTRUCTIONS = f"""LLM Hub tells you what each large language model is good at, with evidence.
+INSTRUCTIONS = f"""LLM Hub decides which large language model to use, with evidence.
 
-Use it to pick a model for a task, to look up the exact API model id, context window and
-price of a model, or to compare candidates.
+- decide_model: one model for a task, chosen from the whole catalog, with fallbacks.
+- route_models: you already have a fixed set of models; get which to call first and the
+  order to fall back in. Never picks outside your list.
+- plan_agent_team: a model per role of a multi-agent system (pass `models` to use only
+  the ones you have).
+- check_model: before calling a model id you were given, is it still valid?
+- estimate_cost: what a workload costs on each model.
+- recommend_models, get_model, compare_models, search_models: browse and look up.
 
-Every strength carries a basis: "benchmark" (a published score), "provider_declared"
-(the vendor's own documentation) or "rule_derived" (follows from verified specs).
+Every strength carries a basis: "benchmark" (top third of current models on an independent
+measurement), "provider_declared" (the vendor's own documentation) or "rule_derived"
+(follows from verified specs). Every decision returns the rule and reasons that produced it.
 Each record also carries freshness.state: treat "stale" records as historical.
-
-To get one answer use decide_model; to staff a multi-agent system use plan_agent_team;
-before calling a model id you were given, use check_model; to price a workload use
-estimate_cost. For a ranked list use recommend_models, then get_model and compare_models.
 Strength ids: {", ".join(DIMENSIONS)}."""
 
 
@@ -273,6 +282,82 @@ def build_mcp() -> FastMCP:
         )
         return _json({"interpreted_from_task": interpreted, **localize_decision(decision, lang)})
 
+    @server.tool(title="Order your own models: primary and fallbacks", annotations=READ_ONLY)
+    def route_models(
+        models: Annotated[
+            list[str],
+            Field(
+                min_length=1,
+                max_length=50,
+                description="Ids of the models you can call, in any spelling: API id, "
+                "gateway id such as 'anthropic/claude-sonnet-5-6', or name.",
+            ),
+        ],
+        task: Annotated[str | None, Field(description="Plain description of the job.")] = None,
+        strengths: Annotated[
+            list[str] | None, Field(description="Strength ids the work needs.")
+        ] = None,
+        priority: Annotated[
+            Literal["quality", "balanced", "budget"],
+            Field(
+                description="quality: strongest evidence first. balanced: cheapest of the "
+                "top tier first. budget: cheapest first."
+            ),
+        ] = "balanced",
+        min_context: Annotated[
+            int | None, Field(description="Hard requirement: minimum context tokens.")
+        ] = None,
+        needs_image_input: Annotated[
+            bool, Field(description="Hard requirement: must accept images.")
+        ] = False,
+        input_tokens: Annotated[
+            int | None, Field(description="Input tokens per request, to price the workload.")
+        ] = None,
+        output_tokens: Annotated[
+            int | None, Field(description="Output tokens per request.")
+        ] = None,
+        requests_per_month: Annotated[int | None, Field(description="Requests per month.")] = None,
+        diversify: Annotated[
+            bool,
+            Field(description="Make each fallback step change provider while one is left."),
+        ] = True,
+        lang: Lang = "en",
+    ) -> dict[str, Any]:
+        """Use this when the set of models is already fixed (the keys you hold, what your
+        gateway exposes, what your organisation approved) and you need to know which to call
+        first and which to fall back to. Returns `primary`, ordered `fallbacks` with the
+        reason for each position, `excluded` (unknown ids, retired models, models failing a
+        hard requirement), warnings such as a single-provider chain, and a `routing` block
+        that echoes your own ids. It never picks a model outside the list; use decide_model
+        to choose from the whole catalog."""
+        try:
+            wanted = validate_dimensions(strengths or [])
+        except ValueError as exc:
+            return {"error": str(exc)}
+        interpreted = interpret_task(task) if task else []
+        wanted = list(dict.fromkeys([*wanted, *interpreted]))
+        workload = None
+        if input_tokens is not None or output_tokens is not None or requests_per_month is not None:
+            workload = {
+                "input_tokens": input_tokens if input_tokens is not None else 3000,
+                "output_tokens": output_tokens if output_tokens is not None else 1000,
+                "requests": requests_per_month or 1000,
+                "cached_fraction": 0,
+            }
+        with SessionLocal() as session:
+            document = IntelService(session).catalog()
+        route = engine.route(
+            document["models"],
+            models,
+            wanted,
+            document["today"],
+            priority,
+            {"min_context": min_context, "inputs": ["image"] if needs_image_input else []},
+            workload,
+            diversify,
+        )
+        return _json({"interpreted_from_task": interpreted, **localize_route(route, lang)})
+
     @server.tool(title="Price a workload", annotations=READ_ONLY)
     def estimate_cost(
         input_tokens: Annotated[int, Field(ge=0, description="Input tokens per request.")],
@@ -325,12 +410,17 @@ def build_mcp() -> FastMCP:
         ] = None,
         provider: Annotated[str | None, Field(description="Keep the team on one provider.")] = None,
         open_weights: Annotated[bool | None, Field(description="Require open weights.")] = None,
+        models: Annotated[
+            list[str] | None,
+            Field(description="Only choose among these model ids: the ones you can call."),
+        ] = None,
         lang: Lang = "en",
     ) -> dict[str, Any]:
         """For a multi-agent system: pick a model per role (planner, coder, researcher,
         reviewer, vision, writer, extractor, summarizer) so expensive models go only where
         the role needs them. Returns each decision with its rule and a `routing` table of
-        role -> model with fallbacks from other providers."""
+        role -> model with fallbacks from other providers. Pass `models` to staff the team
+        only from the models you have."""
         wanted_roles = roles or list(AGENT_ROLES)
         unknown = sorted(set(wanted_roles) - AGENT_ROLES.keys())
         if unknown:
@@ -338,11 +428,12 @@ def build_mcp() -> FastMCP:
         with SessionLocal() as session:
             document = IntelService(session).catalog()
         selected = [role for role in document["roles"] if role["id"] in wanted_roles]
+        only = engine.resolve_slugs(document["models"], models) if models else None
         plan = engine.plan_team(
             document["models"],
             selected,
             document["today"],
-            {"provider": provider, "open_weights": open_weights},
+            {"provider": provider, "open_weights": open_weights, "only": only},
             None,
             priority,
         )

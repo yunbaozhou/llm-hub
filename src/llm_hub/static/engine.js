@@ -14,6 +14,7 @@
   const PRIORITIES = ["quality", "balanced", "budget"];
   const REFERENCE_WORKLOAD = { input_tokens: 3000, output_tokens: 1000, requests: 1000, cached_fraction: 0 };
   const MIN_MEASURED = 3;
+  const MIN_TIER = 2;
   const REFERENCE_RATES = { USD: 1.0, CNY: 7.0 };
 
   function normalize(identifier) {
@@ -43,24 +44,31 @@
     return amount == null || rate == null ? null : amount / rate;
   }
 
-  function eligible(model, constraints) {
-    if (!SUGGESTABLE.includes(model.status)) return false;
-    if (model.archived && !constraints.include_stale) return false;
-    if (constraints.provider && model.provider !== constraints.provider) return false;
-    if (constraints.exclude && constraints.exclude.includes(model.slug)) return false;
-    if (constraints.min_context && (model.context || 0) < constraints.min_context) return false;
+  // Names of the hard constraints this model fails.
+  function unmet(model, constraints) {
+    const failed = [];
+    if (constraints.provider && model.provider !== constraints.provider) failed.push("provider");
+    if (constraints.exclude && constraints.exclude.includes(model.slug)) failed.push("exclude");
+    if (constraints.only != null && !constraints.only.includes(model.slug)) failed.push("only");
+    if (constraints.min_context && (model.context || 0) < constraints.min_context) failed.push("min_context");
     const inputs = model.inputs || [];
-    if ((constraints.inputs || []).some((item) => !inputs.includes(item))) return false;
-    if ((constraints.features || []).some((item) => !model.features.includes(item))) return false;
+    if ((constraints.inputs || []).some((item) => !inputs.includes(item))) failed.push("inputs");
+    if ((constraints.features || []).some((item) => !model.features.includes(item))) failed.push("features");
     const openWeights = constraints.open_weights;
-    if (openWeights != null && (model.weights === "open") !== openWeights) return false;
+    if (openWeights != null && (model.weights === "open") !== openWeights) failed.push("open_weights");
     const ceiling = constraints.max_input_price;
     if (ceiling != null) {
       const price = model.price;
       const first = price ? toUsd(price.tiers[0].input, price.currency) : null;
-      if (first == null || first > ceiling) return false;
+      if (first == null || first > ceiling) failed.push("max_input_price");
     }
-    return true;
+    return failed;
+  }
+
+  function eligible(model, constraints) {
+    if (!SUGGESTABLE.includes(model.status)) return false;
+    if (model.archived && !constraints.include_stale) return false;
+    return !unmet(model, constraints).length;
   }
 
   function match(model, wanted) {
@@ -194,53 +202,9 @@
       result.reasons.push({ code: "no_candidates" });
       return result;
     }
-    const top = ranked[0].matched.length;
     for (const entry of ranked) entry.cost = estimateCost(entry.model, load, today);
-    // Evidence strength, then the independent index, then recency.
-    const byQuality = (a, b) =>
-      b.weight - a.weight ||
-      (b.model.index || 0) - (a.model.index || 0) ||
-      descending(recency(a.model), recency(b.model)) ||
-      ascending(a.model.name, b.model.name);
-    const byCost = (a, b) => {
-      const left = usd(a);
-      const right = usd(b);
-      if (left == null || right == null) return (left == null) - (right == null);
-      return left - right;
-    };
-    const cheapestFirst = (a, b) => byCost(a, b) || byQuality(a, b);
-    const pool = ranked.filter((entry) => entry.matched.length === top).sort(byQuality);
-    result.coverage = !wanted.length ? "unrequested" : top === wanted.length ? "full" : "partial";
-    if (result.coverage === "partial") result.reasons.push({ code: "partial_coverage", matched: top, wanted: wanted.length });
-
-    const priced = pool.filter((entry) => usd(entry) != null);
-    const tied = pool.filter((entry) => entry.weight === pool[0].weight);
-    const measured = pool.filter((entry) => entry.model.index != null);
-    let ordered;
-    if (priority === "quality") {
-      ordered = pool;
-      result.reasons.push({ code: "strongest_evidence" });
-      if (tied.length > 1) {
-        const index = pool[0].model.index;
-        result.reasons.push(index != null ? { code: "highest_index", index, tied: tied.length } : { code: "tied_recent", tied: tied.length });
-      }
-    } else if (priority === "budget") {
-      ordered = pool.slice().sort(cheapestFirst);
-      result.reasons.push({ code: priced.length ? "cheapest_meeting_all" : "no_prices" });
-    } else if (measured.length >= MIN_MEASURED) {
-      // Balanced: the cheapest of the top third by evidence and independent index.
-      const size = Math.ceil(measured.length / 3);
-      const tier = measured.slice(0, size).sort(cheapestFirst);
-      ordered = tier.concat(pool.filter((entry) => !tier.includes(entry)));
-      result.reasons.push({ code: usd(tier[0]) != null ? "cheapest_in_top_tier" : "top_tier", tier: size, measured: measured.length });
-    } else {
-      ordered = tied.slice().sort(cheapestFirst).concat(pool.filter((entry) => !tied.includes(entry)));
-      result.reasons.push({ code: usd(ordered[0]) != null ? "cheapest_among_strongest" : "strongest_evidence" });
-    }
+    const [ordered, lower] = order(ranked, wanted, priority, result);
     const pick = ordered[0];
-    const unpriced = pool.length - priced.length;
-    if (unpriced && priority !== "quality") result.reasons.push({ code: "unpriced_skipped", count: unpriced });
-    const lower = ranked.filter((entry) => entry.matched.length < top).sort(byQuality);
     result.ranking = ordered.concat(lower).map(toEntry);
 
     const rest = ordered.filter((entry) => entry !== pick);
@@ -262,6 +226,161 @@
     }
     result.pick = toEntry(pick);
     return result;
+  }
+
+  // Evidence strength, then the independent index, then recency.
+  const byQuality = (a, b) =>
+    b.weight - a.weight ||
+    (b.model.index || 0) - (a.model.index || 0) ||
+    descending(recency(a.model), recency(b.model)) ||
+    ascending(a.model.name, b.model.name);
+  const byCost = (a, b) => {
+    const left = usd(a);
+    const right = usd(b);
+    if (left == null || right == null) return (left == null) - (right == null);
+    return left - right;
+  };
+  const cheapestFirst = (a, b) => byCost(a, b) || byQuality(a, b);
+
+  // Apply the priority rule to priced entries. Returns the models with the best
+  // coverage in the order the rule gives, and the models with less coverage behind
+  // them. Writes `coverage` and `reasons` on the result.
+  function order(entries, wanted, priority, result) {
+    const top = Math.max(...entries.map((entry) => entry.matched.length));
+    const pool = entries.filter((entry) => entry.matched.length === top).sort(byQuality);
+    result.coverage = !wanted.length ? "unrequested" : top === 0 ? "none" : top === wanted.length ? "full" : "partial";
+    if (result.coverage === "partial") result.reasons.push({ code: "partial_coverage", matched: top, wanted: wanted.length });
+    else if (result.coverage === "none") result.reasons.push({ code: "no_evidence" });
+
+    const priced = pool.filter((entry) => usd(entry) != null);
+    const tied = pool.filter((entry) => entry.weight === pool[0].weight);
+    const measured = pool.filter((entry) => entry.model.index != null);
+    let ordered;
+    if (priority === "quality") {
+      ordered = pool;
+      result.reasons.push({ code: "strongest_evidence" });
+      if (tied.length > 1) {
+        const index = pool[0].model.index;
+        result.reasons.push(index != null ? { code: "highest_index", index, tied: tied.length } : { code: "tied_recent", tied: tied.length });
+      }
+    } else if (priority === "budget") {
+      ordered = pool.slice().sort(cheapestFirst);
+      result.reasons.push({ code: priced.length ? "cheapest_meeting_all" : "no_prices" });
+    } else if (measured.length >= MIN_MEASURED) {
+      // Balanced: the cheapest of the top third (at least two) by evidence and index.
+      const size = Math.max(MIN_TIER, Math.ceil(measured.length / 3));
+      const tier = measured.slice(0, size).sort(cheapestFirst);
+      ordered = tier.concat(pool.filter((entry) => !tier.includes(entry)));
+      result.reasons.push({ code: usd(tier[0]) != null ? "cheapest_in_top_tier" : "top_tier", tier: size, measured: measured.length });
+    } else {
+      ordered = tied.slice().sort(cheapestFirst).concat(pool.filter((entry) => !tied.includes(entry)));
+      result.reasons.push({ code: usd(ordered[0]) != null ? "cheapest_among_strongest" : "strongest_evidence" });
+    }
+    const unpriced = pool.length - priced.length;
+    if (unpriced && priority !== "quality") result.reasons.push({ code: "unpriced_skipped", count: unpriced });
+    const lower = entries.filter((entry) => entry.matched.length < top).sort(byQuality);
+    return [ordered, lower];
+  }
+
+  // Order the caller's own models: which to use first, which to fall back to.
+  // Never looks outside the list and never drops a usable model. See engine.py.
+  function route(models, candidates, wanted, today, priority, constraints, workload, diversify) {
+    priority = PRIORITIES.includes(priority) ? priority : "balanced";
+    constraints = constraints || {};
+    const load = workload || REFERENCE_WORKLOAD;
+    const result = {
+      priority,
+      wanted,
+      workload: load,
+      workload_is_reference: !workload,
+      primary: null,
+      fallbacks: [],
+      excluded: [],
+      coverage: "none",
+      reasons: [],
+      warnings: [],
+      suggestion: null,
+    };
+    const current = [];
+    const leaving = [];
+    const seen = new Set();
+    for (const identifier of candidates) {
+      const model = resolve(models, identifier);
+      if (!model) {
+        result.excluded.push({ query: identifier, reason: "unknown" });
+        continue;
+      }
+      if (seen.has(model.slug)) continue;
+      seen.add(model.slug);
+      if (!CALLABLE.includes(model.status)) {
+        result.excluded.push({ query: identifier, reason: "retired", model: brief(model), replaced_by: model.replaced_by ?? null });
+        continue;
+      }
+      const failed = unmet(model, constraints);
+      if (failed.length) {
+        result.excluded.push({ query: identifier, reason: "constraint", model: brief(model), unmet: failed });
+        continue;
+      }
+      const matched = match(model, wanted);
+      const entry = { model, matched, weight: weightOf(matched), cost: estimateCost(model, load, today), query: identifier };
+      (SUGGESTABLE.includes(model.status) ? current : leaving).push(entry);
+    }
+
+    let chain = [];
+    if (current.length) {
+      const [ordered, lower] = order(current, wanted, priority, result);
+      chain = ordered.concat(lower);
+      if (diversify !== false) chain = alternateProviders(chain);
+    } else if (leaving.length) {
+      result.reasons.push({ code: "only_deprecated" });
+    }
+    chain = chain.concat(leaving.sort(byQuality));
+    if (!chain.length) {
+      result.reasons = [{ code: "no_candidates" }];
+      return result;
+    }
+
+    const steps = chain.map((entry, position) => {
+      const model = entry.model;
+      const flags = [];
+      if (wanted.length && !entry.matched.length) flags.push("no_evidence");
+      if (!SUGGESTABLE.includes(model.status)) flags.push("deprecated");
+      else if (model.fresh === "stale") flags.push("unverified");
+      if (position && chain[position - 1].model.provider === model.provider) flags.push("same_provider");
+      return { ...toEntry(entry), query: entry.query, flags, retires: model.retires ?? null };
+    });
+    result.primary = steps[0];
+    result.fallbacks = steps.slice(1);
+
+    const providers = new Set(chain.map((entry) => entry.model.provider));
+    if (chain.length === 1) result.warnings.push({ code: "no_fallback" });
+    else if (providers.size === 1) result.warnings.push({ code: "single_provider" });
+    if (providers.size === 1) {
+      // Name the best model from another provider, so the gap is actionable.
+      const others = models.filter((item) => providers.has(item.provider)).map((item) => item.slug);
+      const outside = decide(models, wanted, today, priority, { ...constraints, exclude: others, only: null }, workload);
+      result.suggestion = outside.pick;
+    }
+    return result;
+  }
+
+  // Keep the order, but make each step change provider while another one is left.
+  function alternateProviders(chain) {
+    const result = chain.slice(0, 1);
+    let rest = chain.slice(1);
+    while (rest.length) {
+      const last = result[result.length - 1].model.provider;
+      const following = rest.find((entry) => entry.model.provider !== last) || rest[0];
+      result.push(following);
+      rest = rest.filter((entry) => entry !== following);
+    }
+    return result;
+  }
+
+  // Catalog slugs for the ids that resolve; unknown ids are skipped.
+  function resolveSlugs(models, identifiers) {
+    const slugs = identifiers.map((identifier) => resolve(models, identifier)).filter(Boolean).map((model) => model.slug);
+    return [...new Set(slugs)];
   }
 
   function planTeam(models, roles, today, constraints, workload, priority) {
@@ -369,8 +488,11 @@
     estimateCost,
     costTable,
     decide,
+    route,
     planTeam,
     resolve,
+    resolveSlugs,
+    unmet,
     check,
     lifecycleCalendar,
     brief,

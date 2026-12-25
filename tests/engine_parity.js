@@ -12,6 +12,8 @@ const out = cases.map((item) => {
       return E.rank(M, item.wanted, item.constraints).map((entry) => [entry.model.slug, entry.weight]);
     case "cost":
       return E.costTable(M, item.workload, T, item.wanted).map((row) => [row.model.slug, row.cost]);
+    case "route":
+      return E.route(M, item.models, item.wanted, T, item.priority, item.constraints, item.workload, item.diversify);
     case "team":
       return E.planTeam(M, catalog.roles, T, item.constraints, null, item.priority);
     case "check":

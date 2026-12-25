@@ -89,6 +89,71 @@ CASES: list[dict[str, Any]] = [
     },
     {"kind": "team", "constraints": {}, "priority": None},
     {"kind": "team", "constraints": {"open_weights": True}, "priority": "budget"},
+    {
+        "kind": "team",
+        "constraints": {
+            "only": ["openai-gpt-6-2-sol", "anthropic-claude-haiku-5-5", "openai-gpt-6-luna"]
+        },
+        "priority": None,
+    },
+    *[
+        {
+            "kind": "route",
+            "models": [
+                "claude-fable-5-2",
+                "anthropic/claude-sonnet-5-6",
+                "gpt-6.2-sol",
+                "gemini-4-neon",
+                "mistral-large-4-0",
+                "gpt-4.1",
+                "o3",
+                "made-up-model",
+                "GPT-6.2 Sol",
+            ],
+            "wanted": ["coding", "agentic"],
+            "priority": priority,
+            "constraints": {},
+            "workload": None,
+            "diversify": True,
+        }
+        for priority in ("quality", "balanced", "budget")
+    ],
+    {
+        "kind": "route",
+        "models": ["claude-fable-5-2", "claude-sonnet-5-6", "claude-haiku-5-5"],
+        "wanted": ["coding"],
+        "priority": "quality",
+        "constraints": {},
+        "workload": WORKLOAD,
+        "diversify": True,
+    },
+    {
+        "kind": "route",
+        "models": ["gpt-6.2-sol", "deepseek-v4-pro", "kimi-k3", "claude-fable-5-2"],
+        "wanted": ["vision"],
+        "priority": "budget",
+        "constraints": {"inputs": ["image"], "min_context": 500000},
+        "workload": None,
+        "diversify": False,
+    },
+    {
+        "kind": "route",
+        "models": ["gpt-4.1", "gpt-4o"],
+        "wanted": [],
+        "priority": "balanced",
+        "constraints": {},
+        "workload": None,
+        "diversify": True,
+    },
+    {
+        "kind": "route",
+        "models": ["nope", "o3"],
+        "wanted": ["coding"],
+        "priority": "quality",
+        "constraints": {},
+        "workload": None,
+        "diversify": True,
+    },
     {"kind": "check", "model": "gpt-4.1"},
     {"kind": "check", "model": "claude-3-7-sonnet"},
     {"kind": "check", "model": "anthropic/claude-opus-5.6"},
@@ -114,6 +179,17 @@ def run_python(catalog: dict[str, Any], case: dict[str, Any]) -> Any:
             [row["model"]["slug"], row["cost"]]
             for row in engine.cost_table(models, case["workload"], today, case["wanted"])
         ]
+    if kind == "route":
+        return engine.route(
+            models,
+            case["models"],
+            case["wanted"],
+            today,
+            case["priority"],
+            case["constraints"],
+            case["workload"],
+            case["diversify"],
+        )
     if kind == "team":
         return engine.plan_team(
             models, catalog["roles"], today, case["constraints"], None, case["priority"]
@@ -257,3 +333,114 @@ def test_decision_endpoints_explain_themselves(client: TestClient) -> None:
 
     for path in ("/cost", "/team", "/lifecycle"):
         assert client.get(path).status_code == 200
+
+
+def test_route_orders_only_the_models_given(catalog: dict[str, Any]) -> None:
+    models, today = catalog["models"], catalog["today"]
+    given = [
+        "claude-fable-5-2",
+        "anthropic/claude-sonnet-5-6",
+        "gpt-6.2-sol",
+        "mistral-large-4-0",
+        "gpt-4.1",
+        "o3",
+        "made-up-model",
+        "GPT-6.2 Sol",
+    ]
+    route = engine.route(models, given, ["coding", "agentic"], today, "quality")
+    chain = [route["primary"], *route["fallbacks"]]
+
+    # Nothing outside the list, no usable model dropped, duplicates collapsed.
+    assert {step["query"] for step in chain} == {
+        "claude-fable-5-2",
+        "anthropic/claude-sonnet-5-6",
+        "gpt-6.2-sol",
+        "mistral-large-4-0",
+        "gpt-4.1",
+    }
+    in_service = [step for step in chain if "deprecated" not in step["flags"]]
+    assert route["primary"]["evidence_weight"] == max(
+        step["evidence_weight"] for step in in_service
+    )
+    # The first fallback changes provider; the deprecated model comes last and says so.
+    assert route["fallbacks"][0]["provider"] != route["primary"]["provider"]
+    assert chain[-1]["id"] == "gpt-4.1" and "deprecated" in chain[-1]["flags"]
+    # What could not be used is reported with the reason.
+    reasons = {item["query"]: item["reason"] for item in route["excluded"]}
+    assert reasons == {"o3": "retired", "made-up-model": "unknown"}
+    assert not route["warnings"] and route["suggestion"] is None
+
+    # Budget puts the cheapest of the best-covered models first.
+    cheap = engine.route(models, given, ["coding", "agentic"], today, "budget")
+    steps = [cheap["primary"], *cheap["fallbacks"]]
+    covered = max(len(step["matched"]) for step in steps)
+    costs = [
+        step["cost"]["monthly_usd"]
+        for step in steps
+        if step["cost"] and len(step["matched"]) == covered and "deprecated" not in step["flags"]
+    ]
+    assert cheap["primary"]["cost"]["monthly_usd"] == min(costs)
+
+    # Turning diversification off gives the plain priority order.
+    plain = engine.route(models, given, ["coding", "agentic"], today, "quality", None, None, False)
+    weights = [step["evidence_weight"] for step in [plain["primary"], *plain["fallbacks"]][:4]]
+    assert weights == sorted(weights, reverse=True)
+
+
+def test_route_reports_gaps_in_the_list(catalog: dict[str, Any]) -> None:
+    models, today = catalog["models"], catalog["today"]
+    one_provider = engine.route(
+        models, ["claude-fable-5-2", "claude-sonnet-5-6", "claude-haiku-5-5"], ["coding"], today
+    )
+    assert [item["code"] for item in one_provider["warnings"]] == ["single_provider"]
+    assert one_provider["suggestion"]["provider"] != "anthropic"
+    assert all("same_provider" in step["flags"] for step in one_provider["fallbacks"])
+
+    alone = engine.route(models, ["gpt-6.2-sol"], ["coding"], today)
+    assert [item["code"] for item in alone["warnings"]] == ["no_fallback"]
+
+    constrained = engine.route(
+        models, ["gpt-6.2-sol", "deepseek-v4-pro"], [], today, "quality", {"inputs": ["image"]}
+    )
+    assert constrained["primary"]["id"] == "gpt-6.2-sol"
+    assert constrained["excluded"][0]["unmet"] == ["inputs"]
+
+    nothing = engine.route(models, ["nope", "o3"], ["coding"], today)
+    assert nothing["primary"] is None and nothing["reasons"] == [{"code": "no_candidates"}]
+
+    leaving = engine.route(models, ["gpt-4.1", "gpt-4o"], [], today)
+    assert leaving["primary"] and leaving["reasons"][0] == {"code": "only_deprecated"}
+
+
+def test_route_and_team_endpoints_use_the_callers_pool(client: TestClient) -> None:
+    response = client.get(
+        "/v1/routes",
+        params={
+            "models": "anthropic/claude-sonnet-5-6,gpt-6.2-sol,made-up,o3",
+            "task": "写代码的智能体",
+            "priority": "quality",
+            "lang": "zh",
+        },
+    ).json()
+    assert response["interpreted_from_task"] == ["coding", "agentic"]
+    assert response["routing"]["primary"] in ("anthropic/claude-sonnet-5-6", "gpt-6.2-sol")
+    assert set([response["routing"]["primary"], *response["routing"]["fallbacks"]]) == {
+        "anthropic/claude-sonnet-5-6",
+        "gpt-6.2-sol",
+    }
+    messages = {item["query"]: item["message"] for item in response["excluded"]}
+    assert "已下线" in messages["o3"] and "目录里没有" in messages["made-up"]
+    assert response["rule"] and response["explanation"]
+    assert client.get("/v1/routes").status_code == 422
+    too_many = ",".join(f"m{number}" for number in range(51))
+    assert client.get("/v1/routes", params={"models": too_many}).status_code == 422
+
+    team = client.get(
+        "/v1/teams",
+        params={"roles": "planner,coder,extractor", "models": "gpt-6.2-sol,claude-haiku-5-5,nope"},
+    ).json()
+    assert team["unresolved"] == ["nope"]
+    allowed = {"gpt-6.2-sol", "claude-haiku-5-5"}
+    for route in team["routing"]["routes"].values():
+        assert route["model"] in allowed
+        assert all(item["model"] in allowed for item in route["fallbacks"])

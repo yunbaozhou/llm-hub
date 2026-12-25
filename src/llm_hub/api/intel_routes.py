@@ -15,7 +15,13 @@ from llm_hub.api.intel_schemas import (
 from llm_hub.api.routes import _csv, throttle
 from llm_hub.api.security import require_api_key
 from llm_hub.catalog import engine
-from llm_hub.catalog.intel import MAX_COMPARE, IntelService, localize_decision, routing_table
+from llm_hub.catalog.intel import (
+    MAX_COMPARE,
+    IntelService,
+    localize_decision,
+    localize_route,
+    routing_table,
+)
 from llm_hub.catalog.service import validate_modalities, validate_offering_features
 from llm_hub.database import get_session
 from llm_hub.domain.strengths import (
@@ -225,6 +231,70 @@ def decisions(
     return {"task": task, "interpreted_from_task": interpreted, **localize_decision(decision, lang)}
 
 
+MAX_ROUTE_MODELS = 50
+
+
+@router.get("/routes", summary="Order your own models: primary and fallbacks")
+def routes(
+    models: str = Query(
+        min_length=1,
+        description="Comma-separated ids of the models you can call, in any spelling "
+        "(API id, gateway id such as anthropic/claude-sonnet-5-6, or name).",
+    ),
+    strength: str | None = Query(default=None, description="Comma-separated strength ids."),
+    task: str | None = Query(default=None, max_length=400, description="Free-text task."),
+    priority: Priority = "balanced",
+    min_context: int | None = Query(default=None, ge=1),
+    input_modality: str | None = None,
+    feature: str | None = None,
+    max_input_price: float | None = Query(default=None, ge=0),
+    input_tokens: int | None = Query(default=None, ge=0, description="Input tokens per request."),
+    output_tokens: int | None = Query(default=None, ge=0, description="Output tokens per request."),
+    requests: int | None = Query(default=None, ge=1, description="Requests per month."),
+    cached_fraction: float = Query(default=0, ge=0, le=1),
+    diversify: bool = Query(
+        default=True,
+        description="Make each fallback step change provider while another provider is left.",
+    ),
+    lang: Lang = "en",
+    service: IntelService = Depends(intel),
+) -> dict[str, Any]:
+    """You already have a set of models. Say what the work needs and get which one to call
+    first and the order to fall back in. Nothing outside your list is chosen and no usable
+    model is dropped; unknown ids, retired models and models that fail a hard requirement
+    come back in `excluded` with the reason. `routing` echoes your own spelling of each id."""
+    candidates = _csv(models)
+    if len(candidates) > MAX_ROUTE_MODELS:
+        raise HTTPException(
+            status_code=422, detail=f"At most {MAX_ROUTE_MODELS} models per request."
+        )
+    try:
+        wanted = validate_dimensions(_csv(strength))
+        modalities = validate_modalities(_csv(input_modality))
+        features = validate_offering_features(_csv(feature))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    interpreted = interpret_task(task) if task else []
+    wanted = list(dict.fromkeys([*wanted, *interpreted]))
+    document = service.catalog()
+    route = engine.route(
+        document["models"],
+        candidates,
+        wanted,
+        document["today"],
+        priority,
+        {
+            "min_context": min_context,
+            "inputs": modalities,
+            "features": features,
+            "max_input_price": max_input_price,
+        },
+        _workload(input_tokens, output_tokens, requests, cached_fraction),
+        diversify,
+    )
+    return {"task": task, "interpreted_from_task": interpreted, **localize_route(route, lang)}
+
+
 @router.get("/costs", summary="Price a workload on every model")
 def costs(
     input_tokens: int = Query(ge=0, description="Input tokens per request."),
@@ -278,26 +348,36 @@ def teams(
     ),
     provider: str | None = None,
     open_weights: bool | None = None,
+    models: str | None = Query(
+        default=None,
+        description="Only choose among these model ids (comma-separated): the models you "
+        "can actually call. Omit to choose from the whole catalog.",
+    ),
     lang: Lang = "en",
     service: IntelService = Depends(intel),
 ) -> dict[str, Any]:
     """For a multi-agent system: one decision per role (planner, coder, extractor...),
-    each with fallbacks from other providers, plus a routing table ready to paste."""
+    each with fallbacks from other providers, plus a routing table ready to paste. Pass
+    `models` to staff the team only from the models you have."""
     wanted_roles = _csv(roles) or list(AGENT_ROLES)
     unknown = sorted(set(wanted_roles) - AGENT_ROLES.keys())
     if unknown:
         raise HTTPException(status_code=422, detail=f"Unsupported role: {', '.join(unknown)}")
     document = service.catalog()
     selected = [role for role in document["roles"] if role["id"] in wanted_roles]
+    pool = _csv(models)
+    only = engine.resolve_slugs(document["models"], pool) if pool else None
     plan = engine.plan_team(
         document["models"],
         selected,
         document["today"],
-        {"provider": provider, "open_weights": open_weights},
+        {"provider": provider, "open_weights": open_weights, "only": only},
         None,
         priority,
     )
     return {
+        "pool": only,
+        "unresolved": [item for item in pool if engine.resolve(document["models"], item) is None],
         "roles": [
             {
                 "role": item["role"],
