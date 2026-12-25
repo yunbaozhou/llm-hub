@@ -2,13 +2,14 @@
   "provider": {"slug": "mistral-ai", "name": "Mistral AI", "headquarters": "France", "website": "https://mistral.ai"},
   "verified_at": "2026-12-25",
   "sources": {
-    "docs": {"name": "Mistral Large 4 model page", "url": "https://docs.mistral.ai/models/mistral-large-4-0", "kind": "official"},
+    "docs": {"name": "Mistral model documentation", "url": "https://docs.mistral.ai/models", "kind": "official"},
     "overview": {"name": "Mistral models overview", "url": "https://docs.mistral.ai/models/overview", "kind": "official"},
     "mistral_5_notes": {"name": "Mistral 5 Nano and Flash public preview release note", "url": "https://docs.mistral.ai/resources/release-notes/2026-12-17-mistral-5-nano-and-flash-public-preview", "kind": "official"}
   },
   "models": [
     {
       "id": "mistral-large-4-0", "name": "Mistral Large 4", "family": "Mistral Large",
+      "doc_url": "https://docs.mistral.ai/models/mistral-large-4-0",
       "summary": {
         "en": "Mistral's most capable model for agentic coding and cybersecurity: an open-weight hybrid that takes multimodal input and covers 160+ languages.",
         "zh": "Mistral 能力最强的模型，面向智能体编码与网络安全：开放权重的混合模型，支持多模态输入，覆盖 160 多种语言。"
