@@ -37,6 +37,11 @@
    "matched_rows": 39,
    "models": 36
   },
+  "furniture-assembly": {
+   "rows": 58,
+   "matched_rows": 25,
+   "models": 24
+  },
   "terminal-bench": {
    "rows": 140,
    "matched_rows": 4,
@@ -787,6 +792,198 @@
    "setting": "",
    "epoch_model": "gpt-4o-2024-08-06",
    "released": "2024-08-06"
+  },
+  {
+   "model": "anthropic-claude-opus-5-6",
+   "benchmark": "furniture-assembly",
+   "score": 94.2,
+   "setting": "max",
+   "epoch_model": "claude-opus-5-6_max",
+   "released": "2026-12-21"
+  },
+  {
+   "model": "openai-gpt-6-2-sol",
+   "benchmark": "furniture-assembly",
+   "score": 90.8,
+   "setting": "max",
+   "epoch_model": "gpt-6.2-sol_max",
+   "released": "2026-11-17"
+  },
+  {
+   "model": "anthropic-claude-fable-5-2",
+   "benchmark": "furniture-assembly",
+   "score": 90.0,
+   "setting": "max",
+   "epoch_model": "claude-fable-5-2_max",
+   "released": "2026-11-09"
+  },
+  {
+   "model": "openai-gpt-6-3-astra",
+   "benchmark": "furniture-assembly",
+   "score": 89.2,
+   "setting": "max",
+   "epoch_model": "gpt-6.3-astra_max",
+   "released": "2026-12-11"
+  },
+  {
+   "model": "google-gemini-4-neon",
+   "benchmark": "furniture-assembly",
+   "score": 89.2,
+   "setting": "xhigh",
+   "epoch_model": "gemini-4-neon_xhigh",
+   "released": "2026-11-18"
+  },
+  {
+   "model": "openai-gpt-6-2-astra",
+   "benchmark": "furniture-assembly",
+   "score": 89.2,
+   "setting": "max",
+   "epoch_model": "gpt-6.2-astra_max",
+   "released": "2026-11-17"
+  },
+  {
+   "model": "anthropic-claude-sonnet-5-6",
+   "benchmark": "furniture-assembly",
+   "score": 87.5,
+   "setting": "max",
+   "epoch_model": "claude-sonnet-5-6_max",
+   "released": "2026-12-21"
+  },
+  {
+   "model": "anthropic-claude-opus-5-5",
+   "benchmark": "furniture-assembly",
+   "score": 83.3,
+   "setting": "max",
+   "epoch_model": "claude-opus-5-5_max",
+   "released": "2026-09-22"
+  },
+  {
+   "model": "openai-gpt-6-1-sol",
+   "benchmark": "furniture-assembly",
+   "score": 80.0,
+   "setting": "max",
+   "epoch_model": "gpt-6.1-sol_max",
+   "released": "2026-09-29"
+  },
+  {
+   "model": "openai-gpt-6-astra",
+   "benchmark": "furniture-assembly",
+   "score": 80.0,
+   "setting": "max",
+   "epoch_model": "gpt-6-astra_max",
+   "released": "2026-09-03"
+  },
+  {
+   "model": "openai-gpt-6-1-terra",
+   "benchmark": "furniture-assembly",
+   "score": 79.2,
+   "setting": "max",
+   "epoch_model": "gpt-6.1-terra_max",
+   "released": "2026-10-26"
+  },
+  {
+   "model": "google-gemini-4-carbon",
+   "benchmark": "furniture-assembly",
+   "score": 77.5,
+   "setting": "high",
+   "epoch_model": "gemini-4-carbon_high",
+   "released": "2026-11-10"
+  },
+  {
+   "model": "google-gemini-helium",
+   "benchmark": "furniture-assembly",
+   "score": 76.7,
+   "setting": "xhigh",
+   "epoch_model": "gemini-helium_xhigh",
+   "released": "2026-12-18"
+  },
+  {
+   "model": "anthropic-claude-fable-5-1",
+   "benchmark": "furniture-assembly",
+   "score": 70.0,
+   "setting": "max",
+   "epoch_model": "claude-fable-5-1_max",
+   "released": "2026-09-01"
+  },
+  {
+   "model": "google-gemini-4-hydrogen",
+   "benchmark": "furniture-assembly",
+   "score": 57.5,
+   "setting": "xhigh",
+   "epoch_model": "gemini-4-hydrogen_xhigh",
+   "released": "2026-11-12"
+  },
+  {
+   "model": "anthropic-claude-haiku-5-5",
+   "benchmark": "furniture-assembly",
+   "score": 47.5,
+   "setting": "max",
+   "epoch_model": "claude-haiku-5-5_max",
+   "released": "2026-10-07"
+  },
+  {
+   "model": "openai-gpt-6-luna",
+   "benchmark": "furniture-assembly",
+   "score": 44.2,
+   "setting": "max",
+   "epoch_model": "gpt-6-luna_max",
+   "released": "2026-09-22"
+  },
+  {
+   "model": "deepseek-deepseek-flash",
+   "benchmark": "furniture-assembly",
+   "score": 36.7,
+   "setting": "max",
+   "epoch_model": "deepseek-v4.1-flash-1017_max",
+   "released": "2026-10-17"
+  },
+  {
+   "model": "alibaba-qwen4-max",
+   "benchmark": "furniture-assembly",
+   "score": 34.2,
+   "setting": "xhigh",
+   "epoch_model": "qwen4-max_xhigh",
+   "released": "2026-11-16"
+  },
+  {
+   "model": "moonshot-ai-kimi-k3",
+   "benchmark": "furniture-assembly",
+   "score": 34.2,
+   "setting": "max",
+   "epoch_model": "kimi-k3_max",
+   "released": "2026-07-16"
+  },
+  {
+   "model": "google-gemini-3-8-flash",
+   "benchmark": "furniture-assembly",
+   "score": 31.7,
+   "setting": "high",
+   "epoch_model": "gemini-3.8-flash_high",
+   "released": "2026-09-02"
+  },
+  {
+   "model": "zhipu-ai-glm-5-4",
+   "benchmark": "furniture-assembly",
+   "score": 23.3,
+   "setting": "max",
+   "epoch_model": "glm-5.4_max",
+   "released": "2026-11-23"
+  },
+  {
+   "model": "mistral-ai-mistral-large-4-0",
+   "benchmark": "furniture-assembly",
+   "score": 20.8,
+   "setting": "high",
+   "epoch_model": "mistral-large-4-0_high",
+   "released": "2026-10-06"
+  },
+  {
+   "model": "xai-grok-4-7",
+   "benchmark": "furniture-assembly",
+   "score": 20.8,
+   "setting": "xhigh",
+   "epoch_model": "grok-4.7_xhigh",
+   "released": "2026-09-21"
   },
   {
    "model": "anthropic-claude-fable-5-2",
