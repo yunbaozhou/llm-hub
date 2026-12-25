@@ -128,7 +128,13 @@ def test_recommendations_rank_by_evidence_and_respect_constraints(client: TestCl
         "/v1/recommendations",
         params={"strength": "coding", "open_weights": "true", "min_context": 1_000_000},
     ).json()
-    assert {item["name"] for item in constrained["data"]} == {"MiniMax M3", "Mistral Large 4"}
+    # Checked as properties, not a fixed list: new models must not break this test.
+    assert {"MiniMax M3", "Mistral Large 4"} <= {item["name"] for item in constrained["data"]}
+    for item in constrained["data"]:
+        assert item["limits"]["context_window"] >= 1_000_000
+        assert "coding" in {claim["dimension"] for claim in item["matched"]}
+        profile = client.get(f"/v1/models/{item['slug']}/profile").json()
+        assert profile["distribution"]["weight_access"] == "open"
 
     priced = client.get("/v1/recommendations", params={"max_input_price": 0.2, "limit": 20}).json()
     assert priced["data"]
@@ -162,20 +168,24 @@ def test_model_cards_and_version_list_expose_strengths(client: TestClient) -> No
     cards = client.get(
         "/v1/models", params={"strength": "self_hosting", "include_stale": "false"}
     ).json()["data"]
-    assert {item["name"] for item in cards} == {
-        "DeepSeek V4.1 Flash",
-        "MiniMax M3",
-        "Mistral Large 4",
+    assert {"DeepSeek V4.1 Flash", "MiniMax M3", "Mistral Large 4"} <= {
+        item["name"] for item in cards
     }
+    for item in cards:
+        assert item["weight_access"] == "open"
+        assert "self_hosting" in {claim["dimension"] for claim in item["strengths"]}
 
     versions = client.get(
-        "/v1/model-versions", params={"strength": "computer_use", "limit": 5}
+        "/v1/model-versions", params={"strength": "computer_use", "limit": 50}
     ).json()["data"]
-    assert [item["display_name"] for item in versions] == ["GPT-6.1 Terra"]
-    assert {"dimension": "computer_use", "label": "Computer use", "basis": "provider_declared"} in (
-        versions[0]["strengths"]
+    assert all(
+        "computer_use" in {claim["dimension"] for claim in item["strengths"]} for item in versions
     )
-    assert versions[0]["freshness"]["state"] == "fresh"
+    terra = next(item for item in versions if item["display_name"] == "GPT-6.1 Terra")
+    assert {"dimension": "computer_use", "label": "Computer use", "basis": "provider_declared"} in (
+        terra["strengths"]
+    )
+    assert terra["freshness"]["state"] == "fresh"
 
 
 def test_pagination_reaches_versions_without_a_release_date(client: TestClient) -> None:
