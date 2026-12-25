@@ -332,6 +332,7 @@ class IntelService:
                     "publisher": benchmark.publisher,
                     "url": benchmark.url,
                     "description": benchmark.description(lang),
+                    "method": benchmark.method,
                     "higher_is_better": benchmark.higher_is_better,
                 }
                 for benchmark in BENCHMARKS.values()
@@ -727,6 +728,8 @@ def catalog_vocabulary() -> dict[str, Any]:
                 "publisher": item.publisher,
                 "url": item.url,
                 "description": {"en": item.description_en, "zh": item.description_zh},
+                # task, preference or usage: what kind of number the score is.
+                "method": item.method,
             }
             for item in BENCHMARKS.values()
         ],

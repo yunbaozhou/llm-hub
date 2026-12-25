@@ -172,7 +172,7 @@
     "移除": "Remove",
     "移除 {name}": "Remove {name}",
     "长处": "Strengths",
-    "独立实测（Epoch AI，CC BY 4.0）": "Independent measurements (Epoch AI, CC BY 4.0)",
+    "独立数据（开放许可，来源见各项说明）": "Independent data (open licences; each row names its source)",
     "{setting} 档": "{setting} setting",
     "规格": "Specs",
     "状态": "Status",

@@ -1,8 +1,9 @@
 name: Measurements sync
 
 # Once a day: refresh independent measurements from Epoch AI's open benchmark
-# data (CC BY 4.0), commit the matched results when they changed, and redeploy
-# the site. Only src/llm_hub/data/measurements/epoch.json is ever committed.
+# data and Arena's open leaderboard dataset (both CC BY 4.0), commit the matched
+# results when they changed, and redeploy the site. Only the files under
+# src/llm_hub/data/measurements/ are ever committed.
 
 on:
   schedule:
@@ -12,6 +13,7 @@ on:
     branches: [main]
     paths:
       - src/llm_hub/pipeline/measurements.py
+      - src/llm_hub/pipeline/arena.py
       - src/llm_hub/data/flagships/**
       - .github/workflows/measurements.yml
 
@@ -55,7 +57,7 @@ jobs:
           fi
       - name: Check the catalog still loads and decides
         if: steps.sync.outputs.changed == 'true'
-        run: uv run --locked pytest -q tests/test_measurements.py tests/test_engine.py tests/test_strengths.py
+        run: uv run --locked pytest -q tests/test_measurements.py tests/test_arena.py tests/test_engine.py tests/test_strengths.py
       - name: Check the real data loads
         if: steps.sync.outputs.changed == 'true'
         env:
@@ -68,8 +70,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/llm_hub/data/measurements/epoch.json
-          git commit -m "Refresh independent measurements from Epoch AI"
+          git add src/llm_hub/data/measurements
+          git commit -m "Refresh independent measurements"
           git pull --rebase origin main
           git push origin HEAD:main
           gh workflow run ci.yml --ref main

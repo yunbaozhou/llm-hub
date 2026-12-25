@@ -159,6 +159,20 @@ def spec_strengths(version: ModelVersion, evidence_url: str) -> list[DerivedStre
     return found
 
 
+# Said after a claim whose number is not task accuracy, so nobody reads it as one.
+METHOD_NOTE = {
+    "task": {"en": "", "zh": ""},
+    "preference": {
+        "en": " This is a rating from blind preference votes, not task accuracy.",
+        "zh": "这是盲测偏好投票的评分，不是任务正确率。",
+    },
+    "usage": {
+        "en": " This is estimated from real usage sessions, not a fixed test set.",
+        "zh": "这是根据真实使用会话估算的，不是固定题库的成绩。",
+    },
+}
+
+
 def benchmark_strengths(
     results: list[BenchmarkResult], current: set[str] | None = None
 ) -> dict[str, DerivedStrength]:
@@ -181,7 +195,10 @@ def benchmark_strengths(
             by_benchmark[result.benchmark_id][result.model_version_id] = result
 
     found: dict[str, DerivedStrength] = {}
-    for benchmark_id, best_by_model in by_benchmark.items():
+    # One claim per model and dimension. Task measurements are read last, so when a model
+    # places on both, the claim cites the measurement of correctness, not the preference vote.
+    ordered = sorted(by_benchmark.items(), key=lambda item: BENCHMARKS[item[0]].method == "task")
+    for benchmark_id, best_by_model in ordered:
         if len(best_by_model) < BENCHMARK_MIN_FIELD:
             continue
         benchmark = BENCHMARKS[benchmark_id]
@@ -199,9 +216,11 @@ def benchmark_strengths(
                 benchmark.dimension,
                 StrengthBasis.BENCHMARK,
                 f"Scores {score} on {benchmark.name}{setting_en}: "
-                f"#{place} of the {len(ranked)} current models measured.",
+                f"#{place} of the {len(ranked)} current models measured."
+                f"{METHOD_NOTE[benchmark.method]['en']}",
                 f"{benchmark.name} 得分 {score}{setting_zh}，"
-                f"在 {len(ranked)} 个有实测的在售模型中排第 {place}。",
+                f"在 {len(ranked)} 个有实测的在售模型中排第 {place}。"
+                f"{METHOD_NOTE[benchmark.method]['zh']}",
                 result.evidence_url,
                 result.source_name,
             )

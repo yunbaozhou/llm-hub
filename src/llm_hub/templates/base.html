@@ -50,7 +50,7 @@
   <footer class="colophon">
     {% if static_site %}<p>{{ t("这是静态站点：选型、成本、编队和对比都在你的浏览器里计算；REST 与 MCP 接口需要运行完整服务。") }}</p>{% endif %}
     <p>{{ t("长处只来自三类依据：独立实测、厂商官方说明、已核验规格的规则推导。本站不做自评打分。") }}</p>
-    <p>{% set source %}<a class="inline" href="https://epoch.ai/benchmarks" rel="noopener noreferrer">Epoch AI Benchmarking Hub</a>{% endset %}{% set license %}<a class="inline" href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a>{% endset %}{{ t("独立实测数据来自 {source}，按 {license} 使用，每天同步。", source=source, license=license) }}</p>
+    <p>{% set source %}<a class="inline" href="https://epoch.ai/benchmarks" rel="noopener noreferrer">Epoch AI Benchmarking Hub</a>{% endset %}{% set license %}<a class="inline" href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a>{% endset %}{% set arena %}<a class="inline" href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset" rel="noopener noreferrer">Arena</a>{% endset %}{% set metr %}<a class="inline" href="https://metr.org/time-horizons/" rel="noopener noreferrer">METR</a>{% endset %}{{ t("独立数据来自 {source}、{arena} 和 {metr}，均按 {license} 使用，每天同步。", source=source, arena=arena, metr=metr, license=license) }}</p>
     <p><a href="{{ prefix }}/providers">{{ t("厂商") }}</a><a href="{{ prefix }}/changes">{{ t("变更") }}</a><a href="{{ prefix }}/developers">{{ t("API 与 MCP") }}</a><a href="{{ base }}/llms.txt">llms.txt</a><a href="https://github.com/yunbaozhou/llm-hub">GitHub</a></p>
   </footer>
 </body>

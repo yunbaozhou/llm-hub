@@ -454,7 +454,7 @@
       ${(() => {
         const defs = doc.benchmarks.filter((def) => models.some((model) => model.benchmarks.some((item) => item.id === def.id && item.reported_by === "independent")));
         if (!defs.length) return "";
-        return `<tr class="group"><th scope="rowgroup" colspan="${span}">${T("独立实测（Epoch AI，CC BY 4.0）")}</th></tr>` + defs.map((def) => `<tr><th scope="row">${esc(def.name.replace(/ \(.*\)$/, ""))}<small>${esc(loc(def.description))}</small></th>${cells((model) => { const hit = model.benchmarks.find((item) => item.id === def.id && item.reported_by === "independent"); return hit ? `<b>${fixed(hit.score)}${def.unit === "%" ? "%" : ""}</b>${hit.setting ? `<small>${T("{setting} 档", { setting: esc(hit.setting) })}</small>` : ""}` : `<span class="none" aria-label="${T("没有实测")}">—</span>`; }, "num")}</tr>`).join("");
+        return `<tr class="group"><th scope="rowgroup" colspan="${span}">${T("独立数据（开放许可，来源见各项说明）")}</th></tr>` + defs.map((def) => `<tr><th scope="row">${esc(def.name.replace(/ \(.*\)$/, ""))}<small>${esc(loc(def.description))}</small></th>${cells((model) => { const hit = model.benchmarks.find((item) => item.id === def.id && item.reported_by === "independent"); return hit ? `<b>${fixed(hit.score)}${def.unit === "%" ? "%" : ""}</b>${hit.setting ? `<small>${T("{setting} 档", { setting: esc(hit.setting) })}</small>` : ""}` : `<span class="none" aria-label="${T("没有实测")}">—</span>`; }, "num")}</tr>`).join("");
       })()}
       <tr class="group"><th scope="rowgroup" colspan="${span}">${T("规格")}</th></tr>
       <tr><th scope="row">API ID</th>${cells((model) => `<code class="api-id">${esc(model.id)}</code>`)}</tr>

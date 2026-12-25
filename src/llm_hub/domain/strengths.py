@@ -219,6 +219,10 @@ class Benchmark:
     description_en: str
     description_zh: str
     higher_is_better: bool = True
+    # What the number is: "task" (share of tasks done right, or a scale built from such
+    # results), "preference" (which answer people preferred in blind votes) or "usage"
+    # (estimated from real sessions of people using the model).
+    method: str = "task"
 
     def description(self, lang: str) -> str:
         return self.description_zh if lang == "zh" else self.description_en
@@ -303,6 +307,59 @@ _BENCHMARKS = [
         "https://openai.com/index/browsecomp/",
         "Measures how well an agent finds hard-to-locate information on the web.",
         "衡量智能体在网页上查找难以定位信息的能力。",
+    ),
+    Benchmark(
+        "arena-agent-index",
+        "Arena agent index",
+        "agentic",
+        "index",
+        "Arena",
+        "https://arena.ai/leaderboard/agent",
+        "Estimated from real agent sessions on Arena's site: whether tasks were completed, "
+        "how users reacted, how well the agent took direction and ran commands. Not a fixed "
+        "test set. Open data, CC BY 4.0.",
+        "根据 Arena 网站上真实的智能体使用会话估算：任务是否完成、用户的反应、是否听从纠正、"
+        "命令执行是否可靠。不是固定题库。数据开放，CC BY 4.0。",
+        method="usage",
+    ),
+    Benchmark(
+        "arena-search",
+        "Search Arena",
+        "web_research",
+        "rating",
+        "Arena",
+        "https://arena.ai/leaderboard/search",
+        "Rating from blind side-by-side votes on answers that used web search. It measures "
+        "which answer people preferred, not whether it was correct. Open data, CC BY 4.0.",
+        "联网检索回答的盲测对比投票评分。它衡量的是人们更喜欢哪个回答，不是回答是否正确。"
+        "数据开放，CC BY 4.0。",
+        method="preference",
+    ),
+    Benchmark(
+        "arena-vision",
+        "Vision Arena",
+        "vision",
+        "rating",
+        "Arena",
+        "https://arena.ai/leaderboard/vision",
+        "Rating from blind side-by-side votes on answers about images. It measures which "
+        "answer people preferred, not whether it was correct. Open data, CC BY 4.0.",
+        "看图回答的盲测对比投票评分。它衡量的是人们更喜欢哪个回答，不是回答是否正确。"
+        "数据开放，CC BY 4.0。",
+        method="preference",
+    ),
+    Benchmark(
+        "arena-webdev",
+        "WebDev Arena",
+        "coding",
+        "rating",
+        "Arena",
+        "https://arena.ai/leaderboard/webdev",
+        "Rating from blind side-by-side votes on web apps the models built from the same "
+        "request. It measures which result people preferred. Open data, CC BY 4.0.",
+        "让模型按同一个需求生成网页应用，再做盲测对比投票得到的评分。它衡量的是人们更喜欢哪个结果。"
+        "数据开放，CC BY 4.0。",
+        method="preference",
     ),
 ]
 

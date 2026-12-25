@@ -2,6 +2,7 @@ import argparse
 import json
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import select
 
@@ -11,6 +12,7 @@ from llm_hub.catalog.strength_rules import refresh_derived_strengths
 from llm_hub.database import SessionLocal, create_schema
 from llm_hub.mcp_server import build_mcp
 from llm_hub.models import ModelVersion, Source
+from llm_hub.pipeline import arena
 from llm_hub.pipeline.airelease_import import import_snapshot
 from llm_hub.pipeline.api_code_import import import_api_codes
 from llm_hub.pipeline.measurements import (
@@ -23,6 +25,28 @@ from llm_hub.pipeline.measurements import (
 from llm_hub.pipeline.measurements import report as measurement_report
 from llm_hub.pipeline.release_watch import run_watch
 from llm_hub.seed import seed_catalog
+
+
+def sync_arena(models: list[dict[str, Any]], show: bool, check: bool) -> None:
+    """Refresh Arena's leaderboards. A failure here leaves the previous file in place."""
+    try:
+        tables = arena.fetch_tables()
+    except arena.ArenaUnavailable as error:
+        print(f"Arena leaderboards not refreshed: {error}")
+        return
+    if show:
+        print(arena.describe(tables))
+    document = arena.build_document(tables, models, datetime.now(UTC).date())
+    print(arena.report(document))
+    lost = arena.emptied(document)
+    if lost:
+        print(f"Arena leaderboards not written: no catalog model matched {', '.join(lost)} now.")
+        return
+    if not document["results"]:
+        print("Arena leaderboards not written: no catalog model matched.")
+        return
+    changed = False if check else write_document(document, arena.OUTPUT)
+    print(f"arena_changed={'true' if changed else 'false'}")
 
 
 def main() -> None:
@@ -55,7 +79,7 @@ def main() -> None:
     watch_parser.add_argument("--json", type=Path, help="Write the report as JSON")
     measure_parser = subparsers.add_parser(
         "sync-measurements",
-        help="Refresh independent measurements from Epoch AI's open benchmark data",
+        help="Refresh independent measurements from Epoch AI's and Arena's open data",
     )
     measure_parser.add_argument("--archive", type=Path, help="Read a downloaded ZIP instead")
     measure_parser.add_argument("--describe", action="store_true", help="List archive files")
@@ -77,6 +101,8 @@ def main() -> None:
             raise SystemExit("No catalog model matched the archive; nothing written.")
         changed = False if args.check else write_document(document)
         print(f"changed={'true' if changed else 'false'}")
+        if not args.archive:
+            sync_arena(models, show=args.describe, check=args.check)
         return
     if args.command == "mcp":
         # stdout carries the protocol, so this branch must not print.

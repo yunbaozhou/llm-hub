@@ -158,8 +158,9 @@ ENGLISH: dict[str, str | tuple[str, str]] = {
         "provider statements, and rules applied to verified specs. This site assigns no "
         "scores of its own."
     ),
-    "独立实测数据来自 {source}，按 {license} 使用，每天同步。": (
-        "Independent measurements come from {source}, used under {license} and synced daily."
+    "独立数据来自 {source}、{arena} 和 {metr}，均按 {license} 使用，每天同步。": (
+        "Independent data comes from {source}, {arena} and {metr}, each used under {license} "
+        "and synced daily."
     ),
     # --- Shared labels ----------------------------------------------------------
     "复制": "Copy",
