@@ -27,6 +27,7 @@ from llm_hub.domain.strengths import (
     PRIORITY_TEXT,
     REASON_TEXT,
     ROUTE_TEXT,
+    TASK_KEYWORDS,
     VERDICT_TEXT,
     interpret_task,
 )
@@ -711,6 +712,12 @@ def catalog_vocabulary() -> dict[str, Any]:
             for item in BENCHMARKS.values()
         ],
         "general_index": GENERAL_INDEX,
+        # Free-text task -> strength ids, in taxonomy order (see engine.interpret_task).
+        "task_keywords": {
+            dimension: list(TASK_KEYWORDS[dimension])
+            for dimension in DIMENSIONS
+            if dimension in TASK_KEYWORDS
+        },
         "texts": {
             "reasons": REASON_TEXT,
             "cost_notes": COST_NOTE_TEXT,

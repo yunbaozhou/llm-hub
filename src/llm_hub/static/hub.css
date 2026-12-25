@@ -355,6 +355,10 @@ meter::-moz-meter-bar { background: var(--lapis); }
 #desk-form + .results, #answer { margin-top: 56px; }
 
 #route-output > .notice, #team-output > .notice { margin-bottom: 28px; }
+.desk input[type="text"] { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); color: var(--ink); font-size: 1.0625rem; }
+.task-read { min-height: 1.6em; margin-top: -14px; }
+.row-versus { margin-top: 8px; color: var(--ink-3); font-size: 0.875rem; }
+.workload-fields { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 .field-wide { display: grid; gap: 8px; }
 .field-wide > span { color: var(--ink-2); font-size: 0.9375rem; }
 textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); color: var(--ink); font: 0.875rem/1.7 var(--mono); resize: vertical; }

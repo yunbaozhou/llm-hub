@@ -45,6 +45,18 @@ def normalize(identifier: str) -> str:
     return _NON_ALNUM.sub("", value)
 
 
+def interpret_task(text: str, keywords: dict[str, list[str]]) -> list[str]:
+    """Map a free-text task to strength ids, in the order ``keywords`` lists them.
+
+    ``keywords`` is the catalog's ``task_keywords``. Matching is plain substring
+    search, so the result is a starting point the caller can correct.
+    """
+    lowered = str(text).lower()
+    return [
+        dimension for dimension, words in keywords.items() if any(word in lowered for word in words)
+    ]
+
+
 def best_claims(model: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Strongest claim per dimension."""
     best: dict[str, dict[str, Any]] = {}
@@ -243,6 +255,19 @@ def decide(
 
     for entry in ranked:
         entry["cost"] = estimate_cost(entry["model"], load, today)
+    cap = (constraints or {}).get("max_monthly_usd")
+    if cap is not None:
+        # A model with no price on record cannot be shown to fit a budget.
+        within = [entry for entry in ranked if _usd(entry) is not None and _usd(entry) <= cap]
+        if len(within) < len(ranked):
+            result["reasons"].append(
+                {"code": "over_budget", "count": len(ranked) - len(within), "cap": cap}
+            )
+        ranked = within
+        result["considered"] = len(ranked)
+        if not ranked:
+            result["reasons"].append({"code": "no_candidates"})
+            return result
     ordered, lower = _order(ranked, wanted, priority, result)
     pick = ordered[0]
     result["ranking"] = [_entry(entry) for entry in ordered + lower]
@@ -443,6 +468,17 @@ def route(
             "cost": estimate_cost(model, load, today),
             "query": identifier,
         }
+        cap = constraints.get("max_monthly_usd")
+        if cap is not None and (_usd(entry) is None or _usd(entry) > cap):
+            result["excluded"].append(
+                {
+                    "query": identifier,
+                    "reason": "constraint",
+                    "model": brief(model),
+                    "unmet": ["max_monthly_usd"],
+                }
+            )
+            continue
         (current if model["status"] in SUGGESTABLE else leaving).append(entry)
 
     chain: list[dict[str, Any]] = []

@@ -154,6 +154,32 @@ CASES: list[dict[str, Any]] = [
         "workload": None,
         "diversify": True,
     },
+    {"kind": "task", "text": "Refactor a large codebase with an autonomous agent"},
+    {"kind": "task", "text": "从扫描的发票图片里抽取字段，量很大，要便宜"},
+    {"kind": "task", "text": "nothing recognisable"},
+    {
+        "kind": "decide",
+        "wanted": ["coding"],
+        "priority": "quality",
+        "constraints": {"max_monthly_usd": 20},
+        "workload": None,
+    },
+    {
+        "kind": "decide",
+        "wanted": ["coding"],
+        "priority": "balanced",
+        "constraints": {"max_monthly_usd": 0.0001},
+        "workload": WORKLOAD,
+    },
+    {
+        "kind": "route",
+        "models": ["claude-fable-5-2", "gpt-6.2-sol", "gpt-6-luna", "glm-5.4"],
+        "wanted": ["coding"],
+        "priority": "quality",
+        "constraints": {"max_monthly_usd": 20},
+        "workload": None,
+        "diversify": True,
+    },
     {"kind": "check", "model": "gpt-4.1"},
     {"kind": "check", "model": "claude-3-7-sonnet"},
     {"kind": "check", "model": "anthropic/claude-opus-5.6"},
@@ -179,6 +205,8 @@ def run_python(catalog: dict[str, Any], case: dict[str, Any]) -> Any:
             [row["model"]["slug"], row["cost"]]
             for row in engine.cost_table(models, case["workload"], today, case["wanted"])
         ]
+    if kind == "task":
+        return engine.interpret_task(case["text"], catalog["task_keywords"])
     if kind == "route":
         return engine.route(
             models,
@@ -444,3 +472,42 @@ def test_route_and_team_endpoints_use_the_callers_pool(client: TestClient) -> No
     for route in team["routing"]["routes"].values():
         assert route["model"] in allowed
         assert all(item["model"] in allowed for item in route["fallbacks"])
+
+
+def test_budget_cap_and_task_interpretation(catalog: dict[str, Any], client: TestClient) -> None:
+    models, today = catalog["models"], catalog["today"]
+    free = engine.decide(models, ["coding"], today, "quality")
+    cap = free["pick"]["cost"]["monthly_usd"] / 2
+    capped = engine.decide(models, ["coding"], today, "quality", {"max_monthly_usd": cap})
+    # The uncapped pick no longer fits, and everything that remains is within the budget.
+    assert capped["pick"]["slug"] != free["pick"]["slug"]
+    assert all(item["cost"] and item["cost"]["monthly_usd"] <= cap for item in capped["ranking"])
+    assert capped["reasons"][0]["code"] == "over_budget" and capped["reasons"][0]["count"] >= 1
+
+    nothing = engine.decide(models, ["coding"], today, "quality", {"max_monthly_usd": 0})
+    assert nothing["pick"] is None and nothing["reasons"][-1] == {"code": "no_candidates"}
+
+    route = engine.route(
+        models,
+        [free["pick"]["id"], capped["pick"]["id"]],
+        ["coding"],
+        today,
+        "quality",
+        {"max_monthly_usd": cap},
+    )
+    assert route["primary"]["slug"] == capped["pick"]["slug"]
+    assert route["excluded"][0]["unmet"] == ["max_monthly_usd"]
+
+    keywords = catalog["task_keywords"]
+    assert engine.interpret_task("Refactor a big repo with an agent", keywords) == [
+        "coding",
+        "agentic",
+    ]
+    assert engine.interpret_task("zzz", keywords) == []
+    # The API interprets tasks with the same vocabulary the catalog publishes.
+    response = client.get(
+        "/v1/decisions",
+        params={"task": "Refactor a big repo with an agent", "max_monthly_usd": cap},
+    ).json()
+    assert response["interpreted_from_task"] == ["coding", "agentic"]
+    assert "left out" in " ".join(response["explanation"])

@@ -8,8 +8,13 @@
 </section>
 
 <form class="desk" id="desk-form" method="get" action="{{ base }}/">
+  <label class="field field-wide">
+    <span>用一句话描述任务（可选）</span>
+    <input type="text" name="task" maxlength="200" autocomplete="off" placeholder="例如：从扫描的发票图片里抽取字段，量很大，要便宜">
+  </label>
+  <p class="source-note task-read" id="task-read" aria-live="polite"></p>
   <fieldset class="chips">
-    <legend>要做什么（可多选）</legend>
+    <legend>或者直接选（可多选）</legend>
     {% for item in finder %}
     <label class="chip"><input type="checkbox" name="strength" value="{{ item.id }}"{% if item.id in wanted %} checked{% endif %}><span title="{{ item.description_zh }}">{{ item.zh }}</span></label>
     {% endfor %}
@@ -34,12 +39,13 @@
     <label class="check"><input type="checkbox" name="vision" value="true">必须能看图</label>
   </div>
   <details class="workload">
-    <summary>按我的用量算成本</summary>
+    <summary>按我的用量算成本，设预算上限</summary>
     <div class="workload-fields">
       <label class="field"><span>每次请求输入 tokens</span><input type="number" name="input_tokens" min="0" step="100" placeholder="3000" inputmode="numeric"></label>
       <label class="field"><span>每次请求输出 tokens</span><input type="number" name="output_tokens" min="0" step="100" placeholder="1000" inputmode="numeric"></label>
       <label class="field"><span>每月请求数</span><input type="number" name="requests" min="1" step="1000" placeholder="1000" inputmode="numeric"></label>
       <label class="field"><span>输入中命中缓存的比例 %</span><input type="number" name="cached" min="0" max="100" step="5" placeholder="0" inputmode="numeric"></label>
+      <label class="field"><span>每月预算上限（美元）</span><input type="number" name="budget" min="0" step="1" placeholder="不限" inputmode="decimal"></label>
     </div>
     <p class="source-note">不填时按参考用量比价：每月 1,000 次请求，每次输入 3,000、输出 1,000 tokens。</p>
   </details>

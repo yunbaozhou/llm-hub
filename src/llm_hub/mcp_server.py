@@ -251,6 +251,10 @@ def build_mcp() -> FastMCP:
             int | None, Field(description="Output tokens per request.")
         ] = None,
         requests_per_month: Annotated[int | None, Field(description="Requests per month.")] = None,
+        max_monthly_usd: Annotated[
+            float | None,
+            Field(description="Budget: leave out models costing more than this per month."),
+        ] = None,
         lang: Lang = "en",
     ) -> dict[str, Any]:
         """Make the call: return ONE model for the task, the rule that chose it, a cheaper
@@ -277,7 +281,12 @@ def build_mcp() -> FastMCP:
             wanted,
             document["today"],
             priority,
-            {"provider": provider, "min_context": min_context, "open_weights": open_weights},
+            {
+                "provider": provider,
+                "min_context": min_context,
+                "open_weights": open_weights,
+                "max_monthly_usd": max_monthly_usd,
+            },
             workload,
         )
         return _json({"interpreted_from_task": interpreted, **localize_decision(decision, lang)})
@@ -317,6 +326,10 @@ def build_mcp() -> FastMCP:
             int | None, Field(description="Output tokens per request.")
         ] = None,
         requests_per_month: Annotated[int | None, Field(description="Requests per month.")] = None,
+        max_monthly_usd: Annotated[
+            float | None,
+            Field(description="Budget: exclude models costing more than this per month."),
+        ] = None,
         diversify: Annotated[
             bool,
             Field(description="Make each fallback step change provider while one is left."),
@@ -352,7 +365,11 @@ def build_mcp() -> FastMCP:
             wanted,
             document["today"],
             priority,
-            {"min_context": min_context, "inputs": ["image"] if needs_image_input else []},
+            {
+                "min_context": min_context,
+                "inputs": ["image"] if needs_image_input else [],
+                "max_monthly_usd": max_monthly_usd,
+            },
             workload,
             diversify,
         )

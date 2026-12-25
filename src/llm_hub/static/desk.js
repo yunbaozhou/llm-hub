@@ -98,13 +98,47 @@
   }
 
   /* ---- Decision desk ---------------------------------------------------- */
+  // Strengths the form asks for: ticked options plus what the free-text task maps to.
+  function wantedFrom(form) {
+    const ticked = $$('input[name="strength"]:checked', form).map((input) => input.value);
+    const task = form.elements.task ? form.elements.task.value.trim() : "";
+    const read = task ? E.interpretTask(task, doc.task_keywords) : [];
+    const note = $("#task-read");
+    if (note) {
+      note.textContent = !task
+        ? ""
+        : read.length
+          ? `识别为：${read.map((id) => dims[id]).join("、")}。不对的话，直接点下面的选项。`
+          : "没有从这句话里识别出明确的要求，直接点下面的选项。";
+    }
+    return doc.dimensions.map((item) => item.id).filter((id) => ticked.includes(id) || read.includes(id));
+  }
+
+  // How a candidate differs from the pick, in the terms the rule uses.
+  function versus(pick, entry) {
+    const parts = [];
+    if (entry.matched.length < pick.matched.length) parts.push(`有证据的要求更少（${entry.matched.length}/${pick.matched.length}）`);
+    else if (entry.evidence_weight !== pick.evidence_weight) parts.push(entry.evidence_weight > pick.evidence_weight ? "证据更强" : "证据更弱");
+    else if (entry.index != null && pick.index != null && entry.index !== pick.index) parts.push(`证据相同，指数${entry.index > pick.index ? "高" : "低"} ${fixed(Math.abs(entry.index - pick.index))}`);
+    else parts.push("证据相同");
+    const mine = pick.cost && pick.cost.monthly_usd;
+    const theirs = entry.cost && entry.cost.monthly_usd;
+    if (theirs == null) parts.push("没有价格记录");
+    else if (mine != null && mine > 0 && theirs !== mine) {
+      const ratio = theirs / mine;
+      parts.push(ratio >= 1.5 ? `贵 ${fixed(ratio)} 倍` : ratio > 1 ? `贵 ${Math.round((ratio - 1) * 100)}%` : `便宜 ${Math.round((1 - ratio) * 100)}%`);
+    } else if (mine != null && theirs === mine) parts.push("价格相同");
+    return parts.join("，");
+  }
+
   function deskState(form) {
-    const wanted = $$('input[name="strength"]:checked', form).map((input) => input.value);
+    const wanted = wantedFrom(form);
     const priority = form.elements.priority.value || "balanced";
     const constraints = {
       min_context: Number(form.elements.min_context.value) || null,
       open_weights: form.elements.open_weights.checked ? true : null,
       inputs: form.elements.vision.checked ? ["image"] : [],
+      max_monthly_usd: number(form, "budget"),
     };
     const input = number(form, "input_tokens");
     const output = number(form, "output_tokens");
@@ -158,15 +192,15 @@
         </aside>
       </div>
       <h3 class="list-title">全部候选</h3>
-      <ol class="ledger">${ranked.map((entry, order) => rowHtml(bySlug(entry.slug), entry.matched, order + 1, state.workload)).join("")}</ol>`;
+      <ol class="ledger">${ranked.map((entry, order) => rowHtml(bySlug(entry.slug), entry.matched, order + 1, state.workload, order ? versus(pick, entry) : "首选")).join("")}</ol>`;
     window.dispatchEvent(new Event("llmhub:rendered"));
   }
 
-  function rowHtml(model, matched, order, workload) {
+  function rowHtml(model, matched, order, workload, compared) {
     const cost = E.estimateCost(model, workload || doc.reference_workload, doc.today);
     const shown = matched.length ? matched : Object.values(E.bestClaims(model)).slice(0, 6);
     return `<li class="row">${order ? `<span class="row-rank">${order}</span>` : ""}
-      <div class="row-main"><p class="row-provider">${logo(model)}${esc(model.provider_name)}</p><h3><a href="${href(`/models/${model.slug}`)}">${esc(model.name)}</a></h3><p class="row-summary">${esc(model.summary.zh)}</p><code class="api-id">${esc(model.id)}</code></div>
+      <div class="row-main"><p class="row-provider">${logo(model)}${esc(model.provider_name)}</p><h3><a href="${href(`/models/${model.slug}`)}">${esc(model.name)}</a></h3><p class="row-summary">${esc(model.summary.zh)}</p><code class="api-id">${esc(model.id)}</code>${compared ? `<p class="row-versus">${compared === "首选" ? "首选" : `和首选比：${esc(compared)}`}</p>` : ""}</div>
       <div class="row-claims">${claims(shown, false)}</div>
       <dl class="row-specs"><div><dt>能力指数</dt><dd>${model.index == null ? '<span class="muted">未实测</span>' : fixed(model.index)}</dd></div><div><dt>${workload ? "你的用量" : "参考用量"}</dt><dd>${cost ? `${money(cost.monthly_usd)} / 月` : '<span class="muted">价格未收录</span>'}</dd></div></dl>
       <button class="pick" type="button" data-compare="${esc(model.slug)}" data-name="${esc(model.name)}" aria-pressed="false">对比</button></li>`;
@@ -268,7 +302,7 @@
       output.innerHTML = '<div class="empty"><h3>先贴入你能用的模型</h3><p>每行一个模型 ID。</p></div>';
       return;
     }
-    const wanted = $$('input[name="strength"]:checked', form).map((input) => input.value);
+    const wanted = wantedFrom(form);
     const constraints = {
       min_context: Number(form.elements.min_context.value) || null,
       inputs: form.elements.vision.checked ? ["image"] : [],

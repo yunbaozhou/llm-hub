@@ -44,6 +44,13 @@
     return amount == null || rate == null ? null : amount / rate;
   }
 
+  // Map a free-text task to strength ids, in the order `keywords` lists them.
+  // `keywords` is the catalog's `task_keywords`. Plain substring search.
+  function interpretTask(text, keywords) {
+    const lowered = String(text).toLowerCase();
+    return Object.keys(keywords).filter((dimension) => keywords[dimension].some((word) => lowered.includes(word)));
+  }
+
   // Names of the hard constraints this model fails.
   function unmet(model, constraints) {
     const failed = [];
@@ -184,7 +191,7 @@
   function decide(models, wanted, today, priority, constraints, workload) {
     priority = PRIORITIES.includes(priority) ? priority : "balanced";
     const load = workload || REFERENCE_WORKLOAD;
-    const ranked = rank(models, wanted, constraints);
+    let ranked = rank(models, wanted, constraints);
     const result = {
       priority,
       wanted,
@@ -203,6 +210,18 @@
       return result;
     }
     for (const entry of ranked) entry.cost = estimateCost(entry.model, load, today);
+    const cap = (constraints || {}).max_monthly_usd;
+    if (cap != null) {
+      // A model with no price on record cannot be shown to fit a budget.
+      const within = ranked.filter((entry) => usd(entry) != null && usd(entry) <= cap);
+      if (within.length < ranked.length) result.reasons.push({ code: "over_budget", count: ranked.length - within.length, cap });
+      ranked = within;
+      result.considered = ranked.length;
+      if (!ranked.length) {
+        result.reasons.push({ code: "no_candidates" });
+        return result;
+      }
+    }
     const [ordered, lower] = order(ranked, wanted, priority, result);
     const pick = ordered[0];
     result.ranking = ordered.concat(lower).map(toEntry);
@@ -323,6 +342,11 @@
       }
       const matched = match(model, wanted);
       const entry = { model, matched, weight: weightOf(matched), cost: estimateCost(model, load, today), query: identifier };
+      const cap = constraints.max_monthly_usd;
+      if (cap != null && (usd(entry) == null || usd(entry) > cap)) {
+        result.excluded.push({ query: identifier, reason: "constraint", model: brief(model), unmet: ["max_monthly_usd"] });
+        continue;
+      }
       (SUGGESTABLE.includes(model.status) ? current : leaving).push(entry);
     }
 
@@ -487,6 +511,7 @@
     pickTier,
     estimateCost,
     costTable,
+    interpretTask,
     decide,
     route,
     planTeam,

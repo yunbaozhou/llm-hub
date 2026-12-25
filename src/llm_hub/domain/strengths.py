@@ -503,6 +503,11 @@ REASON_TEXT: dict[str, dict[str, str]] = {
         "en": "No model meets these constraints.",
         "zh": "没有模型同时满足这些条件。",
     },
+    "over_budget": {
+        "en": "{count} candidates were left out: for this workload they cost more than "
+        "${cap} a month, or have no price on record.",
+        "zh": "排除了 {count} 个候选：按这份用量它们每月超过 ${cap}，或者没有价格记录。",
+    },
     "no_evidence": {
         "en": "None of these models has evidence for the requested strengths, so they are "
         "ordered by the independent capability index and price alone.",
@@ -719,6 +724,10 @@ ROUTE_TEXT: dict[str, dict[str, dict[str, str]]] = {
         "features": {"en": "lacks a required API feature", "zh": "缺少要求的接口特性"},
         "open_weights": {"en": "weights access does not match", "zh": "权重开放情况不符"},
         "max_input_price": {"en": "input price above the ceiling", "zh": "输入单价超过上限"},
+        "max_monthly_usd": {
+            "en": "over the monthly budget for this workload, or no price on record",
+            "zh": "按这份用量超过每月预算，或没有价格记录",
+        },
         "provider": {"en": "different provider", "zh": "不是指定的厂商"},
         "exclude": {"en": "explicitly excluded", "zh": "被明确排除"},
         "only": {"en": "not in the allowed list", "zh": "不在允许的清单里"},

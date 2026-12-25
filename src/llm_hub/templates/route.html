@@ -14,8 +14,13 @@ gemini-helium
 deepseek-flash
 gpt-4.1</textarea>
   </label>
+  <label class="field field-wide">
+    <span>用一句话描述任务（可选）</span>
+    <input type="text" name="task" maxlength="200" autocomplete="off" placeholder="例如：从扫描的发票图片里抽取字段，量很大，要便宜">
+  </label>
+  <p class="source-note task-read" id="task-read" aria-live="polite"></p>
   <fieldset class="chips">
-    <legend>要做什么（可多选）</legend>
+    <legend>或者直接选（可多选）</legend>
     {% for item in finder %}
     <label class="chip"><input type="checkbox" name="strength" value="{{ item.id }}"><span title="{{ item.description_zh }}">{{ item.zh }}</span></label>
     {% endfor %}
