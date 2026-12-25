@@ -38,7 +38,13 @@ If an MCP client is available, add the server once and call its tools instead (`
 claude mcp add --transport stdio llm-hub -- npx -y github:yunbaozhou/llm-hub mcp
 ```
 
-With no tools at all, read the data directly:
+With only a web-fetch tool, read an answer that was worked out ahead of time (refreshed daily, English and Chinese in each file):
+
+- `https://yunbaozhou.github.io/llm-hub/api/check/<api-id>.json`: is this id current, deprecated or retired, what replaces it, and what the move changes.
+- `https://yunbaozhou.github.io/llm-hub/api/decide/<strength>.json`: the model for one strength under `quality`, `balanced` and `budget`. `decide/index.json` lists the strengths; `decide/general.json` is the answer when no strength is named.
+- `https://yunbaozhou.github.io/llm-hub/api/team.json`: a model for each agent role, with a routing table.
+
+For anything else, read the data directly:
 
 - `https://yunbaozhou.github.io/llm-hub/api/catalog.json`: every model with evidence, prices, limits, lifecycle and API ids.
 - `https://yunbaozhou.github.io/llm-hub/api/models/<api-id>.json`: one model.

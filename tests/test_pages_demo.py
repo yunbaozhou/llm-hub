@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from llm_hub.catalog import engine
 from llm_hub.config import get_settings
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/build_pages_demo.py"
@@ -44,6 +45,36 @@ def test_pages_site_is_self_contained(
     assert f"Sitemap: {site}/sitemap.xml" in (tmp_path / "robots.txt").read_text(encoding="utf-8")
 
     catalog = json.loads((tmp_path / "api" / "catalog.json").read_text(encoding="utf-8"))
+
+    # Answers worked out ahead of time agree with what the engine says for the same catalog.
+    def answer(name: str) -> dict:
+        return json.loads((tmp_path / "api" / name).read_text(encoding="utf-8"))
+
+    coding = answer("decide/coding.json")
+    for priority in engine.PRIORITIES:
+        expected = engine.decide(catalog["models"], ["coding"], catalog["today"], priority)
+        found = coding["priorities"][priority]
+        assert found["pick"]["id"] == expected["pick"]["id"]
+        assert found["rule"]["zh"] and found["explanation"]["en"]
+        assert all("{" not in line for line in found["explanation"]["en"])
+        assert found["pick"]["evidence"][0]["evidence_url"].startswith("https://")
+    listed = answer("decide/index.json")["answers"]
+    assert {item["strength"] for item in listed} == {
+        "general",
+        *[item["id"] for item in catalog["dimensions"]],
+    }
+    assert all((tmp_path / "api" / item["file"]).is_file() for item in listed)
+    leaving = answer("check/gpt-4.1.json")
+    assert leaving["verdict"] == "deprecated" and leaving["as_of"] == catalog["today"]
+    assert leaving["message"]["zh"] and leaving["use_instead"]["pick"]["id"]
+    assert leaving["migration"]["brief"]["en"][0]["code"] == "target_official"
+    assert leaving["migration"]["brief"]["zh"][-1]["code"] == "not_covered"
+    current = answer("check/gpt-6.2-sol.json")
+    assert current["verdict"] == "current" and current["migration"] is None
+    assert current["use_instead"] is None and "gpt-6.2-sol" in current["ids"]
+    team = answer("team.json")
+    assert {item["role"] for item in team["roles"]} == {item["id"] for item in catalog["roles"]}
+    assert set(team["routing"]["routes"]) <= {item["id"] for item in catalog["roles"]}
     assert len(catalog["models"]) > 100 and catalog["roles"] and catalog["texts"]["reasons"]
     by_id = json.loads((tmp_path / "api" / "models" / "gpt-6.2-sol.json").read_text("utf-8"))
     assert by_id["slug"] == "openai-gpt-6-2-sol" and by_id["strengths"]

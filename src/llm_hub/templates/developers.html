@@ -18,6 +18,9 @@
       <tr><th scope="row"><code>{{ public_site }}/api/catalog.json</code></th><td>{{ t("全部模型：长处与来源、独立实测、价格档位、上下文、生命周期、各渠道的 API ID，以及角色、规则文本等词表") }}</td></tr>
       <tr><th scope="row"><code>{{ public_site }}/api/models/{id}.json</code></th><td>{{ t("单个模型，{id} 直接用 API 模型 ID，例如 {example}", id=code("id"), example=code("gpt-6.2-sol")) }}</td></tr>
       <tr><th scope="row"><code>{{ public_site }}/api/lifecycle.json</code></th><td>{{ t("已废弃和已下线的模型、下线日期、官方建议的替代") }}</td></tr>
+      <tr><th scope="row"><code>{{ public_site }}/api/check/{id}.json</code></th><td>{{ t("算好的答案，只会取网页的智能体也能用：这个模型 ID 还能不能用、何时下线、官方替代，以及换过去会变什么") }}</td></tr>
+      <tr><th scope="row"><code>{{ public_site }}/api/decide/{strength}.json</code></th><td>{{ t("算好的答案：某项长处在质量优先、均衡、省钱优先下各选哪个模型，附理由、证据和备用。{index} 列出全部", index=code("decide/index.json")) }}</td></tr>
+      <tr><th scope="row"><code>{{ public_site }}/api/team.json</code></th><td>{{ t("算好的答案：每个智能体角色用哪个模型，附路由表") }}</td></tr>
       <tr><th scope="row"><code>{{ public_site }}/api/changes.json</code></th><td>{{ t("变更记录：模型新增、移除、状态变化、下线日期、官方替代、价格和上下文窗口的变化，每条带变更前后的值，新的在前") }}</td></tr>
       <tr><th scope="row"><code>{{ public_site }}/feed.xml</code></th><td>{{ t("同一份变更记录的 Atom 订阅源") }}</td></tr>
       <tr><th scope="row"><code>{{ public_site }}/api/strengths.json</code></th><td>{{ t("长处维度、依据类型和基准的定义") }}</td></tr>

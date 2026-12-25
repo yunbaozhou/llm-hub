@@ -966,6 +966,14 @@ VERDICT_TEXT: dict[str, dict[str, str]] = {
         "en": "Deprecated: still callable, but plan the move now.",
         "zh": "已废弃：目前还能调用，但应尽快安排迁移。",
     },
+    "legacy": {
+        "en": "Legacy: still callable, but the provider has newer models. Plan to move.",
+        "zh": "旧版：还能调用，但厂商已有更新的型号，建议安排迁移。",
+    },
+    "announced": {
+        "en": "Announced: not available to call yet.",
+        "zh": "已公布：还不能调用。",
+    },
     "retired": {"en": "Retired: calls will fail.", "zh": "已下线：调用会失败。"},
     "unknown": {"en": "Not in the catalog.", "zh": "目录里没有这个模型。"},
 }

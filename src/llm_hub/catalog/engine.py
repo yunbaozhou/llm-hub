@@ -669,7 +669,8 @@ def check(models: list[dict[str, Any]], identifier: str, today: str) -> dict[str
     elif status in SUGGESTABLE:
         verdict = "current" if model["fresh"] in ("fresh", "aging") else "unverified"
     else:
-        verdict = status
+        # A record whose status nobody has confirmed reads as unverified, not as missing.
+        verdict = "unverified" if status == "unknown" else status
     replacement = resolve(models, model["replaced_by"]) if model.get("replaced_by") else None
     dimensions = [
         claim["dimension"] for claim in model["strengths"] if claim["basis"] != "rule_derived"

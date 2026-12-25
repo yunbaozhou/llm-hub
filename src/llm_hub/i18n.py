@@ -43,6 +43,19 @@ ENGLISH: dict[str, str | tuple[str, str]] = {
     "接入": "Connect",
     "厂商": "Providers",
     "变更": "Changes",
+    # --- Answers worked out ahead of time ----------------------------------------
+    "算好的答案，只会取网页的智能体也能用：这个模型 ID 还能不能用、何时下线、官方替代，以及换过去会变什么": (
+        "An answer worked out ahead of time, usable by an agent that can only fetch a URL: "
+        "whether this model id is still safe to call, when it retires, the official "
+        "replacement, and what moving to it changes"
+    ),
+    "算好的答案：某项长处在质量优先、均衡、省钱优先下各选哪个模型，附理由、证据和备用。{index} 列出全部": (
+        "Answers worked out ahead of time: the model for one strength under quality, balanced "
+        "and budget, with reasons, evidence and fallbacks. {index} lists them all"
+    ),
+    "算好的答案：每个智能体角色用哪个模型，附路由表": (
+        "An answer worked out ahead of time: a model for each agent role, with a routing table"
+    ),
     # --- Command line ------------------------------------------------------------
     "命令行：一条命令，不用部署": "Command line: one command, nothing to deploy",
     "只需要 Node 20 以上。命令行读取本站每天发布的目录文件，用和页面相同的规则在你的机器上计算；不需要 Python，也不需要运行任何服务。": (

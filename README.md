@@ -144,6 +144,9 @@ refreshed daily, no key required:
 https://yunbaozhou.github.io/llm-hub/api/catalog.json          every model, evidence, prices, lifecycle, roles and rule texts
 https://yunbaozhou.github.io/llm-hub/api/models/{api-id}.json  one model
 https://yunbaozhou.github.io/llm-hub/api/lifecycle.json        retirement calendar
+https://yunbaozhou.github.io/llm-hub/api/check/{api-id}.json   worked out ahead of time: is this id safe to call, what replaces it, what the move changes
+https://yunbaozhou.github.io/llm-hub/api/decide/{strength}.json  worked out ahead of time: the pick under quality, balanced and budget
+https://yunbaozhou.github.io/llm-hub/api/team.json             worked out ahead of time: a model per agent role
 https://yunbaozhou.github.io/llm-hub/api/changes.json          what changed: models added, removed, deprecated, repriced
 https://yunbaozhou.github.io/llm-hub/feed.xml                  the same changes as an Atom feed
 https://yunbaozhou.github.io/llm-hub/static/engine.js          the decision engine; with the catalog it reproduces every answer offline

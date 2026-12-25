@@ -488,6 +488,8 @@
     if (status === "retired") verdict = "retired";
     else if (status === "deprecated") verdict = "deprecated";
     else if (SUGGESTABLE.includes(status)) verdict = ["fresh", "aging"].includes(model.fresh) ? "current" : "unverified";
+    // A record whose status nobody has confirmed reads as unverified, not as missing.
+    else if (status === "unknown") verdict = "unverified";
     const replacement = model.replaced_by ? resolve(models, model.replaced_by) : null;
     let dimensions = model.strengths.filter((claim) => claim.basis !== "rule_derived").map((claim) => claim.dimension);
     if (!dimensions.length) dimensions = model.strengths.map((claim) => claim.dimension);

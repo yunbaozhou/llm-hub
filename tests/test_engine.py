@@ -317,6 +317,10 @@ def test_check_resolves_aliases_and_names_replacements(catalog: dict[str, Any]) 
         "found": False,
         "verdict": "unknown",
     }
+    # Every verdict a model in the catalog can get has a sentence in both languages.
+    verdicts = {engine.check(models, model["slug"], today)["verdict"] for model in models}
+    assert verdicts <= set(catalog["texts"]["verdicts"])
+    assert "unknown" not in verdicts
 
 
 def test_browser_engine_matches_python(catalog: dict[str, Any], tmp_path: Path) -> None:

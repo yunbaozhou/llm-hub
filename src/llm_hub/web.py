@@ -517,6 +517,12 @@ def llms_txt(service: IntelService = Depends(intel)) -> str:
   price tiers, lifecycle, API ids per channel, agent roles and rule texts
 - [One model]({site}/api/models/gpt-6.2-sol.json): keyed by API model id
 - [Lifecycle calendar]({site}/api/lifecycle.json): deprecated and retired models, replacements
+- Answers worked out ahead of time, for agents that can fetch a URL but run no code:
+  - [Check a model id]({site}/api/check/gpt-4.1.json): verdict, retirement date, replacement,
+    what to use instead and what the move changes; one file per API model id
+  - [One model for a strength]({site}/api/decide/coding.json): the pick under quality, balanced
+    and budget with reasons, evidence and fallbacks; [index]({site}/api/decide/index.json)
+  - [Agent team]({site}/api/team.json): a model per role with a routing table
 - [Change history]({site}/api/changes.json): models added, removed, deprecated, given a
   retirement date or replacement, repriced or resized; newest first, with before and after
 - [Changes as Atom]({site}/feed.xml): the same events as a feed to subscribe to

@@ -124,6 +124,9 @@ npx -y github:yunbaozhou/llm-hub scan .                      # 找出代码里�
 https://yunbaozhou.github.io/llm-hub/api/catalog.json          全部模型、证据、价格、生命周期、角色与规则文本
 https://yunbaozhou.github.io/llm-hub/api/models/{api-id}.json  单个模型
 https://yunbaozhou.github.io/llm-hub/api/lifecycle.json        下线日历
+https://yunbaozhou.github.io/llm-hub/api/check/{api-id}.json   算好的答案：这个 ID 还能不能用、换成什么、换过去会变什么
+https://yunbaozhou.github.io/llm-hub/api/decide/{strength}.json  算好的答案：质量优先、均衡、省钱优先下各选哪个
+https://yunbaozhou.github.io/llm-hub/api/team.json             算好的答案：每个智能体角色用哪个模型
 https://yunbaozhou.github.io/llm-hub/api/changes.json          变更记录：模型新增、移除、废弃、调价
 https://yunbaozhou.github.io/llm-hub/feed.xml                  同一份变更记录的 Atom 订阅源
 https://yunbaozhou.github.io/llm-hub/static/engine.js          决策引擎，配合目录文件可离线复算全部答案

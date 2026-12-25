@@ -153,6 +153,7 @@ def main() -> None:
     from fastapi.testclient import TestClient
 
     from llm_hub.catalog import history
+    from llm_hub.catalog.answers import static_answers
     from llm_hub.config import PACKAGE_ROOT, get_settings
     from llm_hub.main import app
     from llm_hub.web import PUBLIC_SITE
@@ -225,6 +226,10 @@ def main() -> None:
                 for name in {item["id"] for item in model["call"]} | {model["slug"]}:
                     if "/" not in name:
                         write(f"api/models/{name}.json", payload)
+
+            # Answers worked out ahead of time, for readers that can fetch a URL but run no code.
+            for path, payload in static_answers(catalog).items():
+                write(f"api/{path}", json.dumps(payload, ensure_ascii=False))
 
             # The change history, as data, as a feed and as the page that reads the data file.
             changes = history_document(catalog, PUBLIC_SITE)
