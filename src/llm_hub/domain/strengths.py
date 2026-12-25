@@ -837,6 +837,20 @@ CLIFF_TEXT: dict[str, dict[str, str]] = {
     },
 }
 
+# Said when a checked string is not a fixed API id on record (``matched_by`` in ``engine.check``).
+MATCH_TEXT: dict[str, dict[str, str]] = {
+    "alias": {
+        "en": "`{query}` is an alias. It points to {name} today and the provider can repoint "
+        "it to a newer version; use a fixed version id where behaviour must not change.",
+        "zh": "`{query}` 是别名，目前指向 {name}。厂商可能把它改指向更新的版本；"
+        "需要行为稳定的地方请写固定版本 ID。",
+    },
+    "name": {
+        "en": "Matched by name to `{id}`.",
+        "zh": "按名称匹配到 `{id}`。",
+    },
+}
+
 # Sentences for ``engine.migration``: what changes when moving to another model.
 MIGRATION_TEXT: dict[str, dict[str, str]] = {
     "target_official": {

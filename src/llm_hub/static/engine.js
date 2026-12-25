@@ -511,9 +511,15 @@
         }
       }
     }
+    const lowered = String(identifier).toLowerCase();
+    const exact = model.call.find((item) => item.id.toLowerCase() === lowered);
+    // How the string was recognised: an API id on record, an alias the provider can
+    // repoint, or only the model's name.
+    const matchedBy = exact && exact.id_type === "alias" ? "alias" : exact || lowered === model.slug ? "id" : "name";
     return {
       query: identifier,
       found: true,
+      matched_by: matchedBy,
       verdict,
       callable: CALLABLE.includes(status),
       model: brief(model),

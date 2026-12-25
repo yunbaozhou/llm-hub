@@ -98,6 +98,7 @@ export function renderCheck(result, words) {
   const { say, label, monthly, others } = writer(words);
   if (!result.found) return `${result.query}${say.colon}${result.message}`;
   const lines = [`${result.query} → ${result.model.name} (${result.model.provider_name})`, result.message];
+  if (result.match_note) lines.push(result.match_note);
   const dates = [result.deprecated ? say.deprecatedOn(result.deprecated) : ""];
   if (result.retires) {
     dates.push(
@@ -121,5 +122,6 @@ export function renderCheck(result, words) {
     lines.push(label("moving", "").trimEnd());
     lines.push(...result.migration.brief.map((line) => `  ${mark[line.tone]} ${line.text}`));
   }
+  if (result.notice) lines.push(label("notice", `${result.notice.name} ${result.notice.url}`));
   return lines.join("\n");
 }

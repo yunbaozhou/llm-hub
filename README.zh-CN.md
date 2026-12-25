@@ -118,6 +118,16 @@ npx -y github:yunbaozhou/llm-hub scan .                      # 找出代码里�
 
 编码智能体可以加载 [`skills/llm-hub/SKILL.md`](skills/llm-hub/SKILL.md)，它说明什么时候该来查：写下模型 ID 之前、选模型的时候、估算成本的时候。
 
+也可以把下面这段贴进你自己仓库的 `AGENTS.md` 或 `CLAUDE.md`：
+
+```md
+## 模型 ID
+- 写入或修改模型 ID 之前，先运行 `npx -y github:yunbaozhou/llm-hub check <id> --lang zh`。
+  它报告已废弃或已下线的 ID 不要用，改用它给出的替代型号。
+- 需要选模型时，运行 `npx -y github:yunbaozhou/llm-hub decide --task "<这段代码做什么>" --lang zh`，
+  并把它给出的理由写进提交说明。
+```
+
 **数据文件（零依赖）。** 整份目录是一个 JSON 文件，随站点发布，每天更新，不需要密钥：
 
 ```text

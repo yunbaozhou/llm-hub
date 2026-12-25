@@ -182,3 +182,21 @@ def test_check_endpoint_returns_a_migration_brief(client: TestClient) -> None:
     assert all(line["tone"] in {"info", "warn", "good"} and line["text"] for line in brief)
     catalog = client.get("/v1/catalog").json()
     assert {"migration", "inputs", "features", "cliffs"} <= set(catalog["texts"])
+
+
+def test_check_says_how_the_string_matched_and_where_the_provider_explains(
+    client: TestClient,
+) -> None:
+    exact = client.get("/v1/check", params={"model": "gpt-4.1"}).json()
+    assert exact["matched_by"] == "id" and "match_note" not in exact
+    assert exact["notice"]["url"].startswith("https://developers.openai.com/")
+    by_name = client.get("/v1/check", params={"model": "GPT 4.1", "lang": "zh"}).json()
+    assert by_name["matched_by"] == "name" and "`gpt-4.1`" in by_name["match_note"]
+    alias = client.get("/v1/check", params={"model": "mistral-large"}).json()
+    assert alias["matched_by"] == "alias"
+    assert "is an alias" in alias["match_note"] and "{" not in alias["match_note"]
+    # A current model needs no pointer to deprecation notices.
+    assert "notice" not in client.get("/v1/check", params={"model": "gpt-6.2-sol"}).json()
+    catalog = client.get("/v1/catalog").json()
+    assert set(catalog["texts"]["matched"]) == {"alias", "name"}
+    assert all(item["url"].startswith("https://") for item in catalog["lifecycle_sources"].values())

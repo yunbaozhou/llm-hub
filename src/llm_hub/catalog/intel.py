@@ -13,6 +13,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from llm_hub.catalog import briefs, engine, exporters
+from llm_hub.catalog.lifecycle import load_lifecycle_files
 from llm_hub.catalog.measurements import load_measurement_files
 from llm_hub.catalog.provider_metadata import provider_logo_url
 from llm_hub.domain.strengths import (
@@ -27,6 +28,7 @@ from llm_hub.domain.strengths import (
     GENERAL_INDEX,
     GROUPS,
     INPUT_TEXT,
+    MATCH_TEXT,
     MIGRATION_TEXT,
     PRIORITY_TEXT,
     REASON_TEXT,
@@ -281,6 +283,8 @@ class IntelService:
                 for source in [document["source"], *document.get("external_sources", {}).values()]
             ],
             **catalog_vocabulary(),
+            # Each provider's own page of deprecations and migration advice.
+            "lifecycle_sources": lifecycle_sources(),
             "models": [catalog_entry(version) for version in versions],
         }
 
@@ -685,6 +689,7 @@ TEXTS: dict[str, Any] = {
     "route": ROUTE_TEXT,
     "cliffs": CLIFF_TEXT,
     "migration": MIGRATION_TEXT,
+    "matched": MATCH_TEXT,
     "inputs": INPUT_TEXT,
     "features": FEATURE_TEXT,
 }
@@ -774,7 +779,24 @@ def localize_check(result: dict[str, Any], lang: str) -> dict[str, Any]:
         result["migration"]["brief"] = briefs.migration_lines(
             result["migration"], TEXTS, DIMENSION_LABELS, lang
         )
+    if result.get("matched_by") in MATCH_TEXT:
+        values = {"query": result["query"], **result["model"]}
+        result["match_note"] = briefs.fill(MATCH_TEXT[result["matched_by"]][lang], values)
+    if result.get("found") and result["verdict"] != "current":
+        # The provider's own deprecation page, for what this brief does not cover.
+        result["notice"] = lifecycle_sources().get(result["model"]["provider"])
     return result
+
+
+def lifecycle_sources() -> dict[str, dict[str, str]]:
+    """Provider slug -> the official page its deprecation notices were read from."""
+    return {
+        document["provider"]: {
+            "name": document["source"]["name"],
+            "url": document["source"]["url"],
+        }
+        for document in load_lifecycle_files()
+    }
 
 
 def localize_cost(cost: dict[str, Any] | None, lang: str) -> dict[str, Any] | None:

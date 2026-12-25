@@ -412,6 +412,8 @@
       return;
     }
     const lines = [];
+    const matched = doc.texts.matched && doc.texts.matched[result.matched_by];
+    if (matched) lines.push(esc(loc(matched)).replace("{query}", esc(query)).replace("{name}", esc(result.model.name)).replace("{id}", esc(result.model.id)).replace(/`([^`]+)`/g, "<code>$1</code>"));
     if (result.retires) lines.push(result.days_left >= 0 ? T("{date} 下线，还剩 {count} 天。", { date: esc(result.retires), count: result.days_left }) : T("已于 {date} 下线。", { date: esc(result.retires) }));
     if (result.replacement) lines.push(T("官方建议改用 {model}（{id}）。", { model: `<a href="${href(`/models/${result.replacement.slug}`)}">${esc(result.replacement.name)}</a>`, id: `<code>${esc(result.replacement.id)}</code>` }));
     else if (result.replaced_by) lines.push(T("官方建议改用 {id}（目录里还没有这个型号）。", { id: `<code>${esc(result.replaced_by)}</code>` }));
@@ -421,13 +423,20 @@
       const fallbacks = result.alternatives.fallbacks.map((item) => esc(item.name)).join(LIST);
       lines.push(fallbacks ? T("按同样的长处在当前模型里选，会是 {model}，备用 {fallbacks}。", { model, fallbacks }) : T("按同样的长处在当前模型里选，会是 {model}。", { model }));
     }
-    output.innerHTML = `<div class="verdict verdict-${esc(result.verdict)}"><p class="row-provider">${esc(result.model.provider_name)} · <code>${esc(result.model.id)}</code></p><h2><a href="${href(`/models/${result.model.slug}`)}">${esc(result.model.name)}</a></h2><p class="verdict-line">${esc(message)}</p>${lines.map((line) => `<p>${line}</p>`).join("")}${migrationHtml(result.migration)}</div>`;
+    output.innerHTML = `<div class="verdict verdict-${esc(result.verdict)}"><p class="row-provider">${esc(result.model.provider_name)} · <code>${esc(result.model.id)}</code></p><h2><a href="${href(`/models/${result.model.slug}`)}">${esc(result.model.name)}</a></h2><p class="verdict-line">${esc(message)}</p>${lines.map((line) => `<p>${line}</p>`).join("")}${migrationHtml(result.migration)}${noticeHtml(result)}</div>`;
+  }
+
+  // The provider's own page of deprecations and migration advice, for what a brief does not cover.
+  function noticeHtml(result) {
+    const source = result.verdict !== "current" && (doc.lifecycle_sources || {})[result.model.provider];
+    return source ? `<p class="source-note">${T("厂商的下线与迁移公告：{link}", { link: `<a href="${esc(source.url)}" target="_blank" rel="noopener noreferrer">${esc(source.name)}</a>` })}</p>` : "";
   }
 
   // A deprecated or retired model's own page: what moving to its replacement changes.
   function renderMigration(root) {
-    const html = migrationHtml(E.check(doc.models, root.dataset.model, doc.today).migration);
-    if (html) root.innerHTML = html;
+    const result = E.check(doc.models, root.dataset.model, doc.today);
+    const html = migrationHtml(result.migration);
+    if (html) root.innerHTML = html + noticeHtml(result);
   }
 
   /* ---- Compare ---------------------------------------------------------- */

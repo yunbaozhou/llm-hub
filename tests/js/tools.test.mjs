@@ -305,6 +305,24 @@ test("check_model says what moving to the replacement changes", () => {
   assert.deepEqual(tools.checkModel(bare, { model: "gpt-4.1" }).migration.brief, [], "an older catalog has no wording");
 });
 
+test("check_model says when the id is an alias and where the provider explains the retirement", () => {
+  const catalog = fakeCatalog();
+  catalog.texts.matched = { alias: { en: "alias {query}>{name}" }, name: { en: "name {id}" } };
+  catalog.lifecycle_sources = { legacyco: { name: "Legacy notices", url: "https://legacy.example/deprecations" } };
+  catalog.models.find((model) => model.id === "gpt-4.1").call.push({ channel: "legacyco-native", id: "gpt-latest", id_type: "alias" });
+  const noted = { catalog: asOf(catalog, TODAY), site: null };
+  const alias = tools.checkModel(noted, { model: "gpt-latest" });
+  assert.equal(alias.matched_by, "alias");
+  assert.equal(alias.match_note, "alias gpt-latest>GPT-4.1");
+  assert.deepEqual(alias.notice, catalog.lifecycle_sources.legacyco);
+  assert.equal(tools.checkModel(noted, { model: "GPT 4.1" }).match_note, "name gpt-4.1");
+  const exact = tools.checkModel(noted, { model: "gpt-4.1" });
+  assert.equal(exact.matched_by, "id");
+  assert.equal(exact.match_note, undefined);
+  assert.equal(tools.checkModel(noted, { model: "acme-large" }).notice, undefined);
+  assert.equal(tools.checkModel(context, { model: "gpt-4.1" }).notice, undefined, "an older catalog names no source");
+});
+
 test("estimate_cost warns when a request sits on a price step", () => {
   const stepped = fakeCatalog();
   const large = stepped.models.find((model) => model.id === "acme-large");

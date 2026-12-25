@@ -184,6 +184,13 @@ export function checkModel(context, args = {}) {
   const view = { query, found, verdict, message: words.verdict(verdict), ...facts };
   // What the move changes: price, limits and abilities, as numbers and as sentences.
   if (migration) view.migration = { ...migration, brief: words.migration(migration) };
+  if (found) {
+    const note = words.matched({ query, ...facts });
+    if (note) view.match_note = note;
+    // The provider's own deprecation page, for what the brief does not cover.
+    const notice = verdict !== "current" && catalog.lifecycle_sources?.[facts.model.provider];
+    if (notice) view.notice = notice;
+  }
   if (alternatives) {
     // What to use instead: the pick and why, without the full decision around it.
     const { rule, coverage, pick, explanation, fallbacks } = localizeDecision(alternatives, words);

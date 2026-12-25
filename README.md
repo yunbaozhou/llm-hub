@@ -136,6 +136,15 @@ check when a retired id is found (see [`bin/README.md`](bin/README.md)):
 
 Coding agents can load [`skills/llm-hub/SKILL.md`](skills/llm-hub/SKILL.md), which tells them
 when to look here: before writing a model id, when choosing a model, when estimating cost.
+Or paste this into your own repository's `AGENTS.md` or `CLAUDE.md`:
+
+```md
+## Model ids
+- Before writing or changing a model id, run `npx -y github:yunbaozhou/llm-hub check <id>`.
+  Do not use an id it reports as deprecated or retired; use the replacement it names.
+- To choose a model, run `npx -y github:yunbaozhou/llm-hub decide --task "<what the code does>"`
+  and keep the reasons it prints in the commit message.
+```
 
 **Data files (no dependencies).** The whole catalog is one JSON file published with the site,
 refreshed daily, no key required:

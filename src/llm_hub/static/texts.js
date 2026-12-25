@@ -27,6 +27,7 @@
     "复制 API ID": "Copy API ID",
     "复制 JSON": "Copy JSON",
     "复制配置": "Copy configuration",
+    "厂商的下线与迁移公告：{link}": "The provider's deprecation and migration notices: {link}",
     "{tool} 的官方文档": "Official documentation for {tool}",
     "按所选工具的写法生成，首选在前。粘贴前看一下下面的说明。": "Written the way the chosen tool expects, primary first. Read the notes below before pasting.",
     "换到 {model} 会有这些变化": "What moving to {model} changes",

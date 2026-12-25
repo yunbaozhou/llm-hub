@@ -695,9 +695,18 @@ def check(models: list[dict[str, Any]], identifier: str, today: str) -> dict[str
             if found["pick"]:
                 target, basis = resolve(models, found["pick"]["slug"]), name
                 break
+    lowered = str(identifier).lower()
+    exact = next((item for item in model["call"] if item["id"].lower() == lowered), None)
+    if exact and exact.get("id_type") == "alias":
+        matched_by = "alias"
+    else:
+        matched_by = "id" if exact or lowered == model["slug"] else "name"
     return {
         "query": identifier,
         "found": True,
+        # How the string was recognised: an API id on record, an alias the provider can
+        # repoint, or only the model's name.
+        "matched_by": matched_by,
         "verdict": verdict,
         "callable": status in CALLABLE,
         "model": brief(model),

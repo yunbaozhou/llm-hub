@@ -82,6 +82,10 @@ def check_view(model: dict[str, Any], document: dict[str, Any]) -> dict[str, Any
         **result,
         "message": texts["verdicts"][result["verdict"]],
         "ids": sorted({item["id"] for item in model["call"]}),
+        # The provider's own page of deprecations and migration advice, when one is on record.
+        "notice": document.get("lifecycle_sources", {}).get(model["provider"])
+        if result["verdict"] != "current"
+        else None,
         "use_instead": None,
         "migration": None,
     }

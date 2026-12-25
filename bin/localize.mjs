@@ -30,6 +30,11 @@ export function vocabulary(catalog, lang = "en") {
     rule: (priority) => text(priorities[priority]?.rule) ?? priority,
     reasons: (list) => list.map((reason) => fill(say(texts.reasons, reason.code), reason)),
     costNote: (code) => say(texts.cost_notes, code),
+    // Said when a checked string is an alias or was matched by name only.
+    matched: (result) =>
+      texts.matched?.[result.matched_by]
+        ? fill(say(texts.matched, result.matched_by), { query: result.query, ...result.model })
+        : null,
     // Price steps this workload sits on or near; empty when the catalog predates them.
     cliffs: (cliffs) => (texts.cliffs && cliffs?.length ? briefs.cliffMessages(cliffs, texts, lang) : []),
     // What moving to another model changes, as lines {code, tone, text}.

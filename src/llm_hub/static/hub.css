@@ -455,11 +455,11 @@ small.cliff { color: var(--amber); }
 :lang(en) .team tbody th:has(small) ~ td:nth-child(3) { min-width: 17em; }
 @media (max-width: 600px) {
   /* Wide tables scroll inside themselves instead of widening the page, and keep readable columns. */
-  :lang(en) table.reference:not(.team), :lang(en) table.bench { display: block; overflow-x: auto; }
-  :lang(en) table.reference:not(.team) td:not(.num) { min-width: 10em; }
-  :lang(en) table.reference:not(.team) tbody th:has(> code) { min-width: 10.5em; white-space: normal; overflow-wrap: anywhere; }
-  :lang(en) table.bench th[scope="row"] { min-width: 11em; }
-  :lang(en) table.bench td { white-space: nowrap; }
+  table.reference:not(.team):not(.changes), table.bench { display: block; overflow-x: auto; }
+  table.reference:not(.team):not(.changes) td:not(.num) { min-width: 10em; }
+  table.reference:not(.team):not(.changes) tbody th:has(> code) { min-width: 10.5em; white-space: normal; overflow-wrap: anywhere; }
+  table.bench th[scope="row"] { min-width: 11em; }
+  table.bench td { white-space: nowrap; }
   :lang(en) .compare thead td, :lang(en) .compare tbody th[scope="row"] { width: 9.5em; }
 }
 @media print {
