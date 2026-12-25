@@ -23,6 +23,13 @@
   <div class="constraints">
     <label class="check"><input type="checkbox" name="open_weights" value="true">只用开放权重模型</label>
   </div>
+  <details class="workload">
+    <summary>只从我有的模型里配</summary>
+    <label class="field field-wide">
+      <span>每行一个或用逗号分隔。留空时从整个目录里选。</span>
+      <textarea name="models" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="claude-sonnet-5-6&#10;gpt-6.2-sol&#10;gemini-helium"></textarea>
+    </label>
+  </details>
 </form>
 <section id="team-output" aria-live="polite">
   <div class="empty"><h3>需要 JavaScript 来计算</h3><p>也可以调用接口：<code>GET /v1/teams?roles=planner,coder,extractor</code>，或 MCP 工具 <code>plan_agent_team</code>。</p></div>

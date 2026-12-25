@@ -8,10 +8,10 @@
   <title>{% block title %}{{ app_name }}{% endblock %}</title>
   <link rel="icon" href="{{ base }}/static/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="{{ base }}/static/fonts/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="{{ base }}/static/hub.css?v=5">
-  <script defer src="{{ base }}/static/engine.js?v=5"></script>
-  <script defer src="{{ base }}/static/hub.js?v=5"></script>
-  <script defer src="{{ base }}/static/desk.js?v=5"></script>
+  <link rel="stylesheet" href="{{ base }}/static/hub.css?v=6">
+  <script defer src="{{ base }}/static/engine.js?v=6"></script>
+  <script defer src="{{ base }}/static/hub.js?v=6"></script>
+  <script defer src="{{ base }}/static/desk.js?v=6"></script>
 </head>
 <body data-page="{{ page }}" data-base="{{ base }}" data-catalog="{{ catalog_url }}"{% if static_site %} data-static{% endif %}>
   <a class="skip" href="#main">跳到正文</a>
@@ -21,6 +21,7 @@
       <a href="{{ base }}/"{% if page == 'home' %} aria-current="page"{% endif %}>选型</a>
       <a href="{{ base }}/cost"{% if page == 'cost' %} aria-current="page"{% endif %}>算成本</a>
       <a href="{{ base }}/team"{% if page == 'team' %} aria-current="page"{% endif %}>配编队</a>
+      <a href="{{ base }}/route"{% if page == 'route' %} aria-current="page"{% endif %}>排主备</a>
       <a href="{{ base }}/lifecycle"{% if page == 'lifecycle' %} aria-current="page"{% endif %}>查下线</a>
       <a href="{{ base }}/models"{% if page in ('models', 'model', 'providers', 'provider') %} aria-current="page"{% endif %}>模型</a>
       <a href="{{ base }}/compare"{% if page == 'compare' %} aria-current="page"{% endif %}>对比</a>

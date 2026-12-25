@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}排主备 · {{ app_name }}{% endblock %}
+{% block main %}
+<header class="page-head">
+  <h1>排主备</h1>
+  <p class="lede">你手里已经有一组模型：公司批准的、网关里配好的、自己有密钥的。把它们贴进来，说出任务，这里告诉你先用哪个、出问题时依次回退到哪个，以及清单里哪些已经不能用了。只在你给的模型里排，不会推荐清单以外的。</p>
+</header>
+<form class="desk" id="route-form">
+  <label class="field field-wide">
+    <span>我能用的模型（每行一个，或用逗号分隔。API ID、网关写法如 <code>anthropic/claude-sonnet-5-6</code>、模型名都可以）</span>
+    <textarea name="models" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off">claude-sonnet-5-6
+gpt-6.2-sol
+gemini-helium
+deepseek-flash
+gpt-4.1</textarea>
+  </label>
+  <fieldset class="chips">
+    <legend>要做什么（可多选）</legend>
+    {% for item in finder %}
+    <label class="chip"><input type="checkbox" name="strength" value="{{ item.id }}"><span title="{{ item.description_zh }}">{{ item.zh }}</span></label>
+    {% endfor %}
+  </fieldset>
+  <fieldset class="segmented">
+    <legend>看重什么</legend>
+    {% for id, text in priorities.items() %}
+    <label><input type="radio" name="priority" value="{{ id }}"{% if id == 'balanced' %} checked{% endif %}><span>{{ text.label.zh }}</span></label>
+    {% endfor %}
+    <p class="segmented-rule" id="priority-rule">{{ priorities.balanced.rule.zh }}</p>
+  </fieldset>
+  <div class="constraints">
+    <label>上下文不少于
+      <select name="min_context">
+        <option value="">不限</option>
+        {% for value, label in [(200000, '20 万'), (500000, '50 万'), (1000000, '100 万')] %}
+        <option value="{{ value }}">{{ label }} tokens</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" name="vision" value="true">必须能看图</label>
+    <label class="check"><input type="checkbox" name="diversify" value="true" checked>每一步回退尽量换一家厂商</label>
+  </div>
+</form>
+<section id="route-output" aria-live="polite">
+  <div class="empty"><h3>需要 JavaScript 来计算</h3><p>也可以调用接口：<code>GET /v1/routes?models=claude-sonnet-5-6,gpt-6.2-sol&amp;strength=coding</code>，或 MCP 工具 <code>route_models</code>。</p></div>
+</section>
+{% endblock %}

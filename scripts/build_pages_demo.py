@@ -64,7 +64,7 @@ def main() -> None:
                 raise ValueError("Incomplete bootstrap catalog")
 
             write("index.html", get("/"))
-            for name in ("cost", "team", "lifecycle"):
+            for name in ("cost", "team", "route", "lifecycle"):
                 write(f"{name}/index.html", get(f"/{name}"))
             write("models/index.html", get("/models"))
             for version in versions:

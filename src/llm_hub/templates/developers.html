@@ -26,7 +26,12 @@
     <pre><code>import engine from "./engine.js";   // 从上面的地址下载
 const catalog = await (await fetch("{{ public_site }}/api/catalog.json")).json();
 const decision = engine.decide(catalog.models, ["coding", "agentic"], catalog.today, "balanced");
-console.log(decision.pick.id, decision.reasons, decision.fallbacks.map((item) => item.id));</code></pre>
+console.log(decision.pick.id, decision.reasons, decision.fallbacks.map((item) => item.id));
+
+// 只在自己有的模型里排主备
+const mine = ["anthropic/claude-sonnet-5-6", "gpt-6.2-sol", "gemini-helium"];
+const route = engine.route(catalog.models, mine, ["coding"], catalog.today, "balanced");
+console.log(route.primary.query, route.fallbacks.map((step) => step.query), route.excluded);</code></pre>
   </figure>
 </section>
 
@@ -62,7 +67,8 @@ console.log(decision.pick.id, decision.reasons, decision.fallbacks.map((item) =>
     <thead><tr><th scope="col">工具</th><th scope="col">做什么</th><th scope="col">主要参数</th></tr></thead>
     <tbody>
       <tr><th scope="row"><code>decide_model</code></th><td>给出一个模型、选它的规则和理由、更便宜或证据更强的替代，以及跨厂商的备用顺序</td><td><code>task</code>、<code>strengths</code>、<code>priority</code>、<code>input_tokens</code>、<code>output_tokens</code>、<code>requests</code></td></tr>
-      <tr><th scope="row"><code>plan_agent_team</code></th><td>给多智能体队伍的每个角色配模型，返回可直接加载的路由表</td><td><code>roles</code>、<code>priority</code>、<code>open_weights</code></td></tr>
+      <tr><th scope="row"><code>route_models</code></th><td>模型范围已经定了（手里有密钥的、网关里配好的）：先用哪个，依次回退到哪个。只在给定的模型里排，并指出其中已下线、不认识或不满足硬性要求的</td><td><code>models</code>、<code>task</code>、<code>strengths</code>、<code>priority</code>、<code>min_context</code>、<code>needs_image_input</code>、<code>diversify</code></td></tr>
+      <tr><th scope="row"><code>plan_agent_team</code></th><td>给多智能体队伍的每个角色配模型，返回可直接加载的路由表；传 <code>models</code> 时只从你有的模型里配</td><td><code>roles</code>、<code>priority</code>、<code>open_weights</code>、<code>models</code></td></tr>
       <tr><th scope="row"><code>estimate_cost</code></th><td>同一份用量在各模型上的月成本，自动套用价格档位</td><td><code>input_tokens</code>、<code>output_tokens</code>、<code>requests</code>、<code>cached_fraction</code></td></tr>
       <tr><th scope="row"><code>check_model</code></th><td>一个模型 ID 是否还有效、何时下线、官方建议换成什么</td><td><code>model</code></td></tr>
       <tr><th scope="row"><code>list_lifecycle</code></th><td>下线日历：即将下线和已经下线的模型</td><td><code>lang</code></td></tr>
@@ -86,7 +92,8 @@ console.log(decision.pick.id, decision.reasons, decision.fallbacks.map((item) =>
     <thead><tr><th scope="col">接口</th><th scope="col">用途</th></tr></thead>
     <tbody>
       <tr><th scope="row"><code>GET /v1/decisions</code></th><td>一个答案。<code>task</code> 或 <code>strength</code>，加 <code>priority</code>（<code>quality</code>、<code>balanced</code>、<code>budget</code>）和可选的用量</td></tr>
-      <tr><th scope="row"><code>GET /v1/teams</code></th><td>按角色配模型，<code>roles</code> 传逗号分隔的角色 ID，返回 <code>routing</code> 路由表</td></tr>
+      <tr><th scope="row"><code>GET /v1/routes</code></th><td>给你自己的模型排主备。<code>models</code> 传逗号分隔的模型 ID（最多 50 个），加 <code>task</code> 或 <code>strength</code>、<code>priority</code>。返回 <code>primary</code>、<code>fallbacks</code>、<code>excluded</code>，以及沿用你写法的 <code>routing</code></td></tr>
+      <tr><th scope="row"><code>GET /v1/teams</code></th><td>按角色配模型，<code>roles</code> 传逗号分隔的角色 ID，返回 <code>routing</code> 路由表；加 <code>models</code> 时只从这些模型里配</td></tr>
       <tr><th scope="row"><code>GET /v1/costs</code></th><td>用量在各模型上的月成本，从便宜到贵</td></tr>
       <tr><th scope="row"><code>GET /v1/check</code></th><td>检查一个模型 ID：<code>current</code>、<code>deprecated</code>、<code>retired</code>、<code>unverified</code> 或 <code>unknown</code></td></tr>
       <tr><th scope="row"><code>GET /v1/lifecycle</code></th><td>下线日历</td></tr>
@@ -109,6 +116,7 @@ console.log(decision.pick.id, decision.reasons, decision.fallbacks.map((item) =>
     </form>
     <p class="console-presets">
       <button class="link" type="button" data-path="/v1/teams?roles=planner,coder,reviewer,extractor&amp;lang=zh">四个角色的队伍</button>
+      <button class="link" type="button" data-path="/v1/routes?models=claude-sonnet-5-6,gpt-6.2-sol,gemini-helium,gpt-4.1&amp;strength=coding&amp;lang=zh">给我的四个模型排主备</button>
       <button class="link" type="button" data-path="/v1/check?model=gpt-4.1&amp;lang=zh">gpt-4.1 还能用吗</button>
       <button class="link" type="button" data-path="/v1/costs?input_tokens=3000&amp;output_tokens=1000&amp;requests=100000&amp;lang=zh">每月十万次请求的成本</button>
       <button class="link" type="button" data-path="/v1/models/claude-opus-5-6/profile?lang=zh">Claude Opus 5.6 画像</button>

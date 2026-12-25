@@ -10,13 +10,14 @@
 
 ![选型台：选择「代码工程」和「长程智能体」后给出一个答案、理由、替代和备用](docs/screenshots/home.png)
 
-## 它解决的四件事
+## 它解决的五件事
 
 | | 问题 | 做法 |
 | --- | --- | --- |
 | **选** | 模型太多，榜单只说谁最强，不说我的任务用谁 | [选型台](https://yunbaozhou.github.io/llm-hub/)给出一个答案和理由，可选质量优先、均衡或省钱优先 |
 | **算** | 单价比不出真实花费，分档、缓存、币种都会改变结果 | [算成本](https://yunbaozhou.github.io/llm-hub/cost/)按你的用量和适用档位算出每个模型的月成本 |
 | **配** | 多智能体系统让每个角色都用最贵的模型 | [配编队](https://yunbaozhou.github.io/llm-hub/team/)给每个角色单独配模型，生成带跨厂商备用的路由表 |
+| **排** | 模型范围已经定了（有密钥的、网关里配好的），主备顺序全凭感觉写 | [排主备](https://yunbaozhou.github.io/llm-hub/route/)只在你给的模型里排出首选和回退顺序，并指出其中已下线或不认识的 |
 | **换** | 模型一年多就被废弃，下线前才发现要迁移 | [查下线](https://yunbaozhou.github.io/llm-hub/lifecycle/)输入在用的 ID，得到状态、下线日期和官方替代 |
 
 答案怎么来的：先保留在售、近期核验过、满足硬约束的模型；优先有更多、更强证据的；证据相同时看 Epoch AI 的独立能力指数；要省钱时按你这份用量比价。备用模型一律来自其他厂商。规则是公开的纯函数，[Python](src/llm_hub/catalog/engine.py) 和 [JavaScript](src/llm_hub/static/engine.js) 各一份，由同一组用例保证结果一致。
@@ -49,6 +50,10 @@ LLM Hub 不给模型打分。每条长处只来自三类依据，并且都链接
 **查下线**：输入在用的模型 ID，得到状态、下线日期和替代。
 
 ![查下线页面](docs/screenshots/lifecycle.png)
+
+**排主备**：只在你给的模型里排出首选和回退顺序。
+
+![排主备页面](docs/screenshots/route.png)
 
 **模型画像**：长处与来源、规格、分档价格、各渠道的 API ID。
 
@@ -129,7 +134,8 @@ https://yunbaozhou.github.io/llm-hub/static/engine.js          决策引擎，�
 | 工具 | 用途 |
 | --- | --- |
 | `decide_model` | 一个答案：模型、规则、理由、替代和跨厂商备用 |
-| `plan_agent_team` | 给多智能体队伍的每个角色配模型，返回路由表 |
+| `route_models` | 给你自己的一组模型排主备：先用哪个，依次回退到哪个；不会选清单以外的 |
+| `plan_agent_team` | 给多智能体队伍的每个角色配模型，返回路由表；可限定只用你有的模型 |
 | `estimate_cost` | 同一份用量在各模型上的月成本 |
 | `check_model` | 一个模型 ID 是否还有效、何时下线、换成什么 |
 | `list_lifecycle` | 下线日历 |
@@ -148,6 +154,9 @@ https://yunbaozhou.github.io/llm-hub/static/engine.js          决策引擎，�
 # 这个任务该用哪个模型？
 curl "http://127.0.0.1:8000/v1/decisions?task=重构大型代码库&priority=balanced&lang=zh"
 
+# 我手里这几个模型，先用哪个、回退到哪个？
+curl "http://127.0.0.1:8000/v1/routes?models=claude-sonnet-5-6,gpt-6.2-sol,gemini-helium&strength=coding&lang=zh"
+
 # 四个角色的队伍怎么配？
 curl "http://127.0.0.1:8000/v1/teams?roles=planner,coder,reviewer,extractor&lang=zh"
 
@@ -164,7 +173,8 @@ curl "http://127.0.0.1:8000/v1/comparisons?models=gpt-6.2-sol,grok-4.7&lang=zh"
 | 接口 | 用途 |
 | --- | --- |
 | `GET /v1/decisions` | 一个答案。`priority` 取 `quality`、`balanced`、`budget`，可带用量 |
-| `GET /v1/teams` | 按角色配模型，返回 `routing` 路由表 |
+| `GET /v1/routes` | 给你自己的模型排主备，返回 `primary`、`fallbacks`、`excluded` 和 `routing` |
+| `GET /v1/teams` | 按角色配模型，返回 `routing` 路由表；`models` 限定可用模型 |
 | `GET /v1/costs` | 用量在各模型上的月成本 |
 | `GET /v1/check`、`/v1/lifecycle` | 检查模型 ID；下线日历 |
 | `GET /v1/catalog` | 整份目录，和数据文件相同 |
@@ -182,6 +192,7 @@ curl "http://127.0.0.1:8000/v1/comparisons?models=gpt-6.2-sol,grok-4.7&lang=zh"
 ## 数据来源与维护
 
 - **旗舰画像**放在 `src/llm_hub/data/flagships/`，每家厂商一个 JSON 文件，写明核验日期和来源。新增或修正模型见[数据指南](docs/flagship-data.md)。
+- **数据维护手册**：补录新模型、处理下线、复核到期记录的完整流程写在 [`ops/data-maintenance.md`](ops/data-maintenance.md)，任何编码智能体或人都可以照着执行；`scripts/maintenance_gate.py` 在推送前把关。
 - **独立实测**：GitHub Actions 每天下载 Epoch AI 的开放基准数据，匹配到目录里的模型并提交，随后重新发布站点；只收录许可允许再分发的数据。
 - **每日巡检与下架标准**：GitHub Actions 每天查找新发布的模型、到期需要复核的记录和临近下线的型号，汇总成一个 Issue；废弃和下线日期一到自动生效。规则见[数据运营](docs/data-operations.md)。
 - **自动采集**：调度器定期检查已登记的官方来源，流水线在发布前校验变更；空批次或数量异常减少的批次进入隔离区，单次抓取缺失不会让模型下线。按厂商标识设置 JSON 格式的 `LLM_HUB_PROVIDER_API_KEYS` 可接入受支持的模型列表接口。

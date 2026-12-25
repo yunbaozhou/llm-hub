@@ -73,6 +73,7 @@
     const extra = measured(model).map((item) => `${esc(item.name.replace(/ \(.*\)$/, ""))} ${fixed(item.score)}%`).join(" · ");
     return `<div><dt>独立能力指数</dt><dd><b>${fixed(model.index)}</b>${place ? `<small>在 ${board.length} 个有实测的在售模型中排第 ${place}。<a href="https://epoch.ai/eci" target="_blank" rel="noopener noreferrer">Epoch Capabilities Index</a></small>` : ""}${extra ? `<small>${extra}</small>` : ""}</dd></div>`;
   }
+  const listOf = (text) => [...new Set(text.split(/[\n,，;；]+/).map((item) => item.trim()).filter(Boolean))];
   const reasons = (list) => list.map((reason) => doc.texts.reasons[reason.code].zh.replace(/\{(\w+)\}/g, (_, key) => reason[key]));
   const notes = (cost) => (cost ? cost.notes.map((note) => doc.texts.cost_notes[note].zh) : []);
 
@@ -174,6 +175,10 @@
   function syncUrl(form) {
     const query = new URLSearchParams();
     for (const [key, value] of new FormData(form)) if (value !== "" && !(key === "priority" && value === "balanced")) query.append(key, value);
+    // A box that starts ticked and was cleared is recorded, so a reload does not tick it again.
+    for (const element of form.elements) {
+      if (element.type === "checkbox" && element.defaultChecked && !query.has(element.name)) query.append(element.name, "off");
+    }
     history.replaceState(null, "", `${location.pathname}${query.size ? `?${query}` : ""}`);
   }
   function restore(form) {
@@ -184,7 +189,7 @@
       if (!element.name || !query.has(element.name)) continue;
       const values = query.getAll(element.name).flatMap((value) => value.split(","));
       if (element.type === "checkbox" || element.type === "radio") element.checked = values.includes(element.value);
-      else if (values.length) element.value = values[0];
+      else element.value = query.get(element.name);
     }
   }
   function bind(form, render) {
@@ -230,7 +235,10 @@
       output.innerHTML = '<div class="empty"><h3>先选至少一个角色</h3><p>勾选队伍里实际存在的角色。</p></div>';
       return;
     }
-    const constraints = { open_weights: form.elements.open_weights.checked ? true : null };
+    const pool = listOf(form.elements.models.value);
+    const only = pool.length ? E.resolveSlugs(doc.models, pool) : null;
+    const missing = pool.filter((id) => !E.resolve(doc.models, id));
+    const constraints = { open_weights: form.elements.open_weights.checked ? true : null, only };
     const plan = E.planTeam(doc.models, roles, doc.today, constraints, null, form.elements.priority.value || null);
     const routing = { source: "LLM Hub", generated: doc.today, routes: {} };
     const rows = plan.map(({ role, decision }) => {
@@ -244,9 +252,64 @@
         <td>${decision.fallbacks.length ? decision.fallbacks.map((item) => `<a href="${href(`/models/${item.slug}`)}">${esc(item.name)}</a><small>${esc(item.provider_name)}</small>`).join("") : '<span class="muted">没有其他厂商的候选</span>'}</td></tr>`;
     });
     const json = JSON.stringify(routing, null, 2);
-    output.innerHTML = `<header class="section-head"><h2>${roles.length} 个角色的配置</h2><p>每个角色单独决策。备用模型优先取其他厂商里同样符合要求的。</p></header>
+    output.innerHTML = `${missing.length ? `<p class="notice">目录里没有找到：${missing.map(esc).join("、")}。其余 ${only.length} 个模型参与配置。</p>` : ""}<header class="section-head"><h2>${roles.length} 个角色的配置</h2><p>每个角色单独决策。备用模型优先取其他厂商里同样符合要求的${only ? "；只在你给的模型里选" : ""}。</p></header>
       <div class="table-scroll"><table class="reference team"><thead><tr><th scope="col">角色</th><th scope="col">用这个模型</th><th scope="col">为什么</th><th scope="col">不可用时</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>
       <header class="section-head section-head-gap"><h2>路由表</h2><p>角色到模型的映射，带备用顺序。可以直接放进你的智能体框架配置。</p></header>
+      <figure class="snippet-wide"><pre><code>${esc(json)}</code></pre><button class="copy" type="button" data-copy="${esc(json)}">复制 JSON</button></figure>`;
+  }
+
+  /* ---- Route: order the caller's own models ----------------------------- */
+  function renderRoute(form, output) {
+    const text = doc.texts.route;
+    const ids = listOf(form.elements.models.value);
+    const priority = doc.priorities.find((item) => item.id === (form.elements.priority.value || "balanced"));
+    $("#priority-rule").textContent = priority.rule.zh;
+    if (!ids.length) {
+      output.innerHTML = '<div class="empty"><h3>先贴入你能用的模型</h3><p>每行一个模型 ID。</p></div>';
+      return;
+    }
+    const wanted = $$('input[name="strength"]:checked', form).map((input) => input.value);
+    const constraints = {
+      min_context: Number(form.elements.min_context.value) || null,
+      inputs: form.elements.vision.checked ? ["image"] : [],
+    };
+    const result = E.route(doc.models, ids, wanted, doc.today, priority.id, constraints, null, form.elements.diversify.checked);
+    const excluded = result.excluded.length
+      ? `<header class="section-head section-head-gap"><h2>没有排进来的</h2><p>这些不会出现在路由里。</p></header><ul class="side-list excluded">${result.excluded
+          .map((item) => {
+            const why = text.excluded[item.reason].zh.replace("{unmet}", (item.unmet || []).map((name) => text.constraints[name].zh).join("、"));
+            const next = item.reason === "retired" && item.replaced_by ? ` 官方建议改用 <code>${esc(item.replaced_by)}</code>。` : "";
+            return `<li><span class="side-label"><code>${esc(item.query)}</code></span><span>${item.model ? `<a href="${href(`/models/${item.model.slug}`)}">${esc(item.model.name)}</a>：` : ""}${esc(why)}${next}</span></li>`;
+          })
+          .join("")}</ul>`
+      : "";
+    if (!result.primary) {
+      output.innerHTML = `<div class="empty"><h3>清单里没有可用的模型</h3><p>${esc(reasons(result.reasons).join(""))}</p></div>${excluded}`;
+      return;
+    }
+    const steps = [result.primary, ...result.fallbacks];
+    const warnings = result.warnings
+      .map((item) => {
+        const add = result.suggestion ? ` 可以加一个其他厂商的，例如 <a href="${href(`/models/${result.suggestion.slug}`)}">${esc(result.suggestion.name)}</a>（<code>${esc(result.suggestion.id)}</code>）。` : "";
+        return `<p class="notice">${esc(text.warnings[item.code].zh)}${add}</p>`;
+      })
+      .join("");
+    const rows = steps
+      .map((step, order) => {
+        const model = bySlug(step.slug);
+        const flags = step.flags.map((flag) => `<small>${esc(text.flags[flag].zh)}${flag === "deprecated" && step.retires ? ` ${esc(step.retires)} 下线。` : ""}</small>`).join("");
+        return `<tr><th scope="row">${order ? `备用 ${order}` : "<b>首选</b>"}</th>
+          <td><a class="team-pick" href="${href(`/models/${step.slug}`)}">${esc(step.name)}</a><small>${esc(step.provider_name)} · <code>${esc(step.query)}</code></small>${claims(step.matched, false)}${flags}</td>
+          <td class="num">${model.index == null ? '<span class="muted">未实测</span>' : fixed(model.index)}</td>
+          <td class="num">${step.cost ? `${money(step.cost.monthly_usd)} / 月` : '<span class="muted">价格未收录</span>'}</td></tr>`;
+      })
+      .join("");
+    const routing = { source: "LLM Hub", generated: doc.today, primary: result.primary.query, fallbacks: result.fallbacks.map((step) => step.query) };
+    const json = JSON.stringify(routing, null, 2);
+    output.innerHTML = `${warnings}<header class="section-head"><h2>先用 ${esc(result.primary.name)}</h2><p>${esc(priority.label.zh)}：${esc(reasons(result.reasons).join(""))}${form.elements.diversify.checked ? "每一步回退尽量换一家厂商，已废弃的排在最后。" : "已废弃的排在最后。"}</p></header>
+      <div class="table-scroll"><table class="reference team"><thead><tr><th scope="col">顺序</th><th scope="col">模型</th><th scope="col">能力指数</th><th scope="col">参考用量</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${excluded}
+      <header class="section-head section-head-gap"><h2>路由配置</h2><p>沿用你自己的写法，可以直接放进网关或路由器的主备配置。</p></header>
       <figure class="snippet-wide"><pre><code>${esc(json)}</code></pre><button class="copy" type="button" data-copy="${esc(json)}">复制 JSON</button></figure>`;
   }
 
@@ -317,6 +380,7 @@
     home: () => bind($("#desk-form"), () => renderDesk($("#desk-form"), $("#answer"))),
     cost: () => bind($("#cost-form"), () => renderCost($("#cost-form"), $("#cost-output"))),
     team: () => bind($("#team-form"), () => renderTeam($("#team-form"), $("#team-output"))),
+    route: () => bind($("#route-form"), () => renderRoute($("#route-form"), $("#route-output"))),
     lifecycle: () => {
       const form = $("#check-form");
       restore(form);

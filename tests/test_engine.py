@@ -331,7 +331,7 @@ def test_decision_endpoints_explain_themselves(client: TestClient) -> None:
     calendar = client.get("/v1/lifecycle").json()["data"]
     assert calendar[0]["days_left"] >= 0 and any(row["status"] == "retired" for row in calendar)
 
-    for path in ("/cost", "/team", "/lifecycle"):
+    for path in ("/cost", "/team", "/route", "/lifecycle"):
         assert client.get(path).status_code == 200
 
 

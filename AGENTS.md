@@ -14,6 +14,8 @@ Application code lives under `src/llm_hub/`: keep HTTP contracts in `api/`, publ
 - `uv run llm-hub mcp` serves the catalog to an MCP client over stdio; the web service serves the same tools at `/mcp`.
 - `uv run llm-hub derive-strengths` rebuilds rule-derived and benchmark-ranked strengths.
 - `uv run llm-hub watch` reports new releases, records due for re-verification and retirements ahead; `uv run llm-hub lifecycle` applies deprecation notices from `data/lifecycle/`. See `docs/data-operations.md`.
+- `uv run llm-hub sync-measurements` refreshes independent measurements from Epoch AI's open data.
+- Catalog upkeep follows `ops/data-maintenance.md`; run `uv run python scripts/maintenance_gate.py` before pushing a data update.
 - `uv run uvicorn llm_hub.main:app --reload` starts the local service.
 - `uv run pytest` runs tests; `uv run ruff check .` and `uv run mypy src` run static checks.
 - `docker compose up --build` starts PostgreSQL, Redis, API, worker, and scheduler.

@@ -15,13 +15,14 @@ People use it on the web; agents use the same rules through data files, MCP and 
 
 The web interface is in Chinese. The data files, API and MCP tools answer in English or Chinese.
 
-## Four decisions it takes off your hands
+## Five decisions it takes off your hands
 
 | | Problem | What you get |
 | --- | --- | --- |
 | **Decide** | Too many models; leaderboards say who is best, not what fits your task | One answer with reasons, by quality, balance or budget |
 | **Cost** | Per-token prices hide real spend: tiers, caching and currencies change it | Monthly cost of your workload on every model, with the tier that applies |
 | **Staff** | Multi-agent systems overspend by giving every role the largest model | A model per role and a routing table with cross-provider fallbacks |
+| **Route** | Your set of models is fixed (your keys, your gateway) and the fallback order is written by gut feel | A primary and an ordered fallback chain from your own list, with retired or unknown ids called out |
 | **Check** | Models are deprecated roughly every year and migrations come as a surprise | Status, retirement date and the official replacement for the id you use |
 
 How an answer is reached: keep models that are in service, recently verified and within your
@@ -65,6 +66,10 @@ coverage and known gaps. Prices and availability move fast: confirm with the pro
 **Lifecycle check**: status, retirement date and replacement for the model id you use.
 
 ![The lifecycle page](docs/screenshots/lifecycle.png)
+
+**Route**: a primary and fallback order from your own list of models.
+
+![The route page](docs/screenshots/route.png)
 
 **Model profile**: strengths with sources, specs, price tiers and API ids per channel.
 
@@ -148,7 +153,8 @@ Or run it over stdio without the web service. The first start loads the bundled 
 | Tool | Use |
 | --- | --- |
 | `decide_model` | One answer: the model, the rule, the reasons, alternatives and cross-provider fallbacks |
-| `plan_agent_team` | A model for each role of a multi-agent team, returned as a routing table |
+| `route_models` | Order your own set of models: which to call first and the fallback order; never picks outside the list |
+| `plan_agent_team` | A model for each role of a multi-agent team, returned as a routing table; can be limited to the models you have |
 | `estimate_cost` | Monthly cost of one workload on every model |
 | `check_model` | Whether a model id is still valid, when it retires and what replaces it |
 | `list_lifecycle` | The retirement calendar |
@@ -168,6 +174,9 @@ resources `llmhub://strengths` and `llmhub://models/{model}` and the prompt `cho
 # Which model fits this task?
 curl "http://127.0.0.1:8000/v1/decisions?task=refactor%20a%20large%20codebase&priority=balanced"
 
+# Of the models I have, which first and which as fallbacks?
+curl "http://127.0.0.1:8000/v1/routes?models=claude-sonnet-5-6,gpt-6.2-sol,gemini-helium&strength=coding"
+
 # How should a four-role team be staffed?
 curl "http://127.0.0.1:8000/v1/teams?roles=planner,coder,reviewer,extractor"
 
@@ -184,7 +193,8 @@ curl "http://127.0.0.1:8000/v1/comparisons?models=gpt-6.2-sol,grok-4.7"
 | Endpoint | Use |
 | --- | --- |
 | `GET /v1/decisions` | One answer. `priority` is `quality`, `balanced` or `budget`; a workload is optional |
-| `GET /v1/teams` | A model per role, with a `routing` table |
+| `GET /v1/routes` | Order your own models: `primary`, `fallbacks`, `excluded` and a `routing` block |
+| `GET /v1/teams` | A model per role, with a `routing` table; `models` limits the pool |
 | `GET /v1/costs` | Monthly cost of a workload on every model |
 | `GET /v1/check`, `/v1/lifecycle` | Check a model id; the retirement calendar |
 | `GET /v1/catalog` | The whole catalog, identical to the data file |
@@ -208,6 +218,7 @@ and types, and `/llms.txt` for an index written for agents.
 - **Flagship profiles** live in `src/llm_hub/data/flagships/`, one JSON file per provider, each
   naming its verification date and sources. To add or correct a model, follow the
   [data guide](docs/flagship-data.md).
+- **Maintenance runbook**: the full procedure for adding new models, handling retirements and re-verifying records is in [`ops/data-maintenance.md`](ops/data-maintenance.md); any coding agent or person can follow it, and `scripts/maintenance_gate.py` guards the push.
 - **Independent measurements**: a GitHub Actions job downloads Epoch AI's open benchmark data every day, matches it to catalog models, commits the result and republishes the site. Only data whose licence allows redistribution is included.
 - **Daily watch and retirement rules**: a GitHub Actions job looks for new releases, records
   due for re-verification and retirements ahead, and keeps one issue up to date. Deprecation

@@ -24,7 +24,7 @@ def test_pages_site_is_self_contained(
     home = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert "直接给你答案" in home and 'id="desk-form"' in home
     assert 'data-catalog="/llm-hub/api/catalog.json"' in home
-    for name in ("cost", "team", "lifecycle"):
+    for name in ("cost", "team", "route", "lifecycle"):
         assert (tmp_path / name / "index.html").exists()
     assert (tmp_path / "models" / "openai-gpt-6-2-sol" / "index.html").exists()
     assert (tmp_path / "models" / "openai-gpt-4-1-mini" / "index.html").exists()

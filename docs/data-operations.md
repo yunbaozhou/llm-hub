@@ -134,3 +134,16 @@ uv run llm-hub sync-measurements            # 下载、匹配、写入
 uv run llm-hub sync-measurements --check    # 只报告，不写文件
 uv run llm-hub sync-measurements --archive benchmark_data.zip --describe
 ```
+
+## 维护任务的逻辑在仓库里
+
+补录新模型、处理下线、复核到期记录的完整流程写在 [`ops/data-maintenance.md`](../ops/data-maintenance.md)。它是唯一依据：定时任务的提示词只有一句「克隆仓库，阅读并严格执行这份手册」，所以换一个平台执行时不需要搬运任何逻辑，要调整流程也只改这一个文件。
+
+确定性的部分是命令，不依赖执行者的判断：
+
+| 步骤 | 命令 |
+| --- | --- |
+| 生成待办清单 | `uv run llm-hub watch --json worklist.json --markdown worklist.md` |
+| 推送前把关 | `uv run python scripts/maintenance_gate.py` |
+
+把关脚本检查三件事：改动只落在 `data/flagships`、`data/lifecycle` 和 `docs/evolution-log.md`；数据文件能完整载入一个全新的数据库；全部测试通过。任何一项不通过都以非零状态退出。

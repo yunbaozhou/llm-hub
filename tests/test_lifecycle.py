@@ -139,3 +139,43 @@ def test_watch_lists_measured_models_the_catalog_lacks(client: TestClient) -> No
         report.has_findings
         and "| Newcomer | Stronger New | 2026-12-02 | 170.0 |" in report.as_markdown()
     )
+
+
+def test_maintenance_gate_only_allows_data_files() -> None:
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).parent.parent / "scripts" / "maintenance_gate.py"
+    spec = importlib.util.spec_from_file_location("maintenance_gate", path)
+    assert spec and spec.loader
+    gate = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gate)
+
+    assert (
+        gate.disallowed(
+            [
+                "src/llm_hub/data/flagships/openai.json",
+                "src/llm_hub/data/lifecycle/google.json",
+                "docs/evolution-log.md",
+                "worklist.json",
+            ]
+        )
+        == []
+    )
+    assert gate.disallowed(
+        [
+            "src/llm_hub/data/flagships/openai.json",
+            "src/llm_hub/catalog/engine.py",
+            "src/llm_hub/data/measurements/epoch.json",
+            ".github/workflows/ci.yml",
+            "src/llm_hub/data/flagships/nested/x.json",
+        ]
+    ) == [
+        ".github/workflows/ci.yml",
+        "src/llm_hub/catalog/engine.py",
+        "src/llm_hub/data/flagships/nested/x.json",
+        "src/llm_hub/data/measurements/epoch.json",
+    ]
+    runbook = (Path(__file__).parent.parent / "ops" / "data-maintenance.md").read_text("utf-8")
+    assert "scripts/maintenance_gate.py" in runbook
+    assert all(rule in runbook for rule in gate.ALLOWED)

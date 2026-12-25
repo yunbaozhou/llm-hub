@@ -201,6 +201,16 @@ def team_page(request: Request) -> HTMLResponse:
     return render(request, "team.html", roles=list(AGENT_ROLES.values()))
 
 
+@router.get("/route", response_class=HTMLResponse)
+def route_page(request: Request) -> HTMLResponse:
+    return render(
+        request,
+        "route.html",
+        finder=[DIMENSIONS[item] for item in FINDER_DIMENSIONS],
+        priorities=PRIORITY_TEXT,
+    )
+
+
 @router.get("/lifecycle", response_class=HTMLResponse)
 def lifecycle_page(request: Request, service: IntelService = Depends(intel)) -> HTMLResponse:
     document = service.catalog()
@@ -365,20 +375,27 @@ def llms_txt(service: IntelService = Depends(intel)) -> str:
 - [One model]({site}/api/models/gpt-6.2-sol.json): keyed by API model id
 - [Lifecycle calendar]({site}/api/lifecycle.json): deprecated and retired models, replacements
 - [Decision engine]({site}/static/engine.js): dependency-free JavaScript; with the catalog
-  file it reproduces every answer offline (`decide`, `planTeam`, `costTable`, `check`)
+  file it reproduces every answer offline (`decide`, `route`, `planTeam`, `costTable`,
+  `check`)
 
 ## MCP
 
 - Local (stdio, ships its own data): `uvx --from git+https://github.com/yunbaozhou/llm-hub llm-hub mcp`
 - Remote (Streamable HTTP) when you run the service: {base}/mcp
-- Tools: decide_model, plan_agent_team, estimate_cost, check_model, list_lifecycle,
-  recommend_models, get_model, compare_models, search_models, list_strengths, list_changes
+- Tools: decide_model, route_models, plan_agent_team, estimate_cost, check_model,
+  list_lifecycle, recommend_models, get_model, compare_models, search_models,
+  list_strengths, list_changes
+- route_models is for a fixed set of models (your keys, your gateway): it returns which to
+  call first and the order to fall back in, and never picks outside the list.
 
 ## REST (when you run the service)
 
 - [Decide]({base}/v1/decisions?task=refactor%20a%20large%20codebase&priority=balanced):
   priority is quality, balanced or budget; add input_tokens, output_tokens, requests
-- [Agent team]({base}/v1/teams?roles=planner,coder,reviewer): roles are {roles}
+- [Order your own models]({base}/v1/routes?models=claude-sonnet-5-6,gpt-6.2-sol&strength=coding):
+  primary, ordered fallbacks, excluded ids with reasons, and a routing block in your spelling
+- [Agent team]({base}/v1/teams?roles=planner,coder,reviewer): roles are {roles}; add
+  models=... to staff the team only from the models you have
 - [Costs]({base}/v1/costs?input_tokens=3000&output_tokens=1000&requests=100000)
 - [Check a model id]({base}/v1/check?model=gpt-4.1)
 - [Lifecycle]({base}/v1/lifecycle)
@@ -397,7 +414,9 @@ def llms_txt(service: IntelService = Depends(intel)) -> str:
 3. quality: break ties with the independent Epoch Capabilities Index.
    balanced: the cheapest of the top third by evidence and index.
    budget: the cheapest that meets every requirement, priced for your workload.
-4. Fallbacks always come from other providers.
+4. Fallbacks always come from other providers. When you give your own list (`route`),
+   every usable model gets a place, each fallback step changes provider while one is left,
+   and deprecated models go last.
 
 ## Strength ids
 
