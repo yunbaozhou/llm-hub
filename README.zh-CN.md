@@ -10,15 +10,17 @@
 
 ![选型台：选择「代码工程」和「长程智能体」后给出一个答案、理由、替代和备用](docs/screenshots/home.png)
 
+网页有中文和[英文](https://yunbaozhou.github.io/llm-hub/en/)两个版本。数据文件、接口、MCP 工具和命令行都可以用任一种语言回答。
+
 ## 它解决的五件事
 
 | | 问题 | 做法 |
 | --- | --- | --- |
 | **选** | 模型太多，榜单只说谁最强，不说我的任务用谁 | [选型台](https://yunbaozhou.github.io/llm-hub/)给出一个答案和理由，可选质量优先、均衡或省钱优先 |
-| **算** | 单价比不出真实花费，分档、缓存、币种都会改变结果 | [算成本](https://yunbaozhou.github.io/llm-hub/cost/)按你的用量和适用档位算出每个模型的月成本 |
+| **算** | 单价比不出真实花费，分档、缓存、币种都会改变结果 | [算成本](https://yunbaozhou.github.io/llm-hub/cost/)按你的用量和适用档位算出每个模型的月成本，踩到或接近价格台阶时给出提醒 |
 | **配** | 多智能体系统让每个角色都用最贵的模型 | [配编队](https://yunbaozhou.github.io/llm-hub/team/)给每个角色单独配模型，生成带跨厂商备用的路由表 |
-| **排** | 模型范围已经定了（有密钥的、网关里配好的），主备顺序全凭感觉写 | [排主备](https://yunbaozhou.github.io/llm-hub/route/)只在你给的模型里排出首选和回退顺序，并指出其中已下线或不认识的 |
-| **换** | 模型一年多就被废弃，下线前才发现要迁移 | [查下线](https://yunbaozhou.github.io/llm-hub/lifecycle/)输入在用的 ID，得到状态、下线日期和官方替代 |
+| **排** | 模型范围已经定了（有密钥的、网关里配好的），主备顺序全凭感觉写 | [排主备](https://yunbaozhou.github.io/llm-hub/route/)只在你给的模型里排出首选和回退顺序，指出其中已下线或不认识的，并直接生成 LiteLLM、OpenRouter、Vercel AI SDK、Portkey、LangChain、Pydantic AI 的配置 |
+| **换** | 模型一年多就被废弃，下线前才发现要迁移 | [查下线](https://yunbaozhou.github.io/llm-hub/lifecycle/)输入在用的 ID，得到状态、下线日期、官方替代，以及换过去会变什么：单价、月成本、上限、失去的输入类型和接口能力 |
 
 答案怎么来的：先保留在售、近期核验过、满足硬约束的模型；优先有更多、更强证据的；证据相同时看 Epoch AI 的独立能力指数；要省钱时按你这份用量比价。备用模型一律来自其他厂商。规则是公开的纯函数，[Python](src/llm_hub/catalog/engine.py) 和 [JavaScript](src/llm_hub/static/engine.js) 各一份，由同一组用例保证结果一致。
 
@@ -34,7 +36,7 @@ LLM Hub 不给模型打分。每条长处只来自三类依据，并且都链接
 
 没有标记表示目录里没有这方面的证据，不代表模型做不到。每条记录还带新鲜度：超过一年未核验的记录会明确提示，并且默认不参与推荐。
 
-**当前数据**：11 家厂商的 27 个在售模型，另有历史记录供查询和迁移。独立实测来自 [Epoch AI Benchmarking Hub](https://epoch.ai/benchmarks)（CC BY 4.0），每天自动同步；厂商说明和价格来自官方文档，核验日期见每条记录。覆盖范围和已知缺口见[数据指南](docs/flagship-data.md)。价格和可用性变化很快，下单前请以厂商文档为准。
+**当前数据**：11 家厂商的 32 个在售模型，另有历史记录供查询和迁移。独立实测来自 [Epoch AI Benchmarking Hub](https://epoch.ai/benchmarks)（CC BY 4.0），每天自动同步；厂商说明和价格来自官方文档，核验日期见每条记录。覆盖范围和已知缺口见[数据指南](docs/flagship-data.md)。价格和可用性变化很快，下单前请以厂商文档为准。
 
 <details>
 <summary>更多截图</summary>
@@ -97,16 +99,47 @@ uv run uvicorn llm_hub.main:app --reload
 
 ## 接入智能体
 
+**命令行（只需要 Node 20 以上，不用部署）。** 和网页同一套规则，读取本站每天发布的目录，在你的机器上计算：
+
+```sh
+npx -y github:yunbaozhou/llm-hub check gpt-4.1 --lang zh     # 这个 ID 还能用吗，换过去会变什么
+npx -y github:yunbaozhou/llm-hub decide --task "重构大型代码库" --budget 50 --lang zh
+npx -y github:yunbaozhou/llm-hub route claude-sonnet-5-6 gpt-6.2-sol gemini-helium --strength coding --export litellm
+npx -y github:yunbaozhou/llm-hub scan .                      # 找出代码里已废弃或已下线的模型 ID
+```
+
+每个命令都支持 `--json` 和 `--lang zh`。扫描器也是一个 GitHub Action，发现已下线的 ID 就让检查失败（详见 [`bin/README.md`](bin/README.md)）：
+
+```yaml
+- uses: yunbaozhou/llm-hub@main
+  with:
+    fail-within-days: 30
+```
+
+编码智能体可以加载 [`skills/llm-hub/SKILL.md`](skills/llm-hub/SKILL.md)，它说明什么时候该来查：写下模型 ID 之前、选模型的时候、估算成本的时候。
+
 **数据文件（零依赖）。** 整份目录是一个 JSON 文件，随站点发布，每天更新，不需要密钥：
 
 ```text
 https://yunbaozhou.github.io/llm-hub/api/catalog.json          全部模型、证据、价格、生命周期、角色与规则文本
 https://yunbaozhou.github.io/llm-hub/api/models/{api-id}.json  单个模型
 https://yunbaozhou.github.io/llm-hub/api/lifecycle.json        下线日历
+https://yunbaozhou.github.io/llm-hub/api/changes.json          变更记录：模型新增、移除、废弃、调价
+https://yunbaozhou.github.io/llm-hub/feed.xml                  同一份变更记录的 Atom 订阅源
 https://yunbaozhou.github.io/llm-hub/static/engine.js          决策引擎，配合目录文件可离线复算全部答案
 ```
 
 **MCP。**
+
+什么都不用装，以 stdio 运行，读取已发布的目录：
+
+```json
+{
+  "mcpServers": {
+    "llm-hub": { "command": "npx", "args": ["-y", "github:yunbaozhou/llm-hub", "mcp"] }
+  }
+}
+```
 
 服务启动后，MCP 端点是 `http://127.0.0.1:8000/mcp`（Streamable HTTP）：
 
@@ -134,10 +167,10 @@ https://yunbaozhou.github.io/llm-hub/static/engine.js          决策引擎，�
 | 工具 | 用途 |
 | --- | --- |
 | `decide_model` | 一个答案：模型、规则、理由、替代和跨厂商备用 |
-| `route_models` | 给你自己的一组模型排主备：先用哪个，依次回退到哪个；不会选清单以外的 |
+| `route_models` | 给你自己的一组模型排主备：先用哪个，依次回退到哪个；不会选清单以外的；传 `export` 时同时返回网关配置 |
 | `plan_agent_team` | 给多智能体队伍的每个角色配模型，返回路由表；可限定只用你有的模型 |
 | `estimate_cost` | 同一份用量在各模型上的月成本 |
-| `check_model` | 一个模型 ID 是否还有效、何时下线、换成什么 |
+| `check_model` | 一个模型 ID 是否还有效、何时下线、换成什么，以及换过去会变什么 |
 | `list_lifecycle` | 下线日历 |
 | `recommend_models` | 按任务或长处列出候选，可加上下文、模态、开放权重、价格等硬约束 |
 | `get_model` | 一个模型的完整画像，`model` 可以直接传 API ID |
@@ -146,7 +179,7 @@ https://yunbaozhou.github.io/llm-hub/static/engine.js          决策引擎，�
 | `list_strengths` | 长处维度、依据类型和基准的定义 |
 | `list_changes` | 最近的目录变更 |
 
-所有工具只读，接受 `lang`（`en` 或 `zh`）。另有资源 `llmhub://strengths`、`llmhub://models/{model}` 和提示模板 `choose_model`。
+所有工具只读，接受 `lang`（`en` 或 `zh`）。npx 版提供其中 9 个（没有 `recommend_models`、`compare_models`、`list_changes`）。另有资源 `llmhub://strengths`、`llmhub://models/{model}` 和提示模板 `choose_model`。
 
 ## REST 接口
 
@@ -173,10 +206,10 @@ curl "http://127.0.0.1:8000/v1/comparisons?models=gpt-6.2-sol,grok-4.7&lang=zh"
 | 接口 | 用途 |
 | --- | --- |
 | `GET /v1/decisions` | 一个答案。`priority` 取 `quality`、`balanced`、`budget`，可带用量 |
-| `GET /v1/routes` | 给你自己的模型排主备，返回 `primary`、`fallbacks`、`excluded` 和 `routing` |
+| `GET /v1/routes` | 给你自己的模型排主备，返回 `primary`、`fallbacks`、`excluded` 和 `routing`；加 `export=litellm`（或 `openrouter`、`vercel`、`portkey`、`langchain`、`pydantic-ai`）同时返回可粘贴的配置 |
 | `GET /v1/teams` | 按角色配模型，返回 `routing` 路由表；`models` 限定可用模型 |
 | `GET /v1/costs` | 用量在各模型上的月成本 |
-| `GET /v1/check`、`/v1/lifecycle` | 检查模型 ID；下线日历 |
+| `GET /v1/check`、`/v1/lifecycle` | 检查模型 ID，附 `migration` 迁移说明；下线日历 |
 | `GET /v1/catalog` | 整份目录，和数据文件相同 |
 | `GET /v1/recommendations` | 为任务列出候选。返回值里的 `method` 说明排序规则 |
 | `GET /v1/models/{id}/profile` | 模型画像：长处与来源、API ID、上下文、价格、新鲜度 |
@@ -192,6 +225,7 @@ curl "http://127.0.0.1:8000/v1/comparisons?models=gpt-6.2-sol,grok-4.7&lang=zh"
 ## 数据来源与维护
 
 - **旗舰画像**放在 `src/llm_hub/data/flagships/`，每家厂商一个 JSON 文件，写明核验日期和来源。新增或修正模型见[数据指南](docs/flagship-data.md)。
+- **变更记录**：每次构建都把新目录和已发布的目录逐个模型比对，把不一样的地方（新增、移除、状态、下线日期、官方替代、价格、上下文窗口）记进 `api/changes.json`、Atom 订阅源和[变更页](https://yunbaozhou.github.io/llm-hub/changes/)。
 - **数据维护手册**：补录新模型、处理下线、复核到期记录的完整流程写在 [`ops/data-maintenance.md`](ops/data-maintenance.md)，任何编码智能体或人都可以照着执行；`scripts/maintenance_gate.py` 在推送前把关。
 - **独立实测**：GitHub Actions 每天下载 Epoch AI 的开放基准数据，匹配到目录里的模型并提交，随后重新发布站点；只收录许可允许再分发的数据。
 - **每日巡检与下架标准**：GitHub Actions 每天查找新发布的模型、到期需要复核的记录和临近下线的型号，汇总成一个 Issue；废弃和下线日期一到自动生效。规则见[数据运营](docs/data-operations.md)。

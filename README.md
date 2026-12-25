@@ -13,17 +13,17 @@ People use it on the web; agents use the same rules through data files, MCP and 
 
 ![The decision desk answering a request for software engineering and long-horizon agents with one model, reasons, alternatives and fallbacks](docs/screenshots/home.png)
 
-The web interface is in Chinese. The data files, API and MCP tools answer in English or Chinese.
+The web interface is in Chinese and in [English](https://yunbaozhou.github.io/llm-hub/en/). The data files, API, MCP tools and command line answer in either language.
 
 ## Five decisions it takes off your hands
 
 | | Problem | What you get |
 | --- | --- | --- |
 | **Decide** | Too many models; leaderboards say who is best, not what fits your task | One answer with reasons, by quality, balance or budget |
-| **Cost** | Per-token prices hide real spend: tiers, caching and currencies change it | Monthly cost of your workload on every model, with the tier that applies |
+| **Cost** | Per-token prices hide real spend: tiers, caching and currencies change it | Monthly cost of your workload on every model, with the tier that applies and a warning when a request sits on or near a price step |
 | **Staff** | Multi-agent systems overspend by giving every role the largest model | A model per role and a routing table with cross-provider fallbacks |
-| **Route** | Your set of models is fixed (your keys, your gateway) and the fallback order is written by gut feel | A primary and an ordered fallback chain from your own list, with retired or unknown ids called out |
-| **Check** | Models are deprecated roughly every year and migrations come as a surprise | Status, retirement date and the official replacement for the id you use |
+| **Route** | Your set of models is fixed (your keys, your gateway) and the fallback order is written by gut feel | A primary and an ordered fallback chain from your own list, with retired or unknown ids called out, ready to paste as LiteLLM, OpenRouter, Vercel AI SDK, Portkey, LangChain or Pydantic AI configuration |
+| **Check** | Models are deprecated roughly every year and migrations come as a surprise | Status, retirement date and the official replacement for the id you use, and what moving to it changes: price, monthly cost, limits, inputs and features |
 
 How an answer is reached: keep models that are in service, recently verified and within your
 hard constraints; prefer more and stronger evidence; break ties with Epoch AI's independent
@@ -46,7 +46,7 @@ No mark means the catalog holds no evidence for that strength, not that the mode
 Every record also carries a freshness state. Records not verified for over a year are flagged
 and left out of recommendations by default.
 
-**Current data**: 27 models in service from 11 providers, plus historical records for lookups
+**Current data**: 32 models in service from 11 providers, plus historical records for lookups
 and migrations. Independent measurements come from the [Epoch AI Benchmarking Hub](https://epoch.ai/benchmarks)
 (CC BY 4.0) and sync automatically every day; provider statements and prices come from official
 documentation and carry a verification date. See the [data guide](docs/flagship-data.md) for
@@ -115,6 +115,28 @@ run `uv run alembic upgrade head` first.
 
 ## Connect an agent
 
+**Command line (Node 20 or later, nothing to deploy).** The same rules as the site, run on
+your machine over the catalog the site publishes every day:
+
+```sh
+npx -y github:yunbaozhou/llm-hub check gpt-4.1     # still safe to call? what does moving change?
+npx -y github:yunbaozhou/llm-hub decide --task "refactor a large codebase" --budget 50
+npx -y github:yunbaozhou/llm-hub route claude-sonnet-5-6 gpt-6.2-sol gemini-helium --strength coding --export litellm
+npx -y github:yunbaozhou/llm-hub scan .            # deprecated or retired model ids in your code
+```
+
+Every command takes `--json` and `--lang zh`. The scanner is also a GitHub Action that fails a
+check when a retired id is found (see [`bin/README.md`](bin/README.md)):
+
+```yaml
+- uses: yunbaozhou/llm-hub@main
+  with:
+    fail-within-days: 30
+```
+
+Coding agents can load [`skills/llm-hub/SKILL.md`](skills/llm-hub/SKILL.md), which tells them
+when to look here: before writing a model id, when choosing a model, when estimating cost.
+
 **Data files (no dependencies).** The whole catalog is one JSON file published with the site,
 refreshed daily, no key required:
 
@@ -122,10 +144,22 @@ refreshed daily, no key required:
 https://yunbaozhou.github.io/llm-hub/api/catalog.json          every model, evidence, prices, lifecycle, roles and rule texts
 https://yunbaozhou.github.io/llm-hub/api/models/{api-id}.json  one model
 https://yunbaozhou.github.io/llm-hub/api/lifecycle.json        retirement calendar
+https://yunbaozhou.github.io/llm-hub/api/changes.json          what changed: models added, removed, deprecated, repriced
+https://yunbaozhou.github.io/llm-hub/feed.xml                  the same changes as an Atom feed
 https://yunbaozhou.github.io/llm-hub/static/engine.js          the decision engine; with the catalog it reproduces every answer offline
 ```
 
 **MCP.**
+
+Without installing anything, over stdio, reading the published catalog:
+
+```json
+{
+  "mcpServers": {
+    "llm-hub": { "command": "npx", "args": ["-y", "github:yunbaozhou/llm-hub", "mcp"] }
+  }
+}
+```
 
 With the service running, the MCP endpoint is `http://127.0.0.1:8000/mcp` (Streamable HTTP):
 
@@ -153,10 +187,10 @@ Or run it over stdio without the web service. The first start loads the bundled 
 | Tool | Use |
 | --- | --- |
 | `decide_model` | One answer: the model, the rule, the reasons, alternatives and cross-provider fallbacks |
-| `route_models` | Order your own set of models: which to call first and the fallback order; never picks outside the list |
+| `route_models` | Order your own set of models: which to call first and the fallback order; never picks outside the list; `export` returns it as gateway configuration |
 | `plan_agent_team` | A model for each role of a multi-agent team, returned as a routing table; can be limited to the models you have |
 | `estimate_cost` | Monthly cost of one workload on every model |
-| `check_model` | Whether a model id is still valid, when it retires and what replaces it |
+| `check_model` | Whether a model id is still valid, when it retires, what replaces it and what the move changes |
 | `list_lifecycle` | The retirement calendar |
 | `recommend_models` | Rank models for a task or a set of strengths, within hard constraints on context, modalities, open weights and price |
 | `get_model` | One model's full profile; `model` accepts an API model id |
@@ -165,7 +199,8 @@ Or run it over stdio without the web service. The first start loads the bundled 
 | `list_strengths` | Strength dimensions, evidence bases and benchmarks |
 | `list_changes` | Recent catalog changes |
 
-Every tool is read-only and accepts `lang` (`en` or `zh`). The server also exposes the
+Every tool is read-only and accepts `lang` (`en` or `zh`). The npx server offers nine of the
+twelve (not `recommend_models`, `compare_models`, `list_changes`). The server also exposes the
 resources `llmhub://strengths` and `llmhub://models/{model}` and the prompt `choose_model`.
 
 ## REST API
@@ -193,10 +228,10 @@ curl "http://127.0.0.1:8000/v1/comparisons?models=gpt-6.2-sol,grok-4.7"
 | Endpoint | Use |
 | --- | --- |
 | `GET /v1/decisions` | One answer. `priority` is `quality`, `balanced` or `budget`; a workload is optional |
-| `GET /v1/routes` | Order your own models: `primary`, `fallbacks`, `excluded` and a `routing` block |
+| `GET /v1/routes` | Order your own models: `primary`, `fallbacks`, `excluded` and a `routing` block; `export=litellm` (or `openrouter`, `vercel`, `portkey`, `langchain`, `pydantic-ai`) adds configuration to paste |
 | `GET /v1/teams` | A model per role, with a `routing` table; `models` limits the pool |
 | `GET /v1/costs` | Monthly cost of a workload on every model |
-| `GET /v1/check`, `/v1/lifecycle` | Check a model id; the retirement calendar |
+| `GET /v1/check`, `/v1/lifecycle` | Check a model id, with a `migration` brief of what moving changes; the retirement calendar |
 | `GET /v1/catalog` | The whole catalog, identical to the data file |
 | `GET /v1/recommendations` | Recommend models for a task. `method` in the response states the ordering rule |
 | `GET /v1/models/{id}/profile` | Strengths with sources, API ids, limits, price and freshness |
@@ -218,6 +253,9 @@ and types, and `/llms.txt` for an index written for agents.
 - **Flagship profiles** live in `src/llm_hub/data/flagships/`, one JSON file per provider, each
   naming its verification date and sources. To add or correct a model, follow the
   [data guide](docs/flagship-data.md).
+- **Change history**: every build compares the new catalog with the published one and records
+  what differs (models added or removed, status, retirement dates, replacements, prices, context
+  windows) in `api/changes.json`, the Atom feed and the [changes page](https://yunbaozhou.github.io/llm-hub/changes/).
 - **Maintenance runbook**: the full procedure for adding new models, handling retirements and re-verifying records is in [`ops/data-maintenance.md`](ops/data-maintenance.md); any coding agent or person can follow it, and `scripts/maintenance_gate.py` guards the push.
 - **Independent measurements**: a GitHub Actions job downloads Epoch AI's open benchmark data every day, matches it to catalog models, commits the result and republishes the site. Only data whose licence allows redistribution is included.
 - **Daily watch and retirement rules**: a GitHub Actions job looks for new releases, records

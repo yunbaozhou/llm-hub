@@ -70,8 +70,10 @@ uv run llm-hub watch --offline  # 只看到期复核和临近下线
   "provider": "openai",
   "verified_at": "2026-12-24",
   "source": {"name": "OpenAI API deprecations", "url": "https://developers.openai.com/api/docs/deprecations"},
+  "price_source": {"name": "OpenAI API pricing", "url": "https://developers.openai.com/api/docs/pricing", "verified_at": "2026-12-25"},
   "notices": [
-    {"model": "gpt-4.1", "status": "deprecated", "deprecated_at": "2026-10-14", "retirement_at": "2027-01-14", "replaced_by": "gpt-6-luna"}
+    {"model": "gpt-4.1", "status": "deprecated", "deprecated_at": "2026-10-14", "retirement_at": "2027-01-14", "replaced_by": "gpt-6-luna",
+     "price": {"currency": "USD", "input": 2, "cached_input": 0.5, "output": 8}}
   ]
 }
 ```
@@ -79,6 +81,7 @@ uv run llm-hub watch --offline  # 只看到期复核和临近下线
 - `model` 是目录里的原生 API 模型 ID。
 - `status` 写公告当时的状态。写了 `retirement_at` 之后不用再回来改：日期一到，系统自动转为 `retired`，并记录一条 `lifecycle_changed` 变更事件。
 - `replaced_by` 写厂商建议的替代型号的 API ID。目录里有这个型号时，画像页会直接链接过去。
+- `price` 可选：厂商定价页仍在公布的价格（每百万 tokens）。写了它，迁移说明才能算出换到替代型号是贵了还是便宜了。它只补空缺：有精选画像的模型用画像里的价格。写 `price` 时文件顶部要有 `price_source`，其中的 `verified_at` 是核对价格的日期，和公告的核对日期分开记。
 
 然后运行：
 
