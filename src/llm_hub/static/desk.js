@@ -92,7 +92,9 @@
     if (model.index == null) return `<div><dt>${T("独立能力指数")}</dt><dd><span class="muted">${T("还没有实测")}</span></dd></div>`;
     const board = doc.models.filter((item) => !item.archived && item.index != null).sort((a, b) => b.index - a.index);
     const place = board.findIndex((item) => item.slug === model.slug) + 1;
-    const extra = measured(model).map((item) => `${esc(item.name.replace(/ \(.*\)$/, ""))} ${fixed(item.score)}%`).join(" · ");
+    // Only percentages carry a percent sign: ratings and indexes are bare numbers.
+    const units = Object.fromEntries(doc.benchmarks.map((item) => [item.id, item.unit]));
+    const extra = measured(model).map((item) => `${esc(item.name.replace(/ \(.*\)$/, ""))} ${fixed(item.score)}${units[item.id] === "%" ? "%" : ""}`).join(" · ");
     const source = '<a href="https://epoch.ai/eci" target="_blank" rel="noopener noreferrer">Epoch Capabilities Index</a>';
     return `<div><dt>${T("独立能力指数")}</dt><dd><b>${fixed(model.index)}</b>${place ? `<small>${T("在 {total} 个有实测的在售模型中排第 {place}。{source}", { total: board.length, place, source })}</small>` : ""}${extra ? `<small>${extra}</small>` : ""}</dd></div>`;
   }

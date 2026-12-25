@@ -43,6 +43,8 @@ ENGLISH: dict[str, str | tuple[str, str]] = {
     "接入": "Connect",
     "厂商": "Providers",
     "变更": "Changes",
+    "偏好投票": "preference votes",
+    "使用会话": "usage sessions",
     # --- Answers worked out ahead of time ----------------------------------------
     "算好的答案，只会取网页的智能体也能用：这个模型 ID 还能不能用、何时下线、官方替代，以及换过去会变什么": (
         "An answer worked out ahead of time, usable by an agent that can only fetch a URL: "

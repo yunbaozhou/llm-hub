@@ -100,7 +100,7 @@
         <th scope="row"><a href="{{ item.evidence_url }}" rel="noopener noreferrer" target="_blank">{{ item.name }}</a></th>
         <td>{{ item.setting or t("默认") }}</td>
         <td class="num">{{ '%g'|format(item.score) }}</td>
-        <td>{{ t("独立机构") if item.reported_by == 'independent' else t("厂商自测") }}</td>
+        <td>{{ t("独立机构") if item.reported_by == 'independent' else t("厂商自测") }}{% if item.method == 'preference' %}<small>{{ t("偏好投票") }}</small>{% elif item.method == 'usage' %}<small>{{ t("使用会话") }}</small>{% endif %}</td>
         <td>{{ item.published_at|day }}</td>
       </tr>
       {% endfor %}

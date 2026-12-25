@@ -121,6 +121,8 @@ def serialize_benchmark(item: BenchmarkResult, lang: str) -> dict[str, Any]:
         "dimension": benchmark.dimension if benchmark else None,
         "score": _number(item.score),
         "unit": benchmark.unit if benchmark else None,
+        # task, preference or usage: what kind of number the score is.
+        "method": benchmark.method if benchmark else None,
         "setting": item.setting or None,
         "reported_by": item.reported_by,
         "evidence_url": item.evidence_url,
