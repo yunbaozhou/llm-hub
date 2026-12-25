@@ -1,0 +1,67 @@
+name: Live smoke test
+
+# After each deployment and once a day: use the published site the way a reader
+# does. Runs the command line straight from GitHub against the live catalog and
+# reads the data files an agent would fetch. Nothing is written.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.repository == 'yunbaozhou/llm-hub' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE: https://yunbaozhou.github.io/llm-hub
+      PACKAGE: github:${{ github.repository }}
+    steps:
+      - name: Read the published data files
+        run: |
+          set -euo pipefail
+          fetch() { curl --fail --silent --show-error --location --max-time 30 "$SITE/$1"; }
+          fetch api/catalog.json | jq -e '(.models | length) > 50 and (.texts.migration != null) and (.today != null)'
+          fetch api/decide/index.json | jq -e '(.answers | length) > 10 and (.answers[0].picks.balanced != null)'
+          fetch api/decide/coding.json | jq -e '.priorities.quality.pick.id != null'
+          fetch api/team.json | jq -e '(.roles | length) > 3'
+          fetch api/lifecycle.json | jq -e '(.data | length) > 0'
+          fetch api/changes.json | jq -e '.events != null'
+          leaving=$(fetch api/lifecycle.json | jq -r '.data[0].model.id')
+          fetch "api/check/$leaving.json" | jq -e '.found == true and (.message.en != null)'
+          fetch llms.txt | grep -q "## Command line"
+          fetch feed.xml | grep -q "<feed"
+          fetch sitemap.xml | grep -q "/en/"
+          fetch en/ | grep -q '<html lang="en">'
+          fetch static/briefs.js | grep -q "migrationLines"
+      - name: Run the command line from GitHub against the live catalog
+        run: |
+          set -euo pipefail
+          leaving=$(curl --fail --silent --location "$SITE/api/lifecycle.json" | jq -r '.data[0].model.id')
+          npx -y "$PACKAGE" --version
+          npx -y "$PACKAGE" check "$leaving" --json | jq -e '.found == true and (.verdict == "deprecated" or .verdict == "retired")'
+          npx -y "$PACKAGE" decide --strength coding --json | jq -e '.pick.id != null and (.explanation | length) > 0'
+          npx -y "$PACKAGE" decide --task "refactor a large codebase" --budget 100 | tee decide.txt
+          grep -q "Ranked on" decide.txt
+          first=$(npx -y "$PACKAGE" decide --strength coding --priority quality --json | jq -r '.pick.id')
+          second=$(npx -y "$PACKAGE" decide --strength coding --priority budget --json | jq -r '.pick.id')
+          npx -y "$PACKAGE" route "$first" "$second" "$leaving" --strength coding --export litellm --json | jq -e '.primary.id != null and (.export.content | contains("model_list"))'
+          mkdir sample && printf 'MODEL = "%s"\n' "$leaving" > sample/config.py
+          if npx -y "$PACKAGE" scan sample --fail-on deprecated; then echo "scan should have failed" && exit 1; fi
+      - name: Start the MCP server and list its tools
+        run: |
+          set -euo pipefail
+          request='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}'
+          listing='{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+          { printf '%s\n' "$request"; printf '%s\n' '{"jsonrpc":"2.0","method":"notifications/initialized"}'; printf '%s\n' "$listing"; sleep 5; } \
+            | timeout 60 npx -y "$PACKAGE" mcp > mcp.out || true
+          grep -q '"route_models"' mcp.out
+          grep -q '"check_model"' mcp.out
