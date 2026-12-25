@@ -12,7 +12,7 @@ from typing import Any
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from llm_hub.catalog import engine, exporters
+from llm_hub.catalog import briefs, engine, exporters
 from llm_hub.catalog.measurements import load_measurement_files
 from llm_hub.catalog.provider_metadata import provider_logo_url
 from llm_hub.domain.strengths import (
@@ -23,8 +23,11 @@ from llm_hub.domain.strengths import (
     CLIFF_TEXT,
     COST_NOTE_TEXT,
     DIMENSIONS,
+    FEATURE_TEXT,
     GENERAL_INDEX,
     GROUPS,
+    INPUT_TEXT,
+    MIGRATION_TEXT,
     PRIORITY_TEXT,
     REASON_TEXT,
     ROUTE_TEXT,
@@ -673,6 +676,20 @@ def catalog_entry(version: ModelVersion) -> dict[str, Any]:
     }
 
 
+# Every sentence a client needs to explain an engine result, in both languages.
+TEXTS: dict[str, Any] = {
+    "reasons": REASON_TEXT,
+    "cost_notes": COST_NOTE_TEXT,
+    "verdicts": VERDICT_TEXT,
+    "route": ROUTE_TEXT,
+    "cliffs": CLIFF_TEXT,
+    "migration": MIGRATION_TEXT,
+    "inputs": INPUT_TEXT,
+    "features": FEATURE_TEXT,
+}
+DIMENSION_LABELS = {item.id: {"en": item.en, "zh": item.zh} for item in DIMENSIONS.values()}
+
+
 def catalog_vocabulary() -> dict[str, Any]:
     """Labels and rule texts shared by every client of the decision engine."""
     return {
@@ -720,13 +737,7 @@ def catalog_vocabulary() -> dict[str, Any]:
             for dimension in DIMENSIONS
             if dimension in TASK_KEYWORDS
         },
-        "texts": {
-            "reasons": REASON_TEXT,
-            "cost_notes": COST_NOTE_TEXT,
-            "verdicts": VERDICT_TEXT,
-            "route": ROUTE_TEXT,
-            "cliffs": CLIFF_TEXT,
-        },
+        "texts": TEXTS,
         "reference_workload": engine.REFERENCE_WORKLOAD,
         "reference_rates": engine.REFERENCE_RATES,
     }
@@ -748,19 +759,19 @@ def explain(reasons: list[dict[str, Any]], lang: str) -> list[str]:
 
 def cliff_messages(cliffs: list[dict[str, Any]], lang: str) -> list[str]:
     """Render ``engine.price_cliffs`` output as sentences."""
+    return briefs.cliff_messages(cliffs, TEXTS, lang)
 
-    def tidy(value: Any) -> Any:
-        if isinstance(value, float) and value.is_integer():
-            return int(value)
-        return f"{value:,}" if isinstance(value, int) and value >= 10_000 else value
 
-    messages = []
-    for cliff in cliffs:
-        key = f"size_{cliff['state']}" if cliff["kind"] == "size" else cliff["kind"]
-        messages.append(
-            CLIFF_TEXT[key][lang].format(**{name: tidy(value) for name, value in cliff.items()})
+def localize_check(result: dict[str, Any], lang: str) -> dict[str, Any]:
+    """Readable verdict, alternatives and migration brief for one ``engine.check`` result."""
+    result["message"] = VERDICT_TEXT[result["verdict"]][lang]
+    if result.get("alternatives"):
+        result["alternatives"] = localize_decision(result["alternatives"], lang)
+    if result.get("migration"):
+        result["migration"]["brief"] = briefs.migration_lines(
+            result["migration"], TEXTS, DIMENSION_LABELS, lang
         )
-    return messages
+    return result
 
 
 def localize_cost(cost: dict[str, Any] | None, lang: str) -> dict[str, Any] | None:

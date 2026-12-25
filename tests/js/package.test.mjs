@@ -62,13 +62,14 @@ test("the tarball holds what the command needs and runs without node_modules", (
   if (packed.error || packed.status !== 0) return t.skip("npm is not available");
   const [{ filename, files }] = JSON.parse(packed.stdout);
   const paths = files.map((item) => item.path);
-  for (const needed of ["package.json", "LICENSE", "bin/llm-hub.mjs", "bin/mcp.mjs", "src/llm_hub/static/engine.js"]) {
+  // The engine, the brief wording and the exporters are the site's own files, loaded as they are.
+  const shared = ["engine.js", "briefs.js", "exporters.js"].map((name) => `src/llm_hub/static/${name}`);
+  for (const needed of ["package.json", "LICENSE", "bin/llm-hub.mjs", "bin/mcp.mjs", ...shared]) {
     assert.ok(paths.includes(needed), needed);
   }
   const extra = paths.filter(
     (item) =>
-      !/^bin\/[\w.-]+$/.test(item) &&
-      !/^(README[\w.-]*|LICENSE|package\.json|src\/llm_hub\/static\/engine\.js)$/.test(item)
+      !/^bin\/[\w.-]+$/.test(item) && !/^(README[\w.-]*|LICENSE|package\.json)$/.test(item) && !shared.includes(item)
   );
   assert.deepEqual(extra, [], "the tarball carries files the command does not need");
   for (const name of readdirSync(path.join(ROOT, "bin"))) assert.ok(paths.includes(`bin/${name}`), name);

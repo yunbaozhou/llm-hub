@@ -5,7 +5,7 @@ import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
 import { CatalogError } from "./catalog.mjs";
-import { engine, VERSION } from "./engine.mjs";
+import { engine, exporters, VERSION } from "./engine.mjs";
 import { LANGUAGES } from "./messages.mjs";
 import * as tools from "./tools.mjs";
 
@@ -40,8 +40,13 @@ function shared(defaultLang) {
   return {
     lang: z.enum(LANGUAGES).nullish().default(defaultLang).describe("Language of labels, explanations and summaries."),
     task: text(
-      "Plain description of the job. Only used when the catalog carries task keywords; see interpreted_from_task in the result."
+      "Plain description of the job, in English or Chinese. Keywords in it are mapped to strength ids; see interpreted_from_task in the result."
     ),
+    max_monthly_usd: z
+      .number()
+      .positive()
+      .nullish()
+      .describe("Hard requirement: monthly cost of the workload must not exceed this many US dollars."),
     strengths: list("Strength ids the work needs, e.g. ['coding', 'agentic']. Ids come from list_strengths."),
     priority: z
       .enum(engine.PRIORITIES)
@@ -76,6 +81,7 @@ function definitions(defaultLang) {
         provider: p.provider,
         min_context: p.min_context,
         open_weights: p.open_weights,
+        max_monthly_usd: p.max_monthly_usd,
         input_tokens: p.input_tokens,
         output_tokens: p.output_tokens,
         requests_per_month: p.requests_per_month,
@@ -105,10 +111,17 @@ function definitions(defaultLang) {
         priority: p.priority,
         min_context: p.min_context,
         needs_image_input: flag("Hard requirement: must accept images."),
+        max_monthly_usd: p.max_monthly_usd,
         input_tokens: p.input_tokens,
         output_tokens: p.output_tokens,
         requests_per_month: p.requests_per_month,
         diversify: flag("Make each fallback step change provider while another provider is left (default true)."),
+        export: z
+          .enum(Object.keys(exporters.TARGETS))
+          .nullish()
+          .describe(
+            "Also return this order as ready-to-paste configuration for a gateway or SDK, with notes on ids to verify."
+          ),
         lang: p.lang,
       },
       run: tools.routeModels,
@@ -135,7 +148,8 @@ function definitions(defaultLang) {
       title: "Price a workload",
       description:
         "Use to compare what a workload costs per month across current models, cheapest first, with the price tier that " +
-        "applies to the request size and date. Costs in other currencies are also given in USD at a fixed reference rate. " +
+        "applies to the request size and date, and `warnings` when the workload sits on or near a price step. Costs in " +
+        "other currencies are also given in USD at a fixed reference rate. " +
         "Pass `models` to price only those.",
       shape: {
         input_tokens: z.number().int().min(0).describe("Input tokens per request."),
@@ -159,7 +173,8 @@ function definitions(defaultLang) {
       title: "Check a model id",
       description:
         "Use before calling a model id you were given or found in code or configuration: is it current, deprecated or " +
-        "retired, when does it retire, which replacement does the provider name, and what should be used instead.",
+        "retired, when does it retire, which replacement does the provider name, what should be used instead, and what " +
+        "the move changes (`migration`: price, monthly cost, limits, inputs and features lost or gained).",
       shape: { model: p.model, lang: p.lang },
       run: tools.checkModel,
     },

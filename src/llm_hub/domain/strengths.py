@@ -328,6 +328,15 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
         "调试",
         "开发",
         "工程",
+        "unit test",
+        "frontend",
+        "backend",
+        "sql",
+        "修 bug",
+        "前端",
+        "后端",
+        "写测试",
+        "单元测试",
     ),
     "agentic": (
         "agent",
@@ -342,6 +351,11 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
         "工具调用",
         "工作流",
         "自动化",
+        "multi-step",
+        "long-running",
+        "多步",
+        "长任务",
+        "长时间运行",
     ),
     "reasoning": (
         "reason",
@@ -357,6 +371,11 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
         "科学",
         "逻辑",
         "分析",
+        "puzzle",
+        "derive",
+        "推导",
+        "解题",
+        "难题",
     ),
     "knowledge_work": (
         "research",
@@ -374,6 +393,15 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
         "摘要",
         "知识工作",
         "财务",
+        "legal",
+        "spreadsheet",
+        "slides",
+        "presentation",
+        "法律",
+        "法务",
+        "表格",
+        "幻灯片",
+        "汇报",
     ),
     "writing": (
         "write",
@@ -387,6 +415,14 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
         "起草",
         "润色",
         "改写",
+        "blog",
+        "email",
+        "newsletter",
+        "marketing",
+        "邮件",
+        "博客",
+        "营销",
+        "公众号",
     ),
     "factuality": (
         "hallucinat",
@@ -396,6 +432,14 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
         "幻觉",
         "准确",
         "事实",
+        "citation",
+        "cite",
+        "fact check",
+        "fact-check",
+        "引用",
+        "出处",
+        "查证",
+        "不能出错",
     ),
     "web_research": (
         "browse",
@@ -405,6 +449,11 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
         "搜索",
         "浏览",
         "检索",
+        "deep research",
+        "latest news",
+        "深度研究",
+        "查资料",
+        "最新资讯",
     ),
     "vision": (
         "image",
@@ -423,6 +472,10 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
         "看图",
         "扫描",
         "照片",
+        "invoice",
+        "receipt",
+        "发票",
+        "票据",
     ),
     "multimodal": (
         "audio",
@@ -431,6 +484,11 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
         "音频",
         "视频",
         "语音",
+        "voice",
+        "podcast",
+        "meeting recording",
+        "录音",
+        "播客",
     ),
     "computer_use": (
         "computer use",
@@ -442,6 +500,10 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
         "操作电脑",
         "操作浏览器",
         "操作界面",
+        "desktop app",
+        "fill in forms",
+        "填表",
+        "操作网页",
     ),
     "multilingual": (
         "multilingual",
@@ -449,6 +511,11 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
         "language",
         "多语言",
         "翻译",
+        "localiz",
+        "localis",
+        "本地化",
+        "多语种",
+        "小语种",
     ),
     "long_context": (
         "long context",
@@ -462,6 +529,18 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
         "长文本",
         "整个代码库",
         "大文件",
+        "long contract",
+        "long report",
+        "long pdf",
+        "long transcript",
+        "hundreds of pages",
+        "entire codebase",
+        "长合同",
+        "长篇",
+        "整本",
+        "几百页",
+        "上百页",
+        "大型代码库",
     ),
     "long_output": (
         "long output",
@@ -481,6 +560,13 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
         "速度快",
         "响应快",
         "很快",
+        "chatbot",
+        "autocomplete",
+        "customer support",
+        "客服",
+        "聊天机器人",
+        "对话机器人",
+        "补全",
     ),
     "high_volume": (
         "classif",
@@ -500,6 +586,14 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
         "量很大",
         "量大",
         "大批量",
+        "tagging",
+        "labeling",
+        "labelling",
+        "moderation",
+        "打标",
+        "标注",
+        "审核",
+        "清洗",
     ),
     "cost_efficiency": (
         "cheap",
@@ -513,6 +607,9 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
         "性价比",
         "低价",
         "预算",
+        "low cost",
+        "inexpensive",
+        "save money",
     ),
     "self_hosting": (
         "open weight",
@@ -527,6 +624,13 @@ TASK_KEYWORDS: dict[str, tuple[str, ...]] = {
         "自部署",
         "私有化",
         "本地部署",
+        "air-gapped",
+        "offline",
+        "private deployment",
+        "离线",
+        "内网",
+        "自建",
+        "自己部署",
     ),
     "overall_intelligence": (
         "smartest",
@@ -674,6 +778,98 @@ CLIFF_TEXT: dict[str, dict[str, str]] = {
         "en": "Peak hours cost more (input x{input_factor}, output x{output_factor}): {window}",
         "zh": "高峰时段更贵（输入 {input_factor} 倍，输出 {output_factor} 倍）：{window}",
     },
+}
+
+# Sentences for ``engine.migration``: what changes when moving to another model.
+MIGRATION_TEXT: dict[str, dict[str, str]] = {
+    "target_official": {
+        "en": "The provider names {to} as the replacement.",
+        "zh": "厂商指定的替代型号是 {to}。",
+    },
+    "target_suggested": {
+        "en": "The provider names no replacement. For the same strengths the catalog "
+        "suggests {to}.",
+        "zh": "厂商没有指定替代型号。按同样的长处，目录建议换成 {to}。",
+    },
+    "price": {
+        "en": "Price per million tokens: input {input_from} to {input_to} (x{input_factor}), "
+        "output {output_from} to {output_to} (x{output_factor}).",
+        "zh": "每百万 tokens 单价：输入 {input_from} → {input_to}（{input_factor} 倍），"
+        "输出 {output_from} → {output_to}（{output_factor} 倍）。",
+    },
+    "price_same": {
+        "en": "Price per million tokens is unchanged: input {input_to}, output {output_to}.",
+        "zh": "每百万 tokens 单价不变：输入 {input_to}，输出 {output_to}。",
+    },
+    "price_unknown": {
+        "en": "One of the two has no price on record, so prices cannot be compared.",
+        "zh": "两个型号里有一个没有价格记录，无法比较单价。",
+    },
+    "cost": {
+        "en": "On the reference workload the monthly bill goes from {from} to {to} (x{factor}).",
+        "zh": "按参考用量，每月费用从 {from} 变为 {to}（{factor} 倍）。",
+    },
+    "context_smaller": {
+        "en": "Context window shrinks from {from} to {to} tokens: check that long inputs "
+        "still fit.",
+        "zh": "上下文上限变小：{from} → {to} tokens，长输入要先确认装得下。",
+    },
+    "context_larger": {
+        "en": "Context window grows from {from} to {to} tokens.",
+        "zh": "上下文上限变大：{from} → {to} tokens。",
+    },
+    "output_smaller": {
+        "en": "Maximum output shrinks from {from} to {to} tokens: long answers may be cut off.",
+        "zh": "单次最大输出变小：{from} → {to} tokens，长回答可能被截断。",
+    },
+    "output_larger": {
+        "en": "Maximum output grows from {from} to {to} tokens.",
+        "zh": "单次最大输出变大：{from} → {to} tokens。",
+    },
+    "inputs_lost": {
+        "en": "No longer accepted as input: {items}.",
+        "zh": "不再接受这些输入：{items}。",
+    },
+    "features_lost": {
+        "en": "Not on record for the new model: {items}.",
+        "zh": "新型号没有这些接口能力的记录：{items}。",
+    },
+    "strengths_lost": {
+        "en": "No evidence for the new model on: {items}.",
+        "zh": "新型号在这些长处上没有证据：{items}。",
+    },
+    "gained": {
+        "en": "The new model adds: {items}.",
+        "zh": "新型号多出：{items}。",
+    },
+    "index": {
+        "en": "Independent capability index: {from} to {to}.",
+        "zh": "独立能力指数：{from} → {to}。",
+    },
+    "not_covered": {
+        "en": "Request parameters and default behaviour are not tracked here: read the "
+        "provider's migration notes and rerun your own cases before switching.",
+        "zh": "这里不记录请求参数和默认行为的差异：切换前请对照厂商的迁移说明，"
+        "并用自己的用例重新跑一遍。",
+    },
+}
+
+# Names for input types and API features, shared by pages, briefs and the catalog file.
+INPUT_TEXT: dict[str, dict[str, str]] = {
+    "text": {"en": "text", "zh": "文本"},
+    "image": {"en": "image", "zh": "图片"},
+    "audio": {"en": "audio", "zh": "音频"},
+    "video": {"en": "video", "zh": "视频"},
+    "file": {"en": "file", "zh": "文件"},
+}
+
+FEATURE_TEXT: dict[str, dict[str, str]] = {
+    "tool_calling": {"en": "tool calling", "zh": "工具调用"},
+    "structured_output": {"en": "structured output", "zh": "结构化输出"},
+    "streaming": {"en": "streaming", "zh": "流式输出"},
+    "batch": {"en": "batch", "zh": "批处理"},
+    "prompt_caching": {"en": "prompt caching", "zh": "提示缓存"},
+    "fine_tuning": {"en": "fine-tuning", "zh": "微调"},
 }
 
 COST_NOTE_TEXT: dict[str, dict[str, str]] = {

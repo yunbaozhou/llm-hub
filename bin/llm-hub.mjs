@@ -3,7 +3,7 @@
 import { parseArgs } from "node:util";
 
 import { asOf, CatalogError, currentDate, DEFAULT_CATALOG, loadCatalog } from "./catalog.mjs";
-import { engine, VERSION } from "./engine.mjs";
+import { engine, exporters, VERSION } from "./engine.mjs";
 import { vocabulary } from "./localize.mjs";
 import { LANGUAGES } from "./messages.mjs";
 import { renderCheck, renderDecision, renderRoute } from "./render.mjs";
@@ -24,7 +24,10 @@ Commands
   route <id> <id> ...    Order the models you already have: primary first, then fallbacks
     --strength <a,b>         strengths the work needs (decide, route)
     --priority <p>           quality, balanced (default) or budget (decide, route)
-    --task <text>            describe the job in words (used when the catalog carries task keywords)
+    --task <text>            describe the job in words, English or Chinese (decide, route)
+    --budget <usd>           leave out models whose monthly cost exceeds this (decide, route)
+    --export <target>        also print the order as configuration (route): litellm, openrouter,
+                             vercel, portkey, langchain or pydantic-ai
   mcp                    Serve the same answers to an agent: an MCP server over stdio
 
 Options
@@ -48,6 +51,8 @@ const OPTIONS = {
   strength: { type: "string", multiple: true },
   priority: { type: "string" },
   task: { type: "string" },
+  budget: { type: "string" },
+  export: { type: "string" },
   help: { type: "boolean", short: "h" },
   version: { type: "boolean", short: "v" },
 };
@@ -107,6 +112,14 @@ async function answer(run, render, args, values, lang) {
   return 0;
 }
 
+function budget(value) {
+  if (value == null) return null;
+  if (!/^\d+(\.\d+)?$/.test(value) || Number(value) <= 0) {
+    throw new UsageError("--budget must be a positive number of US dollars per month.");
+  }
+  return Number(value);
+}
+
 function selection(values) {
   return {
     strengths: (values.strength || [])
@@ -115,6 +128,7 @@ function selection(values) {
       .filter(Boolean),
     priority: oneOf("--priority", values.priority, engine.PRIORITIES),
     task: values.task,
+    max_monthly_usd: budget(values.budget),
   };
 }
 
@@ -161,7 +175,17 @@ async function main(argv) {
         throw new UsageError(
           "route needs the ids of the models you have, for example: llm-hub route gpt-6.2-sol claude-sonnet-5-6"
         );
-      return answer(routeModels, renderRoute, { ...selection(values), models: rest }, values, lang);
+      return answer(
+        routeModels,
+        renderRoute,
+        {
+          ...selection(values),
+          models: rest,
+          export: oneOf("--export", values.export, Object.keys(exporters.TARGETS)),
+        },
+        values,
+        lang
+      );
     case "mcp":
       return mcp(values, lang);
     default:

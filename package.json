@@ -16,7 +16,9 @@
   },
   "files": [
     "bin/",
-    "src/llm_hub/static/engine.js"
+    "src/llm_hub/static/engine.js",
+    "src/llm_hub/static/briefs.js",
+    "src/llm_hub/static/exporters.js"
   ],
   "engines": {
     "node": ">=20"

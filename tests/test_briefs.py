@@ -1,0 +1,181 @@
+import json
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from llm_hub.catalog import briefs, engine
+from llm_hub.catalog.intel import DIMENSION_LABELS, TEXTS
+
+
+def model(slug: str, **changes: Any) -> dict[str, Any]:
+    base = {
+        "id": slug,
+        "slug": slug,
+        "name": slug.title(),
+        "provider": "acme",
+        "provider_name": "Acme",
+        "status": "active",
+        "context": 200_000,
+        "max_output": 32_000,
+        "inputs": ["text", "image"],
+        "features": ["tool_calling", "batch"],
+        "strengths": [
+            {"dimension": "coding", "basis": "benchmark"},
+            {"dimension": "vision", "basis": "provider_declared"},
+        ],
+        "index": 140.0,
+        "price": {
+            "currency": "USD",
+            "tiers": [{"name": "standard", "conditions": {}, "input": 2, "output": 8}],
+        },
+    }
+    return {**base, **changes}
+
+
+def price(currency: str, input_price: float, output_price: float) -> dict[str, Any]:
+    tier = {"name": "standard", "conditions": {}, "input": input_price, "output": output_price}
+    return {"currency": currency, "tiers": [tier]}
+
+
+OLD = model("old")
+MIGRATIONS = {
+    "dearer and narrower": model(
+        "new",
+        context=128_000,
+        max_output=16_000,
+        inputs=["text"],
+        features=["tool_calling"],
+        strengths=[{"dimension": "reasoning", "basis": "benchmark"}],
+        index=151.5,
+        price=price("USD", 4, 12),
+    ),
+    "cheaper and wider": model(
+        "new",
+        context=1_000_000,
+        max_output=64_000,
+        inputs=["text", "image", "audio"],
+        features=["tool_calling", "batch", "structured_output"],
+        index=133,
+        price=price("USD", 0.5, 2),
+    ),
+    "same price": model("new"),
+    "no price": model("new", price=None),
+    "another currency": model("new", price=price("CNY", 4, 16)),
+}
+CLIFFS = [
+    {"kind": "size", "state": "above", "at": 272_000, "input_factor": 2.0, "output_factor": 1.5},
+    {"kind": "size", "state": "near", "at": 200_000, "input_factor": 2, "output_factor": 1.33},
+    {"kind": "date", "from": "2027-02-01", "days": 38, "input_factor": 1.25, "output_factor": 1.0},
+    {"kind": "peak", "window": "09:00-18:00 UTC+8", "input_factor": 2, "output_factor": 2},
+]
+
+
+def cases() -> list[dict[str, Any]]:
+    found = []
+    for lang in ("en", "zh"):
+        found.append({"kind": "cliffs", "cliffs": CLIFFS, "lang": lang})
+        for target in MIGRATIONS.values():
+            for official in (True, False):
+                brief = engine.migration(OLD, target, "2026-12-25", official)
+                found.append({"kind": "migration", "migration": brief, "lang": lang})
+        found.append({"kind": "migration", "migration": None, "lang": lang})
+    return found
+
+
+def run(case: dict[str, Any]) -> Any:
+    if case["kind"] == "cliffs":
+        return briefs.cliff_messages(case["cliffs"], TEXTS, case["lang"])
+    return briefs.migration_lines(case["migration"], TEXTS, DIMENSION_LABELS, case["lang"])
+
+
+def lines(name: str, lang: str = "en", official: bool = True) -> dict[str, dict[str, str]]:
+    brief = engine.migration(OLD, MIGRATIONS[name], "2026-12-25", official)
+    found = briefs.migration_lines(brief, TEXTS, DIMENSION_LABELS, lang)
+    return {line["code"]: line for line in found}
+
+
+def test_a_dearer_narrower_replacement_is_spelled_out_as_warnings() -> None:
+    found = lines("dearer and narrower")
+    assert found["price"]["tone"] == "warn"
+    assert "$2 to $4 (x2)" in found["price"]["text"] and "$8 to $12 (x1.5)" in found["price"]["text"]
+    assert found["cost"]["tone"] == "warn"
+    assert "200,000 to 128,000" in found["context_smaller"]["text"]
+    assert "32,000 to 16,000" in found["output_smaller"]["text"]
+    assert found["inputs_lost"]["text"] == "No longer accepted as input: image."
+    assert "batch" in found["features_lost"]["text"]
+    assert {found[code]["tone"] for code in ("inputs_lost", "features_lost", "strengths_lost")} == {
+        "warn"
+    }
+    assert found["index"]["tone"] == "good" and "140 to 151.5" in found["index"]["text"]
+
+
+def test_a_cheaper_wider_replacement_reads_as_good_news() -> None:
+    found = lines("cheaper and wider", lang="zh")
+    assert found["price"]["tone"] == "good" and "0.25 倍" in found["price"]["text"]
+    assert found["cost"]["tone"] == "good"
+    assert "1,000,000" in found["context_larger"]["text"]
+    assert "音频" in found["gained"]["text"] and "结构化输出" in found["gained"]["text"]
+    assert not {"inputs_lost", "features_lost", "context_smaller"} & set(found)
+    assert found["index"]["tone"] == "warn"
+
+
+def test_the_brief_says_who_chose_the_target_and_what_it_cannot_tell() -> None:
+    official = lines("same price")
+    suggested = lines("same price", official=False)
+    assert "target_official" in official and "target_suggested" in suggested
+    assert "price_same" in official and "cost" not in official
+    assert list(official)[-1] == "not_covered"
+    assert "price_unknown" in lines("no price")
+
+
+def test_prices_in_another_currency_keep_their_symbol_and_compare_in_dollars() -> None:
+    found = lines("another currency")
+    assert "$2 to ¥4" in found["price"]["text"]
+    assert "(x2)" not in found["price"]["text"]
+
+
+def test_amounts_print_the_same_way_everywhere() -> None:
+    assert briefs.money(1234.5) == "$1,234.50"
+    assert briefs.money(0.005) == "$0.01"
+    assert briefs.money(12, "CNY") == "¥12.00"
+    assert briefs.number(2.0) == "2" and briefs.number(1.33) == "1.33"
+    assert briefs.number(272_000) == "272,000" and briefs.number(8192) == "8192"
+
+
+def test_every_migration_sentence_fills_its_placeholders() -> None:
+    for case in cases():
+        for line in run(case) if case["kind"] == "migration" else []:
+            assert "{" not in line["text"], line
+        if case["kind"] == "cliffs":
+            assert all("{" not in text for text in run(case))
+
+
+def test_browser_wording_matches_python(tmp_path: Path) -> None:
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    shared = tmp_path / "cases.json"
+    payload = {"texts": TEXTS, "dimensions": DIMENSION_LABELS, "cases": cases()}
+    shared.write_text(json.dumps(payload), encoding="utf-8")
+    script = Path(__file__).with_name("briefs_parity.js")
+    done = subprocess.run(
+        [node, str(script), str(shared)], capture_output=True, text=True, check=True
+    )
+    for case, theirs in zip(cases(), json.loads(done.stdout), strict=True):
+        assert run(case) == theirs
+
+
+def test_check_endpoint_returns_a_migration_brief(client: TestClient) -> None:
+    calendar = client.get("/v1/lifecycle").json()["data"]
+    leaving = next(row for row in calendar if row["status"] in {"deprecated", "retired"})
+    result = client.get("/v1/check", params={"model": leaving["model"]["id"], "lang": "zh"}).json()
+    brief = result["migration"]["brief"]
+    assert brief[0]["code"] in {"target_official", "target_suggested"}
+    assert brief[-1]["code"] == "not_covered"
+    assert all(line["tone"] in {"info", "warn", "good"} and line["text"] for line in brief)
+    catalog = client.get("/v1/catalog").json()
+    assert {"migration", "inputs", "features", "cliffs"} <= set(catalog["texts"])

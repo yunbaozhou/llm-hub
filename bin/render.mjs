@@ -19,7 +19,15 @@ function writer(words) {
   const label = (key, text) => `${say.labels[key]}${say.colon}${text}`;
   const monthly = (value) => (value == null ? say.labels.unpriced : `${money(value)} ${say.labels.perMonth}`);
   const others = (items) => items.map((item) => `${named(item)}, ${monthly(item.monthly_usd)}`).join(say.semicolon);
-  const why = (result) => [label("rule", result.rule), label("why", "").trimEnd(), ...bullets(result.explanation)];
+  // Which strengths the answer was ranked on, so text read from a task description can be checked.
+  const needs = (result) =>
+    result.wanted?.length ? [label("needs", result.wanted.map(words.dimension).join(say.comma))] : [];
+  const why = (result) => [
+    ...needs(result),
+    label("rule", result.rule),
+    label("why", "").trimEnd(),
+    ...bullets(result.explanation),
+  ];
   return { say, label, monthly, others, why };
 }
 
@@ -45,7 +53,7 @@ export function renderDecision(decision, words) {
     const native = pick.cost.currency === "USD" ? "" : ` (${money(pick.cost.monthly, pick.cost.currency)})`;
     const load = `${scope}${say.colon}${say.workload(decision.workload)}`;
     lines.push(label("cost", `${monthly(pick.cost.monthly_usd)}${native}${say.comma}${load}`));
-    lines.push(...bullets(pick.cost.notes));
+    lines.push(...bullets([...pick.cost.notes, ...pick.cost.warnings]));
   } else {
     lines.push(label("cost", say.labels.unpriced));
   }
@@ -79,6 +87,10 @@ export function renderRoute(route, words) {
   }
   if (route.suggestion) lines.push(say.suggestion(route.suggestion.name, route.suggestion.id));
   lines.push(...(steps.length ? why(route) : route.explanation));
+  if (route.export) {
+    lines.push("", label("config", route.export.title), route.export.content.trimEnd(), ...bullets(route.export.notes));
+    lines.push(`  ${route.export.doc}`);
+  }
   return lines.join("\n");
 }
 
@@ -103,6 +115,11 @@ export function renderCheck(result, words) {
     lines.push(label("instead", `${named(instead)}, ${monthly(instead.cost?.monthly_usd)}`));
     lines.push(...bullets(result.alternatives.explanation));
     if (result.alternatives.fallbacks.length) lines.push(label("fallbacks", others(result.alternatives.fallbacks)));
+  }
+  if (result.migration?.brief.length) {
+    const mark = { warn: "!", good: "+", info: "-" };
+    lines.push(label("moving", "").trimEnd());
+    lines.push(...result.migration.brief.map((line) => `  ${mark[line.tone]} ${line.text}`));
   }
   return lines.join("\n");
 }

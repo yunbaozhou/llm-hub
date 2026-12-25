@@ -1,8 +1,17 @@
 // What each command and MCP tool answers: pure functions from a catalog and plain
 // arguments to a JSON-ready result. The CLI's --json output and the MCP tools both
 // return these, so they cannot drift apart.
-import { engine } from "./engine.mjs";
-import { card, costView, localizeDecision, localizeRoute, localizeTeam, profile, vocabulary } from "./localize.mjs";
+import { engine, exporters } from "./engine.mjs";
+import {
+  card,
+  costView,
+  exportRoute,
+  localizeDecision,
+  localizeRoute,
+  localizeTeam,
+  profile,
+  vocabulary,
+} from "./localize.mjs";
 import { MESSAGES } from "./messages.mjs";
 
 /** A mistake in the caller's input, reported back instead of thrown as a crash. */
@@ -21,21 +30,14 @@ function strengthsOf(context, args) {
 }
 
 /**
- * Map free text to strength ids with the catalog's keywords. The keyword table
- * (`catalog.task_keywords`) and `engine.interpretTask(task, keywords)` are being added
- * to the catalog and the engine; until both are there, or if the call does not behave
- * as assumed here, the text is left uninterpreted.
+ * Map free text to strength ids with the catalog's keyword table. A catalog saved
+ * before the table existed leaves the text uninterpreted.
  */
 export function interpretTask(context, task) {
   const { catalog } = context;
-  if (!task || !catalog.task_keywords || typeof engine.interpretTask !== "function") return [];
-  try {
-    const known = new Set(catalog.dimensions.map((item) => item.id));
-    const found = engine.interpretTask(task, catalog.task_keywords);
-    return Array.isArray(found) ? found.filter((id) => known.has(id)) : [];
-  } catch {
-    return [];
-  }
+  if (!task || !catalog.task_keywords) return [];
+  const known = new Set(catalog.dimensions.map((item) => item.id));
+  return engine.interpretTask(task, catalog.task_keywords).filter((id) => known.has(id));
 }
 
 /** Strengths asked for by id plus those read from the task text, and a note when the text added nothing. */
@@ -70,6 +72,7 @@ export function decideModel(context, args = {}) {
       provider: args.provider ?? null,
       min_context: args.min_context ?? null,
       open_weights: args.open_weights ?? null,
+      max_monthly_usd: args.max_monthly_usd ?? null,
     },
     workloadOf(args)
   );
@@ -87,11 +90,25 @@ export function routeModels(context, args = {}) {
     wanted,
     catalog.today,
     args.priority || "balanced",
-    { min_context: args.min_context ?? null, inputs: args.needs_image_input ? ["image"] : [] },
+    {
+      min_context: args.min_context ?? null,
+      inputs: args.needs_image_input ? ["image"] : [],
+      max_monthly_usd: args.max_monthly_usd ?? null,
+    },
     workloadOf(args),
     args.diversify !== false
   );
-  return { ...head, ...localizeRoute(route, vocabulary(catalog, langOf(args))) };
+  const words = vocabulary(catalog, langOf(args));
+  const view = { ...head, ...localizeRoute(route, words) };
+  if (args.export) {
+    if (!exporters.TARGETS[args.export]) {
+      throw new ToolError(
+        MESSAGES[words.lang].unknownExport(args.export, Object.keys(exporters.TARGETS).join(", "))
+      );
+    }
+    view.export = exportRoute(route, args.export, words);
+  }
+  return view;
 }
 
 export function planAgentTeam(context, args = {}) {
@@ -159,8 +176,14 @@ export function estimateCost(context, args = {}) {
 export function checkModel(context, args = {}) {
   const { catalog } = context;
   const words = vocabulary(catalog, langOf(args));
-  const { query, found, verdict, alternatives, ...facts } = engine.check(catalog.models, args.model, catalog.today);
+  const { query, found, verdict, alternatives, migration, ...facts } = engine.check(
+    catalog.models,
+    args.model,
+    catalog.today
+  );
   const view = { query, found, verdict, message: words.verdict(verdict), ...facts };
+  // What the move changes: price, limits and abilities, as numbers and as sentences.
+  if (migration) view.migration = { ...migration, brief: words.migration(migration) };
   if (alternatives) {
     // What to use instead: the pick and why, without the full decision around it.
     const { rule, coverage, pick, explanation, fallbacks } = localizeDecision(alternatives, words);

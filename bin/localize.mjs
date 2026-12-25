@@ -3,6 +3,8 @@
 // trimmed so that payloads sent to an agent stay small: the chosen model carries
 // its evidence in full, the models around it carry only what tells them apart.
 
+import { briefs, exporters } from "./engine.mjs";
+
 const fill = (template, values) =>
   template.replace(/\{(\w+)\}/g, (whole, key) => (values[key] == null ? whole : String(values[key])));
 
@@ -28,6 +30,18 @@ export function vocabulary(catalog, lang = "en") {
     rule: (priority) => text(priorities[priority]?.rule) ?? priority,
     reasons: (list) => list.map((reason) => fill(say(texts.reasons, reason.code), reason)),
     costNote: (code) => say(texts.cost_notes, code),
+    // Price steps this workload sits on or near; empty when the catalog predates them.
+    cliffs: (cliffs) => (texts.cliffs && cliffs?.length ? briefs.cliffMessages(cliffs, texts, lang) : []),
+    // What moving to another model changes, as lines {code, tone, text}.
+    migration: (migration) =>
+      texts.migration && migration
+        ? briefs.migrationLines(
+            migration,
+            texts,
+            Object.fromEntries(Object.entries(dimensions).map(([id, item]) => [id, item.label])),
+            lang
+          )
+        : [],
     verdict: (code) => say(texts.verdicts, code),
     flag: (code) => say(route.flags, code),
     warning: (code) => say(route.warnings, code),
@@ -47,6 +61,7 @@ export function costView(cost, words) {
     monthly: round(cost.monthly),
     monthly_usd: round(cost.monthly_usd),
     notes: cost.notes.map(words.costNote),
+    warnings: words.cliffs(cost.cliffs),
   };
 }
 
@@ -226,4 +241,12 @@ export function card(model, words) {
     price: tier ? { currency: model.price.currency, input: tier.input, output: tier.output } : null,
     ...(model.retires ? { retires: model.retires, replaced_by: model.replaced_by } : {}),
   };
+}
+
+/** Gateway or SDK configuration for a route, with its notes in one language; null when nothing is usable. */
+export function exportRoute(route, target, words) {
+  const steps = [route.primary, ...route.fallbacks].filter(Boolean);
+  if (!steps.length) return null;
+  const result = exporters.exportRoute(steps, target);
+  return { ...result, notes: result.notes.map((note) => note[words.lang] ?? note.en) };
 }

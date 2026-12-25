@@ -21,6 +21,7 @@ from llm_hub.catalog.intel import (
     export_for_route,
     export_for_team,
     localize_cost,
+    localize_check,
     localize_decision,
     localize_route,
     routing_table,
@@ -29,7 +30,6 @@ from llm_hub.catalog.service import validate_modalities, validate_offering_featu
 from llm_hub.database import get_session
 from llm_hub.domain.strengths import (
     AGENT_ROLES,
-    VERDICT_TEXT,
     interpret_task,
     validate_dimensions,
 )
@@ -429,11 +429,7 @@ def check(
     """Is this id current, deprecated or retired; when does it retire; what does the provider
     say to use instead; and what the catalog would pick for the same strengths."""
     document = service.catalog()
-    result = engine.check(document["models"], model, document["today"])
-    result["message"] = VERDICT_TEXT[result["verdict"]][lang]
-    if result.get("alternatives"):
-        result["alternatives"] = localize_decision(result["alternatives"], lang)
-    return result
+    return localize_check(engine.check(document["models"], model, document["today"]), lang)
 
 
 @router.get("/lifecycle", summary="Deprecations and retirements")

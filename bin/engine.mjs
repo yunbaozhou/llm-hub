@@ -5,4 +5,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 
 export const engine = require("../src/llm_hub/static/engine.js");
+// Wording for price steps and migration briefs, and gateway configuration: also shared with the site.
+export const briefs = require("../src/llm_hub/static/briefs.js");
+export const exporters = require("../src/llm_hub/static/exporters.js");
 export const VERSION = require("../package.json").version;

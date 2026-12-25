@@ -81,7 +81,15 @@ test("estimate_cost prices a workload cheapest first, or only the models asked f
       id: "zeta-pro",
       name: "ZETA-PRO",
       provider: "zeta",
-      cost: { currency: "USD", tier: "standard", per_request: 20, monthly: 20000, monthly_usd: 20000, notes: [] },
+      cost: {
+        currency: "USD",
+        tier: "standard",
+        per_request: 20,
+        monthly: 20000,
+        monthly_usd: 20000,
+        notes: [],
+        warnings: [],
+      },
     },
     { query: "nope", cost: null },
     { query: "gpt-4.1", id: "gpt-4.1", name: "GPT-4.1", provider: "legacyco", cost: null },
@@ -218,43 +226,95 @@ test("texts missing from an older catalog fall back to their codes instead of fa
   assert.equal(tools.checkModel(bare, { model: "q7" }).message, "retired");
 });
 
-test("free-text tasks are interpreted only when the catalog and the engine both support it", (t) => {
+test("free-text tasks are mapped to strengths with the catalog's keywords", () => {
   const withKeywords = {
     ...context,
-    catalog: { ...context.catalog, task_keywords: { coding: ["code"], vision: ["image"] } },
-  };
-  const original = engine.interpretTask;
-  t.after(() => {
-    if (original === undefined) delete engine.interpretTask;
-    else engine.interpretTask = original;
-  });
-
-  delete engine.interpretTask;
-  assert.deepEqual(tools.interpretTask(withKeywords, "write code"), [], "no engine support");
-
-  const seen = [];
-  engine.interpretTask = (task, keywords) => {
-    seen.push([task, keywords]);
-    return ["vision", "not-a-strength", "coding"];
+    catalog: { ...context.catalog, task_keywords: { coding: ["code"], vision: ["image"], unknown_strength: ["write"] } },
   };
   assert.deepEqual(tools.interpretTask(context, "write code"), [], "no keywords in the catalog");
-  assert.deepEqual(seen, []);
-  assert.deepEqual(tools.interpretTask(withKeywords, "write code"), ["vision", "coding"], "unknown ids are dropped");
-  assert.deepEqual(seen, [["write code", withKeywords.catalog.task_keywords]]);
+  assert.deepEqual(tools.interpretTask(withKeywords, "write code"), ["coding"], "ids the catalog lacks are dropped");
 
-  const decision = tools.decideModel(withKeywords, { task: "write code", strengths: ["coding"] });
-  assert.deepEqual(decision.interpreted_from_task, ["vision", "coding"]);
+  const decision = tools.decideModel(withKeywords, { task: "read this image", strengths: ["coding"] });
+  assert.deepEqual(decision.interpreted_from_task, ["vision"]);
   assert.deepEqual(decision.wanted, ["coding", "vision"]);
   assert.equal(decision.note, undefined);
-
-  engine.interpretTask = () => {
-    throw new Error("different signature");
-  };
-  assert.deepEqual(tools.interpretTask(withKeywords, "write code"), []);
-  engine.interpretTask = () => "coding";
-  assert.deepEqual(tools.interpretTask(withKeywords, "write code"), []);
   assert.match(
-    tools.routeModels(withKeywords, { models: ["acme-small"], task: "write code" }).note,
+    tools.routeModels(withKeywords, { models: ["acme-small"], task: "something else entirely" }).note,
     /`task` was not mapped/
   );
+});
+
+test("a monthly budget leaves out what costs more, in decide and in route", () => {
+  const load = { input_tokens: 1_000_000, output_tokens: 0, requests_per_month: 2 };
+  const free = tools.decideModel(context, { strengths: ["coding"], priority: "quality", ...load });
+  assert.equal(free.pick.id, "acme-large");
+  const capped = tools.decideModel(context, { strengths: ["coding"], priority: "quality", ...load, max_monthly_usd: 12 });
+  assert.equal(capped.pick.id, "zeta-pro");
+
+  const route = tools.routeModels(context, { models: ["acme-large", "zeta-pro"], ...load, max_monthly_usd: 12 });
+  assert.equal(route.primary.id, "zeta-pro");
+  assert.deepEqual(
+    route.excluded.map((item) => [item.query, item.unmet, item.message]),
+    [["acme-large", ["max_monthly_usd"], "en:constraint en:max_monthly_usd"]]
+  );
+});
+
+test("route_models can hand back the order as gateway configuration", () => {
+  const route = tools.routeModels(context, {
+    models: ["zeta-pro", "acme-large"],
+    strengths: ["coding"],
+    priority: "quality",
+    export: "openrouter",
+    lang: "zh",
+  });
+  const chain = [route.primary.id, ...route.fallbacks.map((item) => item.id)];
+  const body = JSON.parse(route.export.content);
+  assert.deepEqual(
+    body.models.map((id) => id.split("/").pop()),
+    chain
+  );
+  assert.match(route.export.doc, /^https:\/\//);
+  assert.ok(route.export.notes.length && route.export.notes.every((note) => typeof note === "string"));
+  assert.match(route.export.notes.join(""), /[\u4e00-\u9fff]/, "notes follow the language asked for");
+  assert.equal(tools.routeModels(context, { models: ["zeta-pro"] }).export, undefined);
+  assert.equal(tools.routeModels(context, { models: ["nope"], export: "litellm" }).export, null);
+  assert.throws(
+    () => tools.routeModels(context, { models: ["zeta-pro"], export: "nope" }),
+    (error) => error instanceof tools.ToolError && /nope.*litellm/.test(error.message)
+  );
+});
+
+test("check_model says what moving to the replacement changes", () => {
+  const leaving = tools.checkModel(context, { model: "gpt-4.1" });
+  assert.equal(leaving.migration.to.id, "acme-small");
+  assert.equal(leaving.migration.official, true);
+  const codes = leaving.migration.brief.map((line) => line.code);
+  assert.equal(codes[0], "target_official");
+  assert.equal(codes.at(-1), "not_covered");
+  assert.equal(leaving.migration.brief[0].text, "en:target_official ACME-SMALL");
+  assert.ok(leaving.migration.brief.every((line) => ["info", "warn", "good"].includes(line.tone)));
+
+  const adrift = tools.checkModel(context, { model: "drifter-1", lang: "zh" });
+  assert.equal(adrift.migration.official, false);
+  assert.match(adrift.migration.brief[0].text, /^zh:target_suggested /);
+  assert.equal(tools.checkModel(context, { model: "acme-large" }).migration, undefined);
+
+  const bare = { ...context, catalog: { ...context.catalog, texts: {} } };
+  assert.deepEqual(tools.checkModel(bare, { model: "gpt-4.1" }).migration.brief, [], "an older catalog has no wording");
+});
+
+test("estimate_cost warns when a request sits on a price step", () => {
+  const stepped = fakeCatalog();
+  const large = stepped.models.find((model) => model.id === "acme-large");
+  large.price.tiers = [
+    { name: "short", conditions: { max_input_tokens: 200000 }, input: 10, cached: null, output: 30 },
+    { name: "long", conditions: { min_input_tokens: 200001 }, input: 20, cached: null, output: 45 },
+  ];
+  const stepping = { catalog: asOf(stepped, TODAY), site: null };
+  const priced = (input_tokens) =>
+    tools.estimateCost(stepping, { input_tokens, output_tokens: 0, models: ["acme-large"] }).data[0].cost;
+  assert.deepEqual(priced(1000).warnings, []);
+  assert.equal(priced(180_000).warnings.length, 1);
+  assert.match(priced(180_000).warnings[0], /^en:size_near /);
+  assert.match(priced(300_000).warnings[0], /^en:size_above .* x2$/);
 });

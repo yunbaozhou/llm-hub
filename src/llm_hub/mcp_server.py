@@ -27,6 +27,7 @@ from llm_hub.catalog.intel import (
     IntelService,
     export_for_route,
     export_for_team,
+    localize_check,
     localize_decision,
     localize_route,
     routing_table,
@@ -41,7 +42,6 @@ from llm_hub.database import SessionLocal
 from llm_hub.domain.strengths import (
     AGENT_ROLES,
     DIMENSIONS,
-    VERDICT_TEXT,
     interpret_task,
     validate_dimensions,
 )
@@ -485,10 +485,7 @@ def build_mcp() -> FastMCP:
         with SessionLocal() as session:
             document = IntelService(session).catalog()
         result = engine.check(document["models"], model, document["today"])
-        result["message"] = VERDICT_TEXT[result["verdict"]][lang]
-        if result.get("alternatives"):
-            result["alternatives"] = localize_decision(result["alternatives"], lang)
-        return _json(result)
+        return _json(localize_check(result, lang))
 
     @server.tool(title="List deprecations and retirements", annotations=READ_ONLY)
     def list_lifecycle() -> dict[str, Any]:
