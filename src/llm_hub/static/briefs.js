@@ -56,6 +56,8 @@
     const named = (table, items) => items.map((item) => inList((table[item] && table[item][lang]) || item)).join(comma);
 
     add(`target_${migration.basis}`, "info", { to: migration.to.name });
+    // The replacement is still callable but no longer the model to move to.
+    if (["legacy", "deprecated"].includes(migration.target_status) && words.target_aging) add("target_aging", "warn", { to: migration.to.name });
 
     const price = migration.price;
     if (price == null) add("price_unknown", "info");

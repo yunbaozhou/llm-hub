@@ -759,6 +759,8 @@ def migration(
         "to": brief(target),
         "basis": basis,
         "official": basis == "official",
+        # A replacement can itself be on its way out; the brief says so.
+        "target_status": target.get("status"),
         "price": {
             "from": before,
             "to": after,

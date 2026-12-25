@@ -868,6 +868,11 @@ MIGRATION_TEXT: dict[str, dict[str, str]] = {
         "because this provider has no current model on record that fits.",
         "zh": "这里和 {to} 比较：同一厂商没有合适的当前型号，它是整个目录里按同样长处选出的。",
     },
+    "target_aging": {
+        "en": "{to} is itself listed as legacy or deprecated by its provider. Check its page "
+        "for the model the provider recommends now before moving.",
+        "zh": "{to} 本身已被厂商列为旧版或已废弃。换过去之前，先到它的页面看厂商现在建议的型号。",
+    },
     "price": {
         "en": "Price per million tokens: input {input_from} to {input_to} (x{input_factor}), "
         "output {output_from} to {output_to} (x{output_factor}).",

@@ -117,7 +117,7 @@ uv run llm-hub lifecycle   # 应用公告和到期日期，打印发生的变化
 3. 结果写入 `src/llm_hub/data/measurements/epoch.json`。只有成绩或清单变化时才提交，提交后重新发布站点。
 4. 数据包里 Epoch 已实测而目录没有的近期模型写入 `leads`，并出现在每日巡检的「Measured by Epoch AI but missing here」一节，按指数从高到低排列。
 
-目前读取四个文件，都是 Epoch AI 自己运行或合成的数据：
+目前读取这些文件。前五个是 Epoch AI 自己运行或合成的数据，最后一个是 Epoch 收录的 METR 数据（CC BY 4.0，已停更）：
 
 | 基准 | 文件 | 对应长处 |
 | --- | --- | --- |
@@ -125,6 +125,19 @@ uv run llm-hub lifecycle   # 应用公告和到期日期，打印发生的变化
 | MirrorCode | `mirrorcode.csv` | 代码工程 |
 | FrontierMath Tiers 1-3 | `frontiermath_tiers_1_3_v2.csv` | 复杂推理 |
 | SimpleQA Verified | `simpleqa_verified.csv` | 事实可靠 |
+| Furniture Assembly | `furniture_assembly.csv` | 视觉理解 |
+| METR 任务时长 | `metr_time_horizons_external.csv` | 长程智能体 |
+
+同一个命令随后读取 **Arena 的开放排行榜数据集**（Hugging Face `lmarena-ai/leaderboard-dataset`，CC BY 4.0），结果写入 `src/llm_hub/data/measurements/arena.json`。只允许访问 `datasets-server.huggingface.co`，只取每个榜单 `overall` 类别最新一次发布：
+
+| 榜单 | 数据集子集 | 对应长处 | 这个数字是什么 |
+| --- | --- | --- | --- |
+| Arena agent index | `agent_capability` | 长程智能体 | 根据真实使用会话估算（`usage`） |
+| Search Arena | `search` | 联网检索 | 盲测偏好投票评分（`preference`） |
+| Vision Arena | `vision` | 视觉理解 | 盲测偏好投票评分 |
+| WebDev Arena | `webdev` | 代码工程 | 盲测偏好投票评分 |
+
+Arena 的数字不是任务正确率。每个基准在 `domain/strengths.py` 里用 `method` 标明是 `task`、`preference` 还是 `usage`；由后两类得出的长处，说明里会写明「不是任务正确率」。同一个模型在同一维度上既有任务实测又有偏好评分时，长处引用任务实测。下载失败，或某个榜单突然一个模型都匹配不上（说明数据格式变了），都不会覆盖上一次的文件。要增加一个榜单：登记基准，在 `pipeline/arena.py` 的 `BOARDS` 里加一行。
 
 数据包里以 `_external` 结尾的文件是 Epoch 从其他项目收集的，各自保留原许可，逐一确认许可前不读取。要增加一个基准：在 `domain/strengths.py` 的 `_BENCHMARKS` 里登记，在 `pipeline/measurements.py` 的 `MEASURES` 里加一行，`llm-hub sync-measurements --describe` 会打印数据包里每个文件的列名。
 

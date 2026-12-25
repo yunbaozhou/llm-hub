@@ -46,9 +46,10 @@ No mark means the catalog holds no evidence for that strength, not that the mode
 Every record also carries a freshness state. Records not verified for over a year are flagged
 and left out of recommendations by default.
 
-**Current data**: 32 models in service from 11 providers, plus historical records for lookups
-and migrations. Independent measurements come from the [Epoch AI Benchmarking Hub](https://epoch.ai/benchmarks)
-(CC BY 4.0) and sync automatically every day; provider statements and prices come from official
+**Current data**: 33 models in service from 11 providers, plus historical records for lookups
+and migrations. Independent data comes from the [Epoch AI Benchmarking Hub](https://epoch.ai/benchmarks)
+(task measurements) and [Arena's open leaderboard dataset](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset)
+(preference votes and real agent sessions, labelled as such), both CC BY 4.0, synced every day; provider statements and prices come from official
 documentation and carry a verification date. See the [data guide](docs/flagship-data.md) for
 coverage and known gaps. Prices and availability move fast: confirm with the provider before buying.
 
@@ -269,7 +270,7 @@ and types, and `/llms.txt` for an index written for agents.
   what differs (models added or removed, status, retirement dates, replacements, prices, context
   windows) in `api/changes.json`, the Atom feed and the [changes page](https://yunbaozhou.github.io/llm-hub/changes/).
 - **Maintenance runbook**: the full procedure for adding new models, handling retirements and re-verifying records is in [`ops/data-maintenance.md`](ops/data-maintenance.md); any coding agent or person can follow it, and `scripts/maintenance_gate.py` guards the push.
-- **Independent measurements**: a GitHub Actions job downloads Epoch AI's open benchmark data every day, matches it to catalog models, commits the result and republishes the site. Only data whose licence allows redistribution is included.
+- **Independent measurements**: a GitHub Actions job downloads Epoch AI's open benchmark data and Arena's open leaderboard dataset every day, matches it to catalog models, commits the result and republishes the site. Only data whose licence allows redistribution is included.
 - **Daily watch and retirement rules**: a GitHub Actions job looks for new releases, records
   due for re-verification and retirements ahead, and keeps one issue up to date. Deprecation
   and retirement dates take effect on their own. See [data operations](docs/data-operations.md)

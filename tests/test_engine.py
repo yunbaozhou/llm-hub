@@ -310,7 +310,9 @@ def test_check_resolves_aliases_and_names_replacements(catalog: dict[str, Any]) 
     assert deprecated["alternatives"]["pick"]["slug"] != deprecated["model"]["slug"]
     retired = engine.check(models, "Claude 3.7 Sonnet", today)
     assert retired["verdict"] == "retired" and not retired["callable"]
-    assert retired["replaced_by"] == "claude-sonnet-5-5" and retired["replacement"] is None
+    assert retired["replaced_by"] == "claude-sonnet-5-5"
+    # The named replacement is linked once the catalog holds it; until then it is only named.
+    assert retired["replacement"] is None or retired["replacement"]["id"] == retired["replaced_by"]
     assert engine.check(models, "anthropic/claude-opus-5.6", today)["verdict"] == "current"
     assert engine.check(models, "zzz", today) == {
         "query": "zzz",

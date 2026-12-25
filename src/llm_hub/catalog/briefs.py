@@ -9,6 +9,8 @@ import math
 from typing import Any
 
 SYMBOLS = {"USD": "$", "CNY": "¥", "EUR": "€"}
+# Statuses of a model that is still callable but no longer the one to move to.
+AGING = ("legacy", "deprecated")
 
 
 def number(value: Any) -> str:
@@ -80,6 +82,8 @@ def migration_lines(
         return comma.join(in_list(table.get(item, {}).get(lang, item), lang) for item in items)
 
     add(f"target_{migration['basis']}", "info", to=migration["to"]["name"])
+    if migration.get("target_status") in AGING:
+        add("target_aging", "warn", to=migration["to"]["name"])
 
     price = migration["price"]
     if price is None:

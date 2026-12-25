@@ -146,6 +146,24 @@
         {"dimension": "computer_use", "en": "OpenAI recommends it for computer use.", "zh": "官方建议用于电脑操作。"},
         {"dimension": "knowledge_work", "en": "OpenAI recommends it for professional work.", "zh": "官方建议用于专业工作。"}
       ]
+    },
+    {
+      "id": "gpt-6-sol", "name": "GPT-6 Sol", "family": "GPT-6",
+      "doc_url": "https://developers.openai.com/api/docs/models/gpt-6-sol",
+      "summary": {
+        "en": "The first Sol release in the GPT-6 series, still offered; OpenAI's page points to GPT-6.1 Sol as the newer Sol model.",
+        "zh": "GPT-6 系列的第一版 Sol，目前仍在售；官方页面指出更新的 Sol 是 GPT-6.1 Sol。"
+      },
+      "context_window": 1050000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 2, "cached_input": 0.2, "output": 10},
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 4, "cached_input": 0.4, "output": 15}
+      ]},
+      "strengths": [
+        {"dimension": "coding", "en": "OpenAI says it is built for complex coding.", "zh": "官方称它面向复杂编码。"},
+        {"dimension": "agentic", "en": "OpenAI says it is built for agentic workflows.", "zh": "官方称它面向智能体工作流。"}
+      ]
     }
   ]
 }

@@ -96,6 +96,19 @@
       "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 10, "cached_input": 0.25, "output": 50}]},
       "offerings_extra": [{"channel": "amazon-bedrock", "api_model_id": "global.anthropic.claude-fable-5-1", "id_type": "channel"}],
       "strengths": []
+    },
+    {
+      "id": "claude-sonnet-5-5", "name": "Claude Sonnet 5.5", "family": "Claude Sonnet",
+      "doc_url": "https://platform.claude.com/docs/en/models/sonnet-5-5/overview",
+      "summary": {
+        "en": "The previous Claude Sonnet release, still offered. Anthropic lists it as legacy and advises moving to Claude Sonnet 5.6.",
+        "zh": "上一版 Claude Sonnet，目前仍在售。官方把它列为旧版，建议迁移到 Claude Sonnet 5.6。"
+      },
+      "status": "legacy", "replaced_by": "claude-sonnet-5-6",
+      "release_date": "2026-09-28",
+      "features": ["batch", "prompt_caching"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 2, "cached_input": 0.1, "output": 10}]},
+      "strengths": []
     }
   ]
 }

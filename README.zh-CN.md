@@ -36,7 +36,7 @@ LLM Hub 不给模型打分。每条长处只来自三类依据，并且都链接
 
 没有标记表示目录里没有这方面的证据，不代表模型做不到。每条记录还带新鲜度：超过一年未核验的记录会明确提示，并且默认不参与推荐。
 
-**当前数据**：11 家厂商的 32 个在售模型，另有历史记录供查询和迁移。独立实测来自 [Epoch AI Benchmarking Hub](https://epoch.ai/benchmarks)（CC BY 4.0），每天自动同步；厂商说明和价格来自官方文档，核验日期见每条记录。覆盖范围和已知缺口见[数据指南](docs/flagship-data.md)。价格和可用性变化很快，下单前请以厂商文档为准。
+**当前数据**：11 家厂商的 33 个在售模型，另有历史记录供查询和迁移。独立数据来自 [Epoch AI Benchmarking Hub](https://epoch.ai/benchmarks)（任务实测）和 [Arena 的开放排行榜数据集](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset)（偏好投票和真实智能体会话，页面上有标注），均为 CC BY 4.0，每天自动同步；厂商说明和价格来自官方文档，核验日期见每条记录。覆盖范围和已知缺口见[数据指南](docs/flagship-data.md)。价格和可用性变化很快，下单前请以厂商文档为准。
 
 <details>
 <summary>更多截图</summary>
@@ -240,7 +240,7 @@ curl "http://127.0.0.1:8000/v1/comparisons?models=gpt-6.2-sol,grok-4.7&lang=zh"
 - **旗舰画像**放在 `src/llm_hub/data/flagships/`，每家厂商一个 JSON 文件，写明核验日期和来源。新增或修正模型见[数据指南](docs/flagship-data.md)。
 - **变更记录**：每次构建都把新目录和已发布的目录逐个模型比对，把不一样的地方（新增、移除、状态、下线日期、官方替代、价格、上下文窗口）记进 `api/changes.json`、Atom 订阅源和[变更页](https://yunbaozhou.github.io/llm-hub/changes/)。
 - **数据维护手册**：补录新模型、处理下线、复核到期记录的完整流程写在 [`ops/data-maintenance.md`](ops/data-maintenance.md)，任何编码智能体或人都可以照着执行；`scripts/maintenance_gate.py` 在推送前把关。
-- **独立实测**：GitHub Actions 每天下载 Epoch AI 的开放基准数据，匹配到目录里的模型并提交，随后重新发布站点；只收录许可允许再分发的数据。
+- **独立实测**：GitHub Actions 每天下载 Epoch AI 的开放基准数据和 Arena 的开放排行榜数据集，匹配到目录里的模型并提交，随后重新发布站点；只收录许可允许再分发的数据。
 - **每日巡检与下架标准**：GitHub Actions 每天查找新发布的模型、到期需要复核的记录和临近下线的型号，汇总成一个 Issue；废弃和下线日期一到自动生效。规则见[数据运营](docs/data-operations.md)。
 - **自动采集**：调度器定期检查已登记的官方来源，流水线在发布前校验变更；空批次或数量异常减少的批次进入隔离区，单次抓取缺失不会让模型下线。按厂商标识设置 JSON 格式的 `LLM_HUB_PROVIDER_API_KEYS` 可接入受支持的模型列表接口。
 - **可选导入**：[AI Release Tracker 导入](docs/aireleasetracker/README.md)、[原生 API 标识](docs/api-model-codes/README.md)、[数据审计记录](docs/data-completeness/README.md)。

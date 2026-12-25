@@ -64,6 +64,7 @@ MIGRATIONS = {
     ),
     "same price": model("new"),
     "no price": model("new", price=None),
+    "aging target": model("new", status="legacy"),
     "another currency": model("new", price=price("CNY", 4, 16)),
 }
 CLIFFS = [
@@ -200,3 +201,10 @@ def test_check_says_how_the_string_matched_and_where_the_provider_explains(
     catalog = client.get("/v1/catalog").json()
     assert set(catalog["texts"]["matched"]) == {"alias", "name"}
     assert all(item["url"].startswith("https://") for item in catalog["lifecycle_sources"].values())
+
+
+def test_a_replacement_that_is_itself_leaving_is_called_out() -> None:
+    found = lines("aging target", lang="zh")
+    assert list(found)[:2] == ["target_official", "target_aging"]
+    assert found["target_aging"]["tone"] == "warn" and "旧版" in found["target_aging"]["text"]
+    assert "target_aging" not in lines("same price")

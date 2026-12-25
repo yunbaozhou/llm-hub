@@ -559,6 +559,8 @@
       to: brief(target),
       basis: basis || "official",
       official: (basis || "official") === "official",
+      // A replacement can itself be on its way out; the brief says so.
+      target_status: target.status == null ? null : target.status,
       price:
         before && after
           ? {
