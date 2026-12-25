@@ -7,9 +7,20 @@ One command, no Python and nothing to host: the same decision engine the site ru
 npx -y github:yunbaozhou/llm-hub scan                 # deprecated or retired model ids in this repository
 npx -y github:yunbaozhou/llm-hub check gpt-4.1        # is this id still safe to call?
 npx -y github:yunbaozhou/llm-hub decide --strength coding,agentic --priority balanced
-npx -y github:yunbaozhou/llm-hub route gpt-6.2-sol anthropic/claude-sonnet-5-6 --strength coding
+npx -y github:yunbaozhou/llm-hub decide --task "answer questions about long contracts, with citations" --budget 50
+npx -y github:yunbaozhou/llm-hub route gpt-6.2-sol anthropic/claude-sonnet-5-6 --strength coding --export litellm
 npx -y github:yunbaozhou/llm-hub mcp                  # MCP server over stdio
 ```
+
+- `check` also says what moving to the replacement changes: price per million tokens, monthly
+  cost on the reference workload, context and output limits, and inputs, features and strengths
+  lost or gained.
+- `decide` and `route` take `--strength` ids, or `--task` with a plain description (English or
+  Chinese) that is mapped to strengths by the catalog's keywords; the output names the strengths
+  it ranked on. `--budget` leaves out models whose monthly cost is above that many US dollars.
+- `route --export <target>` prints the order as configuration for `litellm`, `openrouter`,
+  `vercel`, `portkey`, `langchain` or `pydantic-ai`, and names any id that was built by
+  convention and should be checked against that tool's own model list.
 
 Needs Node 20 or newer, and git for the `github:` form. `--json` prints JSON, `--lang zh` prints
 Chinese, `--help` lists everything. npx looks the branch up again at every start, so the command
@@ -72,6 +83,8 @@ Tools: `decide_model`, `route_models`, `plan_agent_team`, `estimate_cost`, `chec
 
 ## Layout
 
+`engine.mjs` loads the three files shared with the site (`engine.js` for the rules, `briefs.js`
+for migration and price-step wording, `exporters.js` for gateway configuration);
 `llm-hub.mjs` parses the command line; `catalog.mjs` loads and caches the catalog;
 `scan.mjs` is the scanner; `tools.mjs` holds what each command and MCP tool answers;
 `localize.mjs` turns reason codes into sentences with the catalog's texts; `render.mjs`
