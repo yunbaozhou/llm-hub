@@ -1,55 +1,55 @@
 {% extends "base.html" %}
-{% from "_macros.html" import model_row %}
-{% block title %}模型 · {{ app_name }}{% endblock %}
+{% from "_macros.html" import model_row with context %}
+{% block title %}{{ t("模型") }} · {{ app_name }}{% endblock %}
 {% block main %}
 <header class="page-head">
-  <h1>模型</h1>
-  <p class="lede">默认只列近一年内核验过、且没有下线的模型。已下线和更早的记录保留为历史，可以勾选后一并查看。</p>
+  <h1>{{ t("模型") }}</h1>
+  <p class="lede">{{ t("默认只列近一年内核验过、且没有下线的模型。已下线和更早的记录保留为历史，可以勾选后一并查看。") }}</p>
 </header>
 
 {% if not static_site %}
-<form class="filters" method="get" action="{{ base }}/models">
-  <label class="field field-search"><span>名称或 API ID</span><input type="search" name="q" value="{{ q }}" placeholder="例如 gpt-6.2-sol" autocomplete="off"></label>
-  <label class="field"><span>厂商</span>
+<form class="filters" method="get" action="{{ prefix }}/models">
+  <label class="field field-search"><span>{{ t("名称或 API ID") }}</span><input type="search" name="q" value="{{ q }}" placeholder="{{ t("例如 gpt-6.2-sol") }}" autocomplete="off"></label>
+  <label class="field"><span>{{ t("厂商", context="field") }}</span>
     <select name="provider">
-      <option value="">全部</option>
+      <option value="">{{ t("全部") }}</option>
       {% for item in providers %}<option value="{{ item.slug }}"{% if item.slug == provider %} selected{% endif %}>{{ item.name }}</option>{% endfor %}
     </select>
   </label>
-  <label class="field"><span>长处</span>
+  <label class="field"><span>{{ t("长处", context="field") }}</span>
     <select name="strength">
-      <option value="">全部</option>
+      <option value="">{{ t("全部") }}</option>
       {% for group in index.groups %}
       <optgroup label="{{ group.label }}">
         {% for item in index.dimensions if item.group == group.id %}
-        <option value="{{ item.id }}"{% if item.id == strength %} selected{% endif %}>{{ item.label }}（{{ item.model_count }}）</option>
+        <option value="{{ item.id }}"{% if item.id == strength %} selected{% endif %}>{{ item.label }}{{ t("（{count}）", count=item.model_count) }}</option>
         {% endfor %}
       </optgroup>
       {% endfor %}
     </select>
   </label>
-  <label class="check"><input type="checkbox" name="archive" value="true"{% if archive %} checked{% endif %}>包含历史记录</label>
-  <button class="button" type="submit">筛选</button>
+  <label class="check"><input type="checkbox" name="archive" value="true"{% if archive %} checked{% endif %}>{{ t("包含历史记录") }}</label>
+  <button class="button" type="submit">{{ t("筛选") }}</button>
 </form>
 {% endif %}
 
 <section class="results">
   <header class="section-head">
-    <h2>{{ total }} 个模型</h2>
-    <p>按最近发布或核验的时间排列。</p>
+    <h2>{{ t("{count} 个模型", count=total) }}</h2>
+    <p>{{ t("按最近发布或核验的时间排列。") }}</p>
   </header>
   {% if cards %}
   <ol class="ledger">{% for card in cards %}{{ model_row(card, base) }}{% endfor %}</ol>
-  {% if not static_site %}<nav class="pager" aria-label="分页">
+  {% if not static_site %}<nav class="pager" aria-label="{{ t("分页") }}">
     {% set query = 'q=' ~ (q|urlencode) ~ '&provider=' ~ provider ~ '&strength=' ~ strength ~ ('&archive=true' if archive else '') %}
-    {% if page_number > 1 %}<a href="{{ base }}/models?{{ query }}&page={{ page_number - 1 }}">上一页</a>{% endif %}
-    <span>第 {{ page_number }} 页</span>
-    {% if has_next %}<a href="{{ base }}/models?{{ query }}&page={{ page_number + 1 }}">下一页</a>{% endif %}
+    {% if page_number > 1 %}<a href="{{ prefix }}/models?{{ query }}&page={{ page_number - 1 }}">{{ t("上一页") }}</a>{% endif %}
+    <span>{{ t("第 {page} 页", page=page_number) }}</span>
+    {% if has_next %}<a href="{{ prefix }}/models?{{ query }}&page={{ page_number + 1 }}">{{ t("下一页") }}</a>{% endif %}
   </nav>{% endif %}
   {% else %}
   <div class="empty">
-    <h3>没有匹配的模型</h3>
-    <p>换一个更短的关键词，或勾选「包含历史记录」。</p>
+    <h3>{{ t("没有匹配的模型") }}</h3>
+    <p>{{ t("换一个更短的关键词，或勾选「包含历史记录」。") }}</p>
   </div>
   {% endif %}
 </section>

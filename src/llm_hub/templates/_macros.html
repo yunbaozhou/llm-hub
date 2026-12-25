@@ -8,14 +8,14 @@
   {% for item in strengths[:limit] %}
   <li>{{ mark(item.basis) }}<span>{{ item.label }}</span></li>
   {% endfor %}
-  {% if strengths|length > limit %}<li class="claims-more">另 {{ strengths|length - limit }} 项</li>{% endif %}
+  {% if strengths|length > limit %}<li class="claims-more">{{ t("另 {count} 项", count=strengths|length - limit) }}</li>{% endif %}
 </ul>
 {%- endmacro %}
 
 {% macro price(pricing) -%}
 {% if pricing %}
-<span class="price"><b>{{ pricing.input|money(pricing.currency) }}</b> 入 <b>{{ pricing.output|money(pricing.currency) }}</b> 出</span>
-{% else %}<span class="muted">价格未收录</span>{% endif %}
+<span class="price"><b>{{ pricing.input|money(pricing.currency) }}</b> {{ t("入") }} <b>{{ pricing.output|money(pricing.currency) }}</b> {{ t("出") }}</span>
+{% else %}<span class="muted">{{ t("价格未收录") }}</span>{% endif %}
 {%- endmacro %}
 
 {% macro logo(provider, base) -%}
@@ -26,10 +26,19 @@
 
 {% macro legend() -%}
 <dl class="legend">
-  <div><dt>{{ mark('benchmark') }}基准实测</dt><dd>在独立机构的公开评测里，排在有实测的在售模型前三分之一。</dd></div>
-  <div><dt>{{ mark('provider_declared') }}厂商声明</dt><dd>出自厂商官方文档的定位或说明。</dd></div>
-  <div><dt>{{ mark('rule_derived') }}规格推导</dt><dd>由已核验的规格按固定规则得出，规则写在说明里。</dd></div>
+  <div><dt>{{ mark('benchmark') }}{{ BASIS_LABELS['benchmark'] }}</dt><dd>{{ t("在独立机构的公开评测里，排在有实测的在售模型前三分之一。") }}</dd></div>
+  <div><dt>{{ mark('provider_declared') }}{{ BASIS_LABELS['provider_declared'] }}</dt><dd>{{ t("出自厂商官方文档的定位或说明。") }}</dd></div>
+  <div><dt>{{ mark('rule_derived') }}{{ BASIS_LABELS['rule_derived'] }}</dt><dd>{{ t("由已核验的规格按固定规则得出，规则写在说明里。") }}</dd></div>
 </dl>
+{%- endmacro %}
+
+{# Inline code, and a list of code terms, for sentences that name parameters. #}
+{% macro code(text) -%}
+<code>{{ text }}</code>
+{%- endmacro %}
+
+{% macro codes(names) -%}
+{% for name in names %}<code>{{ name }}</code>{% if not loop.last %}{{ t("、") }}{% endif %}{% endfor %}
 {%- endmacro %}
 
 {% macro model_row(card, base, rank=None) -%}
@@ -37,22 +46,22 @@
   {% if rank %}<span class="row-rank">{{ rank }}</span>{% endif %}
   <div class="row-main">
     <p class="row-provider">{{ logo(card.provider, base) }}{{ card.provider.name }}</p>
-    <h3><a href="{{ base }}/models/{{ card.slug }}">{{ card.name }}</a>{% if card.status in ('retired', 'deprecated') %}<span class="status status-{{ card.status }}">{{ STATUS_LABELS[card.status] }}</span>{% endif %}</h3>
+    <h3><a href="{{ prefix }}/models/{{ card.slug }}">{{ card.name }}</a>{% if card.status in ('retired', 'deprecated') %}<span class="status status-{{ card.status }}">{{ STATUS_LABELS[card.status] }}</span>{% endif %}</h3>
     {% if card.summary %}<p class="row-summary">{{ card.summary }}</p>{% endif %}
     {% if card.api_model_id %}<code class="api-id">{{ card.api_model_id }}</code>{% endif %}
   </div>
   <div class="row-claims">
     {% if card.matched is defined %}
       {{ claims(card.matched) }}
-      {% if card.other_strengths %}<p class="row-also">另有：{% for item in card.other_strengths[:5] %}{{ item.label }}{% if not loop.last %}、{% endif %}{% endfor %}</p>{% endif %}
+      {% if card.other_strengths %}<p class="row-also">{{ t("另有：") }}{% for item in card.other_strengths[:5] %}{{ item.label }}{% if not loop.last %}{{ t("、") }}{% endif %}{% endfor %}</p>{% endif %}
     {% elif card.strengths %}{{ claims(card.strengths) }}
-    {% else %}<span class="muted">暂无长处记录</span>{% endif %}
+    {% else %}<span class="muted">{{ t("暂无长处记录") }}</span>{% endif %}
   </div>
   <dl class="row-specs">
-    <div><dt>上下文</dt><dd>{{ card.limits.context_window|tokens }}</dd></div>
-    <div><dt>每百万 tokens</dt><dd>{{ price(card.pricing) }}</dd></div>
-    {% if card.freshness.state == 'stale' %}<div><dt>核验</dt><dd class="stale">{{ card.freshness.verified_at|day }}</dd></div>{% endif %}
+    <div><dt>{{ t("上下文") }}</dt><dd>{{ card.limits.context_window|tokens }}</dd></div>
+    <div><dt>{{ t("每百万 tokens") }}</dt><dd>{{ price(card.pricing) }}</dd></div>
+    {% if card.freshness.state == 'stale' %}<div><dt>{{ t("核验") }}</dt><dd class="stale">{{ card.freshness.verified_at|day }}</dd></div>{% endif %}
   </dl>
-  <button class="pick" type="button" data-compare="{{ card.slug }}" data-name="{{ card.name }}" aria-pressed="false">对比</button>
+  <button class="pick" type="button" data-compare="{{ card.slug }}" data-name="{{ card.name }}" aria-pressed="false">{{ t("对比") }}</button>
 </li>
 {%- endmacro %}

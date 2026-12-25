@@ -1,51 +1,54 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="{{ 'en' if lang == 'en' else 'zh-Hans' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="{% block description %}该用哪个大模型，直接给你答案：选型、算成本、给多智能体配模型、检查模型是否下线。每条理由都有出处，智能体可以通过数据文件、MCP 和 REST 直接使用。{% endblock %}">
+  <meta name="description" content="{% block description %}{{ t("该用哪个大模型，直接给你答案：选型、算成本、给多智能体配模型、检查模型是否下线。每条理由都有出处，智能体可以通过数据文件、MCP 和 REST 直接使用。") }}{% endblock %}">
   <meta name="color-scheme" content="light dark">
-  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>{% for code, url in alternates %}
+  <link rel="alternate" hreflang="{{ code }}" href="{{ url }}">{% endfor %}
   <link rel="icon" href="{{ base }}/static/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="{{ base }}/static/fonts/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="{{ base }}/static/hub.css?v=7">
+  <link rel="stylesheet" href="{{ base }}/static/hub.css?v=8">
   <script defer src="{{ base }}/static/engine.js?v=7"></script>
-  <script defer src="{{ base }}/static/hub.js?v=7"></script>
-  <script defer src="{{ base }}/static/desk.js?v=7"></script>
+  <script defer src="{{ base }}/static/texts.js?v=8"></script>
+  <script defer src="{{ base }}/static/hub.js?v=8"></script>
+  <script defer src="{{ base }}/static/desk.js?v=8"></script>
 </head>
-<body data-page="{{ page }}" data-base="{{ base }}" data-catalog="{{ catalog_url }}"{% if static_site %} data-static{% endif %}>
-  <a class="skip" href="#main">跳到正文</a>
+<body data-page="{{ page }}" data-base="{{ base }}" data-prefix="{{ prefix }}" data-catalog="{{ catalog_url }}"{% if static_site %} data-static{% endif %}>
+  <a class="skip" href="#main">{{ t("跳到正文") }}</a>
   <header class="masthead">
-    <a class="wordmark" href="{{ base }}/">LLM Hub</a>
-    <nav aria-label="主导航">
-      <a href="{{ base }}/"{% if page == 'home' %} aria-current="page"{% endif %}>选型</a>
-      <a href="{{ base }}/cost"{% if page == 'cost' %} aria-current="page"{% endif %}>算成本</a>
-      <a href="{{ base }}/team"{% if page == 'team' %} aria-current="page"{% endif %}>配编队</a>
-      <a href="{{ base }}/route"{% if page == 'route' %} aria-current="page"{% endif %}>排主备</a>
-      <a href="{{ base }}/lifecycle"{% if page == 'lifecycle' %} aria-current="page"{% endif %}>查下线</a>
-      <a href="{{ base }}/models"{% if page in ('models', 'model', 'providers', 'provider') %} aria-current="page"{% endif %}>模型</a>
-      <a href="{{ base }}/compare"{% if page == 'compare' %} aria-current="page"{% endif %}>对比</a>
-      <a href="{{ base }}/developers"{% if page == 'developers' %} aria-current="page"{% endif %}>接入</a>
+    <a class="wordmark" href="{{ prefix }}/">LLM Hub</a>
+    <nav aria-label="{{ t("主导航") }}">
+      <a href="{{ prefix }}/"{% if page == 'home' %} aria-current="page"{% endif %}>{{ t("选型") }}</a>
+      <a href="{{ prefix }}/cost"{% if page == 'cost' %} aria-current="page"{% endif %}>{{ t("算成本") }}</a>
+      <a href="{{ prefix }}/team"{% if page == 'team' %} aria-current="page"{% endif %}>{{ t("配编队") }}</a>
+      <a href="{{ prefix }}/route"{% if page == 'route' %} aria-current="page"{% endif %}>{{ t("排主备") }}</a>
+      <a href="{{ prefix }}/lifecycle"{% if page == 'lifecycle' %} aria-current="page"{% endif %}>{{ t("查下线") }}</a>
+      <a href="{{ prefix }}/models"{% if page in ('models', 'model', 'providers', 'provider') %} aria-current="page"{% endif %}>{{ t("模型") }}</a>
+      <a href="{{ prefix }}/compare"{% if page == 'compare' %} aria-current="page"{% endif %}>{{ t("对比") }}</a>
+      <a href="{{ prefix }}/developers"{% if page == 'developers' %} aria-current="page"{% endif %}>{{ t("接入") }}</a>
     </nav>
-    <button class="theme" id="theme-toggle" type="button" aria-label="切换深浅色">
-      <span class="theme-light">深色</span><span class="theme-dark">浅色</span>
+    <button class="theme" id="theme-toggle" type="button" aria-label="{{ t("切换深浅色") }}">
+      <span class="theme-light">{{ t("深色") }}</span><span class="theme-dark">{{ t("浅色") }}</span>
     </button>
+    {% if lang == 'en' %}<a class="lang" id="lang-switch" href="{{ switch_url }}" lang="zh-Hans" hreflang="zh-Hans">中文</a>{% else %}<a class="lang" id="lang-switch" href="{{ switch_url }}" lang="en" hreflang="en">English</a>{% endif %}
   </header>
 
   <main id="main">{% block main %}{% endblock %}</main>
 
   <aside class="tray" id="compare-tray" hidden aria-live="polite">
-    <p><b id="tray-count">0</b> 个模型待对比</p>
+    <p>{% set count %}<b id="tray-count">0</b>{% endset %}{{ t("{count} 个模型待对比", count=count) }}</p>
     <ul id="tray-list"></ul>
-    <a class="button" id="tray-go" href="{{ base }}/compare">并排对比</a>
-    <button class="link" id="tray-clear" type="button">清空</button>
+    <a class="button" id="tray-go" href="{{ prefix }}/compare">{{ t("并排对比") }}</a>
+    <button class="link" id="tray-clear" type="button">{{ t("清空") }}</button>
   </aside>
 
   <footer class="colophon">
-    {% if static_site %}<p>这是静态站点：选型、成本、编队和对比都在你的浏览器里计算；REST 与 MCP 接口需要运行完整服务。</p>{% endif %}
-    <p>长处只来自三类依据：独立实测、厂商官方说明、已核验规格的规则推导。本站不做自评打分。</p>
-    <p>独立实测数据来自 <a class="inline" href="https://epoch.ai/benchmarks" rel="noopener noreferrer">Epoch AI Benchmarking Hub</a>，按 <a class="inline" href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a> 使用，每天同步。</p>
-    <p><a href="{{ base }}/providers">厂商</a><a href="{{ base }}/developers">API 与 MCP</a><a href="{{ base }}/llms.txt">llms.txt</a><a href="https://github.com/yunbaozhou/llm-hub">GitHub</a></p>
+    {% if static_site %}<p>{{ t("这是静态站点：选型、成本、编队和对比都在你的浏览器里计算；REST 与 MCP 接口需要运行完整服务。") }}</p>{% endif %}
+    <p>{{ t("长处只来自三类依据：独立实测、厂商官方说明、已核验规格的规则推导。本站不做自评打分。") }}</p>
+    <p>{% set source %}<a class="inline" href="https://epoch.ai/benchmarks" rel="noopener noreferrer">Epoch AI Benchmarking Hub</a>{% endset %}{% set license %}<a class="inline" href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a>{% endset %}{{ t("独立实测数据来自 {source}，按 {license} 使用，每天同步。", source=source, license=license) }}</p>
+    <p><a href="{{ prefix }}/providers">{{ t("厂商") }}</a><a href="{{ prefix }}/developers">{{ t("API 与 MCP") }}</a><a href="{{ base }}/llms.txt">llms.txt</a><a href="https://github.com/yunbaozhou/llm-hub">GitHub</a></p>
   </footer>
 </body>
 </html>
