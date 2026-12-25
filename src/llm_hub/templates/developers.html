@@ -37,12 +37,50 @@ console.log(route.primary.query, route.fallbacks.map((step) => step.query), rout
   </figure>
 </section>
 
+<section aria-labelledby="cli-title">
+  <header class="section-head">
+    <h2 id="cli-title">{{ t("命令行：一条命令，不用部署") }}</h2>
+    <p>{{ t("只需要 Node 20 以上。命令行读取本站每天发布的目录文件，用和页面相同的规则在你的机器上计算；不需要 Python，也不需要运行任何服务。") }}</p>
+  </header>
+  <figure class="snippet-wide">
+    <pre><code># {{ t("这个 ID 还能用吗，换到替代型号会变什么") }}
+npx -y github:yunbaozhou/llm-hub check gpt-4.1
+# {{ t("说出任务和月预算，得到一个模型") }}
+npx -y github:yunbaozhou/llm-hub decide --task "{{ t("重构大型代码库") }}" --budget 50
+# {{ t("给自己手里的模型排主备，并写成网关配置") }}
+npx -y github:yunbaozhou/llm-hub route claude-sonnet-5-6 gpt-6.2-sol gemini-helium --strength coding --export litellm
+# {{ t("找出代码里已废弃或已下线的模型 ID") }}
+npx -y github:yunbaozhou/llm-hub scan .</code></pre>
+  </figure>
+  <table class="reference">
+    <thead><tr><th scope="col">{{ t("用法") }}</th><th scope="col">{{ t("说明") }}</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><code>--export</code></th><td>{{ t("把主备顺序写成 LiteLLM、OpenRouter、Vercel AI SDK、Portkey、LangChain 或 Pydantic AI 的配置。按惯例拼出来的模型 ID 会被点名，提示使用前确认。排主备和配编队的页面上也能选") }}</td></tr>
+      <tr><th scope="row"><code>--json</code>{{ t("、") }}<code>--lang zh</code></th><td>{{ t("输出 JSON，或改用中文。每个命令都支持") }}</td></tr>
+      <tr><th scope="row">GitHub Action</th><td>{{ t("在 CI 里扫描仓库，发现已下线的模型 ID 就让检查失败：{uses}。可以设置提前多少天开始报错", uses=code("uses: yunbaozhou/llm-hub@main")) }}</td></tr>
+      <tr><th scope="row">{{ t("智能体技能") }}</th><td>{{ t("仓库里的 {file} 告诉编码智能体什么时候该来查：写下模型 ID 之前、选模型的时候、估算成本的时候", file=code("skills/llm-hub/SKILL.md")) }}</td></tr>
+    </tbody>
+  </table>
+</section>
+
 <section aria-labelledby="mcp-title">
   <header class="section-head">
     <h2 id="mcp-title">{{ t("MCP：给智能体用") }}</h2>
     <p>{{ t("接上之后，智能体可以自己问「这个任务该用哪个模型」「这支队伍怎么配」「这个 ID 还能用吗」。本地接法自带数据，不依赖任何在线服务。") }}</p>
   </header>
   <div class="snippets">
+    <figure>
+      <figcaption>{{ t("零部署（npx，stdio，读取本站每天发布的目录）") }}</figcaption>
+      <pre><code>{
+  "mcpServers": {
+    "llm-hub": {
+      "command": "npx",
+      "args": ["-y", "github:yunbaozhou/llm-hub", "mcp"]
+    }
+  }
+}</code></pre>
+      <button class="copy" type="button" data-copy='{"mcpServers":{"llm-hub":{"command":"npx","args":["-y","github:yunbaozhou/llm-hub","mcp"]}}}'>{{ t("复制") }}</button>
+    </figure>
     <figure>
       <figcaption>{{ t("远程接入（Streamable HTTP）") }}</figcaption>
       <pre><code>{
@@ -83,6 +121,8 @@ console.log(route.primary.query, route.fallbacks.map((step) => step.query), rout
     </tbody>
   </table>
   <p class="source-note">{{ t("另有资源 {strengths}、{model} 和提示模板 {prompt}。所有工具都接受 {lang}（{en} 或 {zh}）。", strengths=code("llmhub://strengths"), model=code("llmhub://models/{model}"), prompt=code("choose_model"), lang=code("lang"), en=code("en"), zh=code("zh")) }}</p>
+  <p class="source-note">{{ t("{decide} 和 {route} 还接受月预算上限 {budget}；{route} 接受 {export}，把顺序写成网关配置；{check} 返回的 {migration} 说明换到替代型号后价格、上限和能力的变化；{cost} 返回的 {warnings} 提醒价格台阶。", decide=code("decide_model"), route=code("route_models"), budget=code("max_monthly_usd"), export=code("export"), check=code("check_model"), migration=code("migration"), cost=code("estimate_cost"), warnings=code("warnings")) }}</p>
+  <p class="source-note">{{ t("npx 版提供其中 9 个工具，没有 {names}。", names=codes(["recommend_models", "compare_models", "list_changes"])) }}</p>
 </section>
 
 <section aria-labelledby="rest-title">
@@ -109,6 +149,7 @@ console.log(route.primary.query, route.fallbacks.map((step) => step.query), rout
       <tr><th scope="row"><code>GET /v1/changes</code></th><td>{{ t("增量变更") }}</td></tr>
     </tbody>
   </table>
+  <p class="source-note">{{ t("{routes} 和 {teams} 加上 {export} 时，同时返回可以直接粘贴的配置；{decisions} 和 {routes} 接受 {budget}；{check} 返回 {migration}。", routes=code("/v1/routes"), teams=code("/v1/teams"), export=code("export=litellm"), decisions=code("/v1/decisions"), budget=code("max_monthly_usd"), check=code("/v1/check"), migration=code("migration")) }}</p>
 
   {% if not static_site %}
   <div class="console" id="console">

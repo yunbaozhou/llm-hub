@@ -179,3 +179,20 @@ def test_maintenance_gate_only_allows_data_files() -> None:
     runbook = (Path(__file__).parent.parent / "ops" / "data-maintenance.md").read_text("utf-8")
     assert "scripts/maintenance_gate.py" in runbook
     assert all(rule in runbook for rule in gate.ALLOWED)
+
+
+def test_a_notice_can_carry_the_price_the_provider_still_publishes(client: TestClient) -> None:
+    """Without the old price a migration brief cannot say what the move costs."""
+    leaving = client.get("/v1/models/gpt-4.1/profile").json()
+    assert leaving["pricing"]["input"] == 2 and leaving["pricing"]["output"] == 8
+    assert leaving["pricing"]["source_url"].startswith("https://developers.openai.com/")
+    brief = client.get("/v1/check", params={"model": "gpt-4.1"}).json()["migration"]
+    assert brief["price"]["from"] == {"currency": "USD", "input": 2.0, "output": 8.0}
+    assert brief["price"]["input_factor"] and brief["cost"]["factor"]
+    assert {"price", "cost"} & {line["code"] for line in brief["brief"]}
+    # A curated profile keeps its own price: notices only fill gaps.
+    for document in load_lifecycle_files():
+        for notice in document["notices"]:
+            if notice.get("price"):
+                assert document["price_source"]["url"].startswith("https://")
+                assert notice["status"] in {"deprecated", "retired"}

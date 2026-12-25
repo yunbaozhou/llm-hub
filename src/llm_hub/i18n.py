@@ -43,6 +43,52 @@ ENGLISH: dict[str, str | tuple[str, str]] = {
     "接入": "Connect",
     "厂商": "Providers",
     "变更": "Changes",
+    # --- Command line ------------------------------------------------------------
+    "命令行：一条命令，不用部署": "Command line: one command, nothing to deploy",
+    "只需要 Node 20 以上。命令行读取本站每天发布的目录文件，用和页面相同的规则在你的机器上计算；不需要 Python，也不需要运行任何服务。": (
+        "Needs only Node 20 or later. The command line reads the catalog file this site "
+        "publishes every day and applies the same rules as the pages, on your machine. "
+        "No Python and no service to run."
+    ),
+    "这个 ID 还能用吗，换到替代型号会变什么": (
+        "Is this id still safe to call, and what does moving to its replacement change"
+    ),
+    "说出任务和月预算，得到一个模型": "Name the task and a monthly budget, get one model",
+    "给自己手里的模型排主备，并写成网关配置": (
+        "Order the models you have, and write the order as gateway configuration"
+    ),
+    "找出代码里已废弃或已下线的模型 ID": "Find deprecated or retired model ids in your code",
+    "用法": "Usage",
+    "说明": "Description",
+    "把主备顺序写成 LiteLLM、OpenRouter、Vercel AI SDK、Portkey、LangChain 或 Pydantic AI 的配置。按惯例拼出来的模型 ID 会被点名，提示使用前确认。排主备和配编队的页面上也能选": (
+        "Writes the order as configuration for LiteLLM, OpenRouter, Vercel AI SDK, Portkey, "
+        "LangChain or Pydantic AI. Model ids built by convention are named, so you can check "
+        "them before use. The Route and Team pages offer the same choice"
+    ),
+    "输出 JSON，或改用中文。每个命令都支持": "Prints JSON, or answers in Chinese. Every command takes both",
+    "在 CI 里扫描仓库，发现已下线的模型 ID 就让检查失败：{uses}。可以设置提前多少天开始报错": (
+        "Scans the repository in CI and fails the check when a retired model id is found: "
+        "{uses}. You can set how many days ahead of a retirement it starts failing"
+    ),
+    "智能体技能": "Agent skill",
+    "仓库里的 {file} 告诉编码智能体什么时候该来查：写下模型 ID 之前、选模型的时候、估算成本的时候": (
+        "{file} in the repository tells a coding agent when to look here: before writing a "
+        "model id, when choosing a model, when estimating cost"
+    ),
+    "零部署（npx，stdio，读取本站每天发布的目录）": (
+        "Nothing to deploy (npx, stdio, reads the catalog this site publishes daily)"
+    ),
+    "{decide} 和 {route} 还接受月预算上限 {budget}；{route} 接受 {export}，把顺序写成网关配置；{check} 返回的 {migration} 说明换到替代型号后价格、上限和能力的变化；{cost} 返回的 {warnings} 提醒价格台阶。": (
+        "{decide} and {route} also take a monthly budget cap, {budget}. {route} takes "
+        "{export} to write the order as gateway configuration. {check} returns {migration}: "
+        "what moving to the replacement changes in price, limits and abilities. {cost} "
+        "returns {warnings} when a workload sits on a price step."
+    ),
+    "npx 版提供其中 9 个工具，没有 {names}。": "The npx server offers nine of these tools; it lacks {names}.",
+    "{routes} 和 {teams} 加上 {export} 时，同时返回可以直接粘贴的配置；{decisions} 和 {routes} 接受 {budget}；{check} 返回 {migration}。": (
+        "With {export}, {routes} and {teams} also return configuration ready to paste. "
+        "{decisions} and {routes} take {budget}. {check} returns {migration}."
+    ),
     # --- Export and migration ----------------------------------------------------
     "配置格式": "Configuration format",
     "通用 JSON": "Plain JSON",

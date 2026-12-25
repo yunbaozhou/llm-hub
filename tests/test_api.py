@@ -154,7 +154,8 @@ def test_model_filter_and_detail_preserve_evidence(client: TestClient) -> None:
     assert model["output_modalities"] == ["text"]
     assert model["limits"]["context_window"] == 1_047_576
     assert model["parameters"] == {"total": None, "active": None}
-    assert model["offerings"][0]["pricing"] == []
+    # A price here is optional, but one that is recorded names its currency.
+    assert all(schedule["currency"] for schedule in model["offerings"][0]["pricing"])
     assert model["distribution"]["weight_access"] == "unknown"
 
     detail = client.get(f"/v1/model-versions/{model['id']}")

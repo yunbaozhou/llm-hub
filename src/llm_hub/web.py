@@ -523,27 +523,49 @@ def llms_txt(service: IntelService = Depends(intel)) -> str:
 - [Decision engine]({site}/static/engine.js): dependency-free JavaScript; with the catalog
   file it reproduces every answer offline (`decide`, `route`, `planTeam`, `costTable`,
   `check`)
+- [Brief wording]({site}/static/briefs.js) and [gateway exporters]({site}/static/exporters.js):
+  the same files the pages use to word migration briefs and price steps, and to write a
+  route as LiteLLM, OpenRouter, Vercel AI SDK, Portkey, LangChain or Pydantic AI configuration
+- The pages are also in English under {site}/en/
+
+## Command line (Node 20 or later, nothing to deploy)
+
+- `npx -y github:yunbaozhou/llm-hub check <model-id>`: status, retirement date, replacement,
+  and what moving to it changes (price, monthly cost, limits, inputs and features)
+- `npx -y github:yunbaozhou/llm-hub decide --task "<job>" --budget <usd per month>`
+- `npx -y github:yunbaozhou/llm-hub route <id> <id> ... --strength coding --export litellm`
+- `npx -y github:yunbaozhou/llm-hub scan .`: deprecated and retired model ids in a codebase;
+  also a GitHub Action (`uses: yunbaozhou/llm-hub@main`)
+- Every command takes `--json` and `--lang en|zh`.
+- Agent skill: https://github.com/yunbaozhou/llm-hub/blob/main/skills/llm-hub/SKILL.md
 
 ## MCP
 
+- No install (stdio, reads the published catalog): `npx -y github:yunbaozhou/llm-hub mcp`
 - Local (stdio, ships its own data): `uvx --from git+https://github.com/yunbaozhou/llm-hub llm-hub mcp`
 - Remote (Streamable HTTP) when you run the service: {base}/mcp
 - Tools: decide_model, route_models, plan_agent_team, estimate_cost, check_model,
   list_lifecycle, recommend_models, get_model, compare_models, search_models,
-  list_strengths, list_changes
+  list_strengths, list_changes (the npx server has all but recommend_models,
+  compare_models and list_changes)
 - route_models is for a fixed set of models (your keys, your gateway): it returns which to
-  call first and the order to fall back in, and never picks outside the list.
+  call first and the order to fall back in, and never picks outside the list. Pass `export`
+  to get the order as gateway configuration.
+- decide_model and route_models take `max_monthly_usd`; check_model returns `migration`;
+  estimate_cost returns `warnings` when a workload sits on a price step.
 
 ## REST (when you run the service)
 
 - [Decide]({base}/v1/decisions?task=refactor%20a%20large%20codebase&priority=balanced):
   priority is quality, balanced or budget; add input_tokens, output_tokens, requests
 - [Order your own models]({base}/v1/routes?models=claude-sonnet-5-6,gpt-6.2-sol&strength=coding):
-  primary, ordered fallbacks, excluded ids with reasons, and a routing block in your spelling
+  primary, ordered fallbacks, excluded ids with reasons, and a routing block in your spelling;
+  add export=litellm (or openrouter, vercel, portkey, langchain, pydantic-ai) for configuration
 - [Agent team]({base}/v1/teams?roles=planner,coder,reviewer): roles are {roles}; add
   models=... to staff the team only from the models you have
 - [Costs]({base}/v1/costs?input_tokens=3000&output_tokens=1000&requests=100000)
-- [Check a model id]({base}/v1/check?model=gpt-4.1)
+- [Check a model id]({base}/v1/check?model=gpt-4.1): verdict, dates, replacement and a
+  `migration` brief of what the move changes
 - [Lifecycle]({base}/v1/lifecycle)
 - [Model profile]({base}/v1/models/claude-opus-5-6/profile): accepts an API model id or slug
 - [Compare models]({base}/v1/comparisons?models=gpt-6.2-sol,claude-sonnet-5-6)

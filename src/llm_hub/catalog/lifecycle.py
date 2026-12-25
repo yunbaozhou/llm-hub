@@ -15,6 +15,7 @@ import hashlib
 import json
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +28,9 @@ from llm_hub.models import (
     FieldEvidence,
     LifecycleEvent,
     ModelVersion,
+    Offering,
+    OfferingPriceSchedule,
+    OfferingPriceTier,
     Provider,
     Source,
 )
@@ -72,9 +76,20 @@ def load_lifecycle_files(directory: Path = DATA_DIRECTORY) -> list[dict[str, Any
         document = json.loads(path.read_text(encoding="utf-8"))
         if not document.get("source", {}).get("url", "").startswith("https://"):
             raise LifecycleDataError(f"{path.name}: an https source is required")
+        priced = [notice for notice in document["notices"] if notice.get("price")]
+        if priced and not document.get("price_source", {}).get("url", "").startswith("https://"):
+            raise LifecycleDataError(f"{path.name}: prices need an https price_source")
         for notice in document["notices"]:
             if notice.get("status") not in allowed:
                 raise LifecycleDataError(f"{path.name}:{notice.get('model')}: unknown status")
+            price = notice.get("price")
+            if price and not all(
+                isinstance(price.get(key), int | float) and price[key] > 0
+                for key in ("input", "output")
+            ):
+                raise LifecycleDataError(
+                    f"{path.name}:{notice['model']}: a price needs input and output rates"
+                )
         documents.append(document)
     return documents
 
@@ -91,6 +106,13 @@ def apply_lifecycle_notices(
             continue
         verified_at = _moment(document["verified_at"])
         source = _ensure_source(session, provider, document["source"], verified_at)
+        # Prices are checked on their own date: a notice can stand while a price is re-read.
+        priced_at = _moment(document.get("price_source", {}).get("verified_at")) or verified_at
+        price_source = (
+            _ensure_source(session, provider, document["price_source"], priced_at, "prices")
+            if document.get("price_source")
+            else None
+        )
         for notice in document["notices"]:
             version = session.scalar(
                 select(ModelVersion)
@@ -98,10 +120,14 @@ def apply_lifecycle_notices(
                     ModelVersion.provider_id == provider.id,
                     ModelVersion.external_id == notice["model"],
                 )
-                .options(selectinload(ModelVersion.offerings))
+                .options(
+                    selectinload(ModelVersion.offerings).selectinload(Offering.price_schedules)
+                )
             )
             if not version:
                 continue
+            if notice.get("price") and price_source:
+                _record_price(session, version, price_source, notice["price"], priced_at)
             version.deprecated_at = _moment(notice.get("deprecated_at"))
             version.retirement_at = _moment(notice.get("retirement_at"))
             version.replaced_by = notice.get("replaced_by")
@@ -260,10 +286,59 @@ def _record_evidence(
         )
 
 
+def _record_price(
+    session: Session,
+    version: ModelVersion,
+    source: Source,
+    price: dict[str, Any],
+    verified_at: datetime,
+) -> None:
+    """The price a provider still publishes for a model that is leaving.
+
+    Curated profiles carry their own prices and are left alone; this only fills a gap,
+    so that a migration brief can set the old price beside the replacement's.
+    """
+    offerings = sorted(version.offerings, key=lambda item: (item.id_type != "fixed", item.id))
+    if not offerings:
+        return
+    offering = offerings[0]
+    if any(schedule.source_id != source.id for schedule in offering.price_schedules):
+        return
+    for schedule in list(offering.price_schedules):
+        session.delete(schedule)
+    session.flush()
+    schedule = OfferingPriceSchedule(
+        offering_id=offering.id,
+        source_id=source.id,
+        currency=price.get("currency", "USD"),
+        unit_tokens=1_000_000,
+        verified_at=verified_at,
+    )
+    schedule.tiers.append(
+        OfferingPriceTier(
+            position=0,
+            name="standard",
+            conditions={},
+            input_rate=Decimal(str(price["input"])),
+            cached_input_rate=(
+                Decimal(str(price["cached_input"])) if price.get("cached_input") else None
+            ),
+            output_rate=Decimal(str(price["output"])),
+        )
+    )
+    session.add(schedule)
+    session.flush()
+    session.expire(offering, ["price_schedules"])
+
+
 def _ensure_source(
-    session: Session, provider: Provider, item: dict[str, str], verified_at: datetime
+    session: Session,
+    provider: Provider,
+    item: dict[str, str],
+    verified_at: datetime,
+    kind: str = "lifecycle",
 ) -> Source:
-    slug = f"{provider.slug}-lifecycle"
+    slug = f"{provider.slug}-{kind}" if kind == "lifecycle" else f"{provider.slug}-lifecycle-{kind}"
     source = session.scalar(select(Source).where(Source.slug == slug))
     if not source:
         source = Source(provider_id=provider.id, slug=slug)

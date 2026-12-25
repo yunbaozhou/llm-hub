@@ -421,7 +421,7 @@
       const fallbacks = result.alternatives.fallbacks.map((item) => esc(item.name)).join(LIST);
       lines.push(fallbacks ? T("按同样的长处在当前模型里选，会是 {model}，备用 {fallbacks}。", { model, fallbacks }) : T("按同样的长处在当前模型里选，会是 {model}。", { model }));
     }
-    output.innerHTML = `<div class="verdict verdict-${esc(result.verdict)}"><p class="row-provider">${esc(result.model.provider_name)} · <code>${esc(result.model.id)}</code></p><h2><a href="${href(`/models/${result.model.slug}`)}">${esc(result.model.name)}</a>${T("：")}${esc(message)}</h2>${lines.map((line) => `<p>${line}</p>`).join("")}${migrationHtml(result.migration)}</div>`;
+    output.innerHTML = `<div class="verdict verdict-${esc(result.verdict)}"><p class="row-provider">${esc(result.model.provider_name)} · <code>${esc(result.model.id)}</code></p><h2><a href="${href(`/models/${result.model.slug}`)}">${esc(result.model.name)}</a></h2><p class="verdict-line">${esc(message)}</p>${lines.map((line) => `<p>${line}</p>`).join("")}${migrationHtml(result.migration)}</div>`;
   }
 
   // A deprecated or retired model's own page: what moving to its replacement changes.

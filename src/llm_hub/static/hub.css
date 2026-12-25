@@ -349,6 +349,7 @@ meter::-moz-meter-bar { background: var(--lapis); }
 .verdict h2 { margin: 2px 0 8px; font: 600 1.5rem/1.35 var(--serif); }
 .verdict h2 a { text-decoration: none; }
 .verdict p + p { margin-top: 4px; }
+.verdict .verdict-line { margin-bottom: 8px; font-weight: 600; }
 .verdict-current { border-left-color: var(--green); }
 .verdict-deprecated, .verdict-unverified { border-left-color: var(--amber); }
 .verdict-retired { border-left-color: #b3261e; }
