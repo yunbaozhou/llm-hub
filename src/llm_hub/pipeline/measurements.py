@@ -82,6 +82,12 @@ MEASURES = (
         True,
     ),
     Measure(
+        "furniture-assembly",
+        "furniture_assembly.csv",
+        ("mean_score", "Best score (across scorers)"),
+        True,
+    ),
+    Measure(
         "terminal-bench",
         "terminalbench_external.csv",
         ("Accuracy mean",),

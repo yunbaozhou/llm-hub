@@ -271,6 +271,17 @@ _BENCHMARKS = [
         "不借助工具时，简短事实题答对的比例。",
     ),
     Benchmark(
+        "furniture-assembly",
+        "Furniture Assembly (Epoch AI)",
+        "vision",
+        "%",
+        "Epoch AI",
+        "https://epoch.ai/benchmarks/furniture-assembly",
+        "Given a photo of a flat-pack furniture build and its manual, say whether the build "
+        "is right and which step went wrong. Image understanding is the whole task.",
+        "给出一张家具组装实拍照片和说明书，判断组装是否正确、错在哪一步。考的就是看图理解。",
+    ),
+    Benchmark(
         "terminal-bench",
         "Terminal-Bench (best published agent)",
         "agentic",
