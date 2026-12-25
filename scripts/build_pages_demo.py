@@ -68,9 +68,19 @@ def warn(message: str) -> None:
     print(f"{prefix}{message}", file=sys.stderr)
 
 
-def read_published(url: str) -> Any | None:
-    """A document of the published site, or None. Nothing here may fail the build."""
+class HistoryUnavailable(RuntimeError):
+    """The recorded history exists but could not be read; publishing now would erase it."""
+
+
+def read_published(url: str, required: bool = False) -> Any | None:
+    """A document of the published site, or None when it is absent or unreadable.
+
+    With ``required``, only a missing document (404) counts as absent: any other
+    failure raises, because building on without it would publish a site that has
+    lost what the document recorded.
+    """
     error: Exception | None = None
+    status = 0
     for _ in range(FETCH_ATTEMPTS):
         try:
             return fetch_json(url)
@@ -79,6 +89,8 @@ def read_published(url: str) -> Any | None:
             status = getattr(getattr(problem, "response", None), "status_code", 0)
             if isinstance(problem, ValueError) or 400 <= status < 500:
                 break  # Refused or absent: asking again gives the same answer.
+    if required and status != 404:
+        raise HistoryUnavailable(f"could not read {url}: {error}")
     warn(f"could not read {url}: {error}")
     return None
 
@@ -87,13 +99,15 @@ def history_document(catalog: dict[str, Any], default_site: str) -> dict[str, An
     """This build's changes.json: the recorded events plus what differs from the published site.
 
     Without a published site the history is empty. If its catalog cannot be read, nothing
-    is added and the events it has recorded are kept.
+    is added and the events it has recorded are kept. If the recorded events themselves
+    cannot be read (for any reason but "not there yet"), the build stops: deploying would
+    replace the published history with an empty one for good.
     """
     from llm_hub.catalog import history
 
     site = os.environ.get(PREVIOUS_SITE_ENV, "").strip().rstrip("/")
     published = read_published(f"{site}/api/catalog.json") if site else None
-    recorded = read_published(f"{site}/api/changes.json") if site else None
+    recorded = read_published(f"{site}/api/changes.json", required=True) if site else None
     try:
         found = history.diff_catalogs(published, catalog) if published else []
     except Exception as problem:

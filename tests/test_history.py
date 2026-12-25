@@ -459,7 +459,7 @@ def published(client: TestClient) -> dict[str, Any]:
     return client.get("/v1/catalog").json()
 
 
-def test_a_failed_fetch_never_fails_the_build_or_loses_recorded_events(
+def test_a_failed_fetch_never_loses_recorded_events(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     now = published(client)
@@ -499,12 +499,23 @@ def test_a_failed_fetch_never_fails_the_build_or_loses_recorded_events(
     assert demo.history_document(now, "x")["events"] == both["events"][1:]
     assert "catalog.json" in capsys.readouterr().err
 
+    # The recorded history is there but unreadable: stop, or deploying would erase it.
     monkeypatch.setattr(demo, "fetch_json", fetch(("/api/changes.json",)))
-    assert demo.history_document(now, "x")["events"] == both["events"][:1]
+    with pytest.raises(demo.HistoryUnavailable):
+        demo.history_document(now, "x")
 
-    monkeypatch.setattr(demo, "fetch_json", fetch(("/api/catalog.json", "/api/changes.json")))
-    assert demo.history_document(now, "x")["events"] == []
-    assert capsys.readouterr().err.count("could not read") == 3
+    # Not there yet (the first build with this feature): start an empty history.
+    def first_run(url: str) -> Any:
+        if url.endswith("/api/changes.json"):
+            request = httpx.Request("GET", url)
+            raise httpx.HTTPStatusError(
+                "missing", request=request, response=httpx.Response(404, request=request)
+            )
+        return earlier
+
+    monkeypatch.setattr(demo, "fetch_json", first_run)
+    assert demo.history_document(now, "x")["events"] == both["events"][:1]
+    assert capsys.readouterr().err.count("could not read") == 1
 
     monkeypatch.setattr(demo, "fetch_json", lambda url: ["not", "a", "catalog"])
     assert demo.history_document(now, "x")["events"] == []
