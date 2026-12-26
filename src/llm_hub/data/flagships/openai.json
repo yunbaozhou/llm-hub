@@ -320,6 +320,23 @@
         {"dimension": "agentic", "en": "Subagents are the third use OpenAI's tagline gives.", "zh": "官方标语给出的第三个用途是子智能体。"},
         {"dimension": "high_volume", "en": "OpenAI's page describes it as a faster, more efficient model for high-volume workloads.", "zh": "官方页面称它是面向大批量任务的更快、更高效的模型。"}
       ]
+    },
+    {
+      "id": "gpt-5.2", "id_type": "alias", "name": "GPT-5.2", "family": "GPT-5.2",
+      "doc_url": "https://developers.openai.com/api/docs/models/gpt-5.2",
+      "offerings_extra": [{"api_model_id": "gpt-5.2-2025-12-11"}],
+      "summary": {
+        "en": "An earlier OpenAI flagship for professional work with adjustable reasoning effort; still listed under OpenAI's other models, though OpenAI points new projects to GPT-6.3 Astra.",
+        "zh": "OpenAI 较早的一代旗舰，面向专业工作，推理强度可调；仍列在 OpenAI 的其他模型里，官方建议新项目改用 GPT-6.3 Astra。"
+      },
+      "context_window": 400000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "input": 1.75, "cached_input": 0.175, "output": 14}
+      ]},
+      "strengths": [
+        {"dimension": "knowledge_work", "en": "OpenAI's page describes it as its previous flagship for complex professional work.", "zh": "官方页面称它是上一代面向复杂专业工作的旗舰。"}
+      ]
     }
   ]
 }

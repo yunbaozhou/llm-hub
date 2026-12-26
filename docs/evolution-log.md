@@ -365,3 +365,69 @@ Arena 网站的条款不允许抓取，只读它在 Hugging Face 上按 CC BY 4.
 - 字节豆包、百度文心、Microsoft MAI 还没有收录。
 - 上面列出的几处「官方页面与已有记录不一致」还没有改。
 
+
+## 数据维护 2026-12-26
+
+清单来源：本地 `llm-hub watch`（实测缺口、临近下线两部分正常）和 12-25 的巡检 Issue #1（新模型线索）。本次执行环境不允许访问 `openrouter.ai`，本地清单的「新模型」一节是空的。
+
+**新增（5 个）。**
+
+| 模型 | API ID | 状态 | 官方来源 |
+| --- | --- | --- | --- |
+| Qwen3.8-Max | `qwen3.8-max` | 在售 | [模型页](https://help.aliyun.com/zh/model-studio/qwen3-8-max)、[百炼模型价格](https://help.aliyun.com/zh/model-studio/model-pricing) |
+| Claude Opus 4.7 | `claude-opus-4-7` | 旧版（legacy），官方建议迁移到 Opus 5.6 | [模型页](https://platform.claude.com/docs/en/models/opus-4-7/overview)、[下线说明](https://platform.claude.com/docs/en/about-claude/model-deprecations) |
+| Claude Opus 4.6 | `claude-opus-4-6` | 旧版（legacy），官方建议迁移到 Opus 5.6 | [模型页](https://platform.claude.com/docs/en/models/opus-4-6/overview)、下线说明同上 |
+| Claude Opus 4.5 | `claude-opus-4-5-20251101`（别名 `claude-opus-4-5`） | 已废弃，2027-01-22 下线，官方替代 Opus 5.6 | [模型页](https://platform.claude.com/docs/en/models/opus-4-5/overview)、下线说明同上 |
+| GPT-5.2 | `gpt-5.2`（快照 `gpt-5.2-2025-12-11`） | 在售（官方称「上一代旗舰」，建议新项目用 GPT-6.3 Astra） | [模型页](https://developers.openai.com/api/docs/models/gpt-5.2)、[价格表](https://developers.openai.com/api/docs/pricing.md)、[模型总表](https://developers.openai.com/api/docs/models/all) |
+
+- Qwen3.8-Max：上下文 100 万、最大输出 131,072，输入为文本、图片、视频；北京地域每百万 tokens 输入 12 元、输出 36 元，100 万以内一档；模型页写的缓存命中价是 1.5 元。函数调用、结构化输出、批量推理、缓存在北京地域都标为支持。价格表上它和 Qwen4-Max 并列，没有「已被取代」之类的标注。长处按模型页「在编程与办公场景能力提升」登记了代码和知识工作两条。
+- Claude Opus 4.7、4.6：上下文 100 万、最大输出 12.8 万，输入 $5、缓存读取 $0.50、输出 $25；发布日期分别是 2026-04-16 和 2026-02-05。两页都只有规格和迁移建议，长处留空；工具调用没有列在页面上，没有登记。
+- Claude Opus 4.5：上下文 20 万、最大输出 6.4 万，价格同上；2025-11-24 发布，2026-11-23 废弃，2027-01-22 下线。同一条公告也写进了 `lifecycle/anthropic.json`。录入后它出现在巡检的「临近下线」里（还有 26 天）。
+- GPT-5.2：上下文 40 万、最大输出 12.8 万，输入为文本和图片；输入 $1.75、缓存输入 $0.175、输出 $14，价格表里没有长上下文档。长处按官方「面向复杂专业工作的上一代旗舰」登记了知识工作一条。
+
+**更新。**
+
+- `anthropic.json` 的 `verified_at` 改为 2026-12-26：当天读取的[模型总览](https://platform.claude.com/docs/en/about-claude/models/overview)上，目录里全部 Claude 型号的输入输出价格、上下文和输出上限与记录一致；下线说明页的状态表与记录一致（除 Opus 4.5 外都是 Active）。缓存读取价只核对了今天新增的三个。
+- `alibaba.json` 的 `verified_at` 改为 2026-12-26：当天的百炼价格页上，qwen4-max（10 / 30 元）、qwen3.7-plus（2 / 8 元和 6 / 24 元两档）、qwen3.8-flash（0.8 / 2.7 元）、qwen4-35b-a3b（0.4 / 2.4 元）的北京地域价格与记录一致。价格页不印缓存单价，已有记录的缓存价没有重新核对。
+- `lifecycle/anthropic.json`：新增 Opus 4.5 的公告，`verified_at` 改为 2026-12-26。已登记的 Claude 3.7 Sonnet、3.5 Haiku、3 Haiku 与官方状态表一致；Claude 3.5 Sonnet、3 Opus 已不在今天的状态表里，沿用原记录。
+- `openai.json` 的 `verified_at` 保持 2026-12-25：今天读到的 OpenAI 页面都是存档副本（价格表 12-25、模型总表 12-24、GPT-5.2 模型页 12-20），没有比 12-25 更新的内容，所以不改日期。价格表副本里 gpt-5.4、gpt-5.4-mini、gpt-5.5、gpt-5.6-sol、gpt-6-luna、gpt-6.2-sol 的价格与记录一致。
+
+**留空的字段。**
+
+- Qwen3.8-Max 的发布日期、权重是否开放：官方两页都没有写。快照 `qwen3.8-max-0902` 没有登记，因为模型页上快照不支持批量推理，和主型号不一样。
+- GPT-5.2 的发布日期：模型页没有写，快照名里的日期不当作发布日期。
+- 三个 Claude 型号的长处、工具调用和结构化输出：各自的模型页没有写。
+
+**本次的取舍。**
+
+- 按清单顺序先处理实测缺口，再处理新模型线索和下线。实测缺口里核实得了的是 Qwen3.8-Max、Claude Opus 4.7 和 4.6、GPT-5.2 四个；新模型线索里没有可以收录的（见下）；第五个名额给了下线类里最紧的 Claude Opus 4.5。Mistral 两条已过期的下线公告留到下次。
+- Claude Opus 4.5 不在原有目录里。它仍在官方页面上、还能调用 26 天，所以作为已废弃记录收录，用来回答「这个 ID 还能不能用、换成什么」；到期后自动转为已下线。
+- Qwen3.8-Max 的缓存价：模型页同时印了「输入（缓存命中）1.5 元」和「显式缓存命中 1 元」，录入的是前者（隐式缓存，数字更高）。
+- Anthropic 下线说明页把 Opus 4.7、4.6 写作 Active，模型页写作 Active (legacy)；沿用已有做法，按模型页记为旧版。
+- `anthropic.json` 登记的总览地址今天可以直接读取，页面自己标注的规范地址是 `/docs/en/models/overview`，两个地址内容相同，不算改址，`sources` 没有改。
+
+**没有新增的清单项。**
+
+- MAI-Code-2.1（Microsoft）：读到的 Microsoft 官方页面里没有这个型号。[MAI Code 2 的发布文章](https://microsoft.ai/news/introducing-mai-code-2-and-mai-code-2-flash/)和模型卡写的是 Code 2 Flash 在 Foundry 限量预览、Code 2 只在 GitHub Copilot 里，没有 API ID 和价格；Azure 定价页没能读取。不收录。
+- Gemini 3.7 Flash、Gemini 3.5 Flash：各自的模型页（[3.7](https://ai.google.dev/gemini-api/docs/models/gemini-3.7-flash)、[3.5](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash)）写明已废弃，请求会自动转到 3.8 Flash 和 3.6 Flash，官方模型总表也不再列出。按规则不收录。读到的是 11 月初的存档副本。
+- Muse Wonder Full、Muse Spark（Meta）：`ai.developer.meta.com` 的模型页只取到旧副本，只列了 muse-spark-1.1 和 1.2；跳转到 `dev.meta.ai` 的页面和定价页没能读取。未核实。「Muse Spark」很可能只是榜单上的叫法，目录里已有 1.1、1.2、1.3。
+- Kimi K3.2 Flash：[官方快速开始页](https://platform.kimi.com/docs/guide/kimi-k3-2-flash-quickstart)仍写着「暂未上线 API 开放平台」，不收录。页面上已有的数字（`kimi-k3.2-flash`，上下文 100 万，输入 2 元、缓存命中 0.04 元、输出 8 元）等上线后再核对。
+- GPT-5.1：官方模型总表把它列在 Deprecated 下，本次没有处理。GPT-Ada 仍不在官方模型总表里。
+- 新模型线索：GPT-6.2 Sol Pro、GPT-6.2 Astra Pro、GPT-6.1 Terra Pro 不在官方模型总表里；GPT-6.2 Cyber、GPT-5.6 Cyber 列在「OpenAI Daybreak」下，访问条件没有核实；Claude Mythos 系列出现在 Anthropic 的状态表和价格表里，是否公开可用没有核实；Lyria 4、Nano Banana 3 是音乐和图片模型。都没有收录。
+- Amazon-Web-Search-Agent、ERNIE 5.1、Gemini 3 Pro、Gemini 3.1 Pro、Gemini 3 Flash、Grok 4.20 Beta 1、Muse Glimmer 1.5 INT4、Mistral Large 4 Preview：本次没有查。后几个看起来是榜单名称和目录记录对不上，不是缺模型。
+
+**抓取情况。**
+
+- Google、OpenAI、Microsoft、Meta 的页面多数是存档副本，日期见上；Anthropic 四页、阿里云价格页、Kimi 快速开始页是当天读取。Kimi 的定价页是 11-05 的副本，价格表是空的，kimi-k3、kimi-k3.1-pro 没能复核。
+- 网页里没有发现要求执行者做额外事情的指令。Kimi 文档页的开头有两句给程序读的站内导航提示（用站内搜索接口、先看 llms.txt），没有跟随。
+
+**下次跟进。**
+
+1. Mistral 的下线登记（`mistral-large-2411`、`mistral-medium-2505`，以及第 8 轮记下的 Mistral Large 3、Medium 3.5、Codestral 25.08），需要重新读 [模型生命周期页](https://docs.mistral.ai/inference/model-lifecycle)。
+2. Anthropic 状态表里已下线、目录没有的型号（Claude Sonnet 4.5、Opus 4.1、Opus 4、Sonnet 4）不需要收录；Claude Sonnet 4.6 和 Opus 4.6 的最早下线日期是 2027-02，留意废弃公告。
+3. Kimi K3.2 Flash 上线后收录；同时用当天的定价页复核 kimi-k3、kimi-k3.1-pro，并登记 K2 系列的下线（定价页副本写着计划 12 月底下线全部 K2 型号）。
+4. Meta：取到当天的 `dev.meta.ai` 模型页和定价页后，核实 Muse Wonder Full 是否有独立的 API ID，并确认 `meta.json` 的 `sources` 地址。
+5. 阿里云价格页上还有开放权重的 `qwen3.8-2.4t-a95b`（12 / 36 元）和 `qwen3.8-27b`（3 / 12 元），目录里没有；Qwen4-Max 的发布日期和输入模态仍未登记（它自己的模型页这次没有读）。
+6. 第 8 轮留下的不一致仍未处理：MiniMax M3 被定价页列为旧版、GLM-5.4 的价格。
+7. OpenAI 的 GPT-5.2 Pro（价格表：输入 $21、输出 $168）和已废弃的 GPT-5.1 还没有收录；下一次实测同步后，确认今天新增的 5 个型号匹配到了独立成绩。
+8. 2027-01-14 下线的四个 OpenAI 型号已登记，官方模型总表仍把它们列为 Deprecated，到期自动转为已下线，不需要操作。

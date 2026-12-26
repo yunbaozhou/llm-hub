@@ -1,6 +1,6 @@
 {
   "provider": {"slug": "alibaba", "name": "Alibaba Cloud", "headquarters": "China", "website": "https://www.alibabacloud.com"},
-  "verified_at": "2026-12-25",
+  "verified_at": "2026-12-26",
   "sources": {
     "docs": {"name": "Alibaba Cloud Model Studio Qwen billing", "url": "https://help.aliyun.com/zh/model-studio/developer-reference/billing-for-tongyiqianwen", "kind": "official"},
     "releases": {"name": "Alibaba Cloud Model Studio model releases and updates", "url": "https://help.aliyun.com/zh/model-studio/newly-released-models", "kind": "official"},
@@ -19,6 +19,24 @@
         {"name": "standard", "conditions": {"max_tokens": 1000000, "region": "China (Beijing)"}, "input": 10, "cached_input": 1, "output": 30}
       ]},
       "strengths": []
+    },
+    {
+      "id": "qwen3.8-max", "name": "Qwen3.8-Max", "family": "Qwen Max",
+      "doc_url": "https://help.aliyun.com/zh/model-studio/qwen3-8-max",
+      "summary": {
+        "en": "A flagship of Alibaba's Qwen Max tier that is still on the price list next to Qwen4-Max: reads text, images and video in a 1M-token context, at one flat price up to 1M tokens.",
+        "zh": "阿里通义千问 Max 系列的旗舰型号，目前仍与 Qwen4-Max 一同列在价格表上：支持文本、图片和视频输入，上下文 100 万 token，100 万 token 以内统一价。"
+      },
+      "context_window": 1000000, "max_output_tokens": 131072,
+      "input_modalities": ["text", "image", "video"], "output_modalities": ["text"],
+      "features": ["tool_calling", "structured_output", "batch", "prompt_caching"],
+      "pricing": {"currency": "CNY", "tiers": [
+        {"name": "standard", "conditions": {"max_tokens": 1000000, "region": "China (Beijing)"}, "input": 12, "cached_input": 1.5, "output": 36}
+      ]},
+      "strengths": [
+        {"dimension": "coding", "en": "Alibaba's model page names programming as one of the two areas where this flagship was strengthened.", "zh": "官方模型页称这款旗舰在编程场景的能力得到提升。"},
+        {"dimension": "knowledge_work", "en": "Office work is the other area Alibaba's model page says it was strengthened for.", "zh": "官方模型页提到的另一个提升方向是办公场景。"}
+      ]
     },
     {
       "id": "qwen3.7-plus", "name": "Qwen3.7-Plus", "family": "Qwen Plus",
