@@ -1,6 +1,6 @@
 {
   "provider": {"slug": "anthropic", "name": "Anthropic", "headquarters": "United States", "website": "https://www.anthropic.com"},
-  "verified_at": "2026-12-25",
+  "verified_at": "2026-12-26",
   "sources": {
     "docs": {"name": "Claude models overview", "url": "https://platform.claude.com/docs/en/about-claude/models/overview", "kind": "official"}
   },
@@ -150,6 +150,50 @@
       "capabilities": ["reasoning"],
       "features": ["batch", "prompt_caching"],
       "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 5, "cached_input": 0.5, "output": 25}]},
+      "strengths": []
+    },
+    {
+      "id": "claude-opus-4-7", "name": "Claude Opus 4.7", "family": "Claude Opus",
+      "doc_url": "https://platform.claude.com/docs/en/models/opus-4-7/overview",
+      "status": "legacy", "replaced_by": "claude-opus-5-6",
+      "release_date": "2026-04-16",
+      "summary": {
+        "en": "A legacy Claude Opus release that is still available; Anthropic suggests moving to Claude Opus 5.6.",
+        "zh": "Claude Opus 的旧版本，目前仍可调用；官方建议迁移到 Claude Opus 5.6。"
+      },
+      "capabilities": ["reasoning"],
+      "features": ["batch", "prompt_caching"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 5, "cached_input": 0.5, "output": 25}]},
+      "strengths": []
+    },
+    {
+      "id": "claude-opus-4-6", "name": "Claude Opus 4.6", "family": "Claude Opus",
+      "doc_url": "https://platform.claude.com/docs/en/models/opus-4-6/overview",
+      "status": "legacy", "replaced_by": "claude-opus-5-6",
+      "release_date": "2026-02-05",
+      "summary": {
+        "en": "A legacy Claude Opus release that is still available; Anthropic suggests moving to Claude Opus 5.6.",
+        "zh": "Claude Opus 的旧版本，目前仍可调用；官方建议迁移到 Claude Opus 5.6。"
+      },
+      "capabilities": ["reasoning"],
+      "features": ["batch", "prompt_caching"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 5, "cached_input": 0.5, "output": 25}]},
+      "strengths": []
+    },
+    {
+      "id": "claude-opus-4-5-20251101", "name": "Claude Opus 4.5", "family": "Claude Opus",
+      "doc_url": "https://platform.claude.com/docs/en/models/opus-4-5/overview",
+      "status": "deprecated", "deprecated_at": "2026-11-23", "retirement_at": "2027-01-22", "replaced_by": "claude-opus-5-6",
+      "release_date": "2025-11-24",
+      "summary": {
+        "en": "A deprecated Claude Opus release: it still answers requests until it retires on 2027-01-22, and Anthropic recommends Claude Opus 5.6 in its place.",
+        "zh": "已被官方废弃的 Claude Opus 版本：在 2027-01-22 下线前仍可调用，官方建议改用 Claude Opus 5.6。"
+      },
+      "context_window": 200000, "max_output_tokens": 64000,
+      "capabilities": ["reasoning"],
+      "features": ["batch", "prompt_caching"],
+      "pricing": {"currency": "USD", "tiers": [{"name": "standard", "input": 5, "cached_input": 0.5, "output": 25}]},
+      "offerings_extra": [{"api_model_id": "claude-opus-4-5", "id_type": "alias"}],
       "strengths": []
     },
     {
