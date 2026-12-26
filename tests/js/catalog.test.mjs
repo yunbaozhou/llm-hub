@@ -4,7 +4,18 @@ import path from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 
-import { asOf, cacheDirectory, CatalogError, currentDate, loadCatalog, MAX_AGE_MS } from "../../bin/catalog.mjs";
+import {
+  AccessError,
+  asOf,
+  cacheDirectory,
+  CatalogError,
+  catalogSource,
+  credentials,
+  DEFAULT_CATALOG,
+  currentDate,
+  loadCatalog,
+  MAX_AGE_MS,
+} from "../../bin/catalog.mjs";
 import { daysFrom, fakeCatalog, fakeModel, run, tempDir, TODAY, writeCatalog } from "./helpers.mjs";
 
 const URL_A = "https://catalog.example.test/api/catalog.json";
@@ -220,3 +231,65 @@ test("the command falls back to its cached copy when the URL cannot be reached",
   assert.equal(nothingCached.code, 2);
   assert.match(nothingCached.stderr, /Could not download the catalog from https:\/\/127\.0\.0\.1:9/);
 });
+
+/* ---- A service that asks for a subscription key ---------------------------------- */
+const SERVICE = "https://hub.example.test";
+const auth = { key: "llmhub_secret", origin: SERVICE };
+
+/** A stand-in for fetch that also records the headers each request carried. */
+function recordingFetch(...responses) {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, key: init.headers["x-api-key"] });
+    return responses.shift();
+  };
+  return { fetchImpl, calls };
+}
+
+test("the catalog comes from the flag, then the environment, then the subscription service", () => {
+  assert.equal(catalogSource("./mine.json", { LLM_HUB_API_URL: SERVICE }), "./mine.json");
+  assert.equal(catalogSource(undefined, { LLM_HUB_CATALOG: URL_A, LLM_HUB_API_URL: SERVICE }), URL_A);
+  assert.equal(catalogSource(undefined, { LLM_HUB_API_URL: `${SERVICE}/` }), `${SERVICE}/v1/catalog`);
+  assert.equal(catalogSource(undefined, {}), DEFAULT_CATALOG);
+});
+
+test("a key needs the address of the service it belongs to", () => {
+  assert.equal(credentials({ LLM_HUB_API_KEY: "k" }), null);
+  assert.deepEqual(credentials({ LLM_HUB_API_KEY: "k", LLM_HUB_API_URL: `${SERVICE}/v1` }), { key: "k", origin: SERVICE });
+  assert.throws(() => credentials({ LLM_HUB_API_KEY: "k", LLM_HUB_API_URL: "hub" }), CatalogError);
+});
+
+test("the subscription key is sent to its own service and nowhere else", async () => {
+  const own = recordingFetch(ok());
+  await loadCatalog(`${SERVICE}/v1/catalog`, { ...own, cacheDir: tempDir(), auth });
+  assert.deepEqual(own.calls, [{ url: `${SERVICE}/v1/catalog`, key: "llmhub_secret" }]);
+
+  const other = recordingFetch(ok());
+  await loadCatalog(URL_A, { ...other, cacheDir: tempDir(), auth });
+  assert.equal(other.calls[0].key, undefined);
+
+  // A redirect to another host does not carry the key along.
+  const moved = recordingFetch(redirect("https://elsewhere.example.test/catalog.json"), ok());
+  await loadCatalog(`${SERVICE}/v1/catalog`, { ...moved, cacheDir: tempDir(), auth });
+  assert.deepEqual(moved.calls.map((call) => call.key), ["llmhub_secret", undefined]);
+});
+
+test("a refused key is reported, and an older cached copy is not used in its place", async () => {
+  const cacheDir = tempDir();
+  const source = `${SERVICE}/v1/catalog`;
+  await loadCatalog(source, { ...recordingFetch(ok()), cacheDir, auth });
+  ageCache(cacheDir, MAX_AGE_MS * 3);
+
+  const refused = (status) => loadCatalog(source, { ...recordingFetch(new Response("{}", { status })), cacheDir, auth });
+  await assert.rejects(refused(401), (error) => error instanceof AccessError && /did not accept the key/.test(error.message));
+  await assert.rejects(refused(402), (error) => error instanceof AccessError && /ended or was cancelled.*\/pricing/.test(error.message));
+  const missing = loadCatalog(source, { ...recordingFetch(new Response("{}", { status: 401 })), cacheDir, auth: null });
+  await assert.rejects(missing, /needs a subscription key\. Set LLM_HUB_API_URL/);
+});
+
+test("plain http is read from this machine only", async () => {
+  const local = await loadCatalog("http://127.0.0.1:8000/v1/catalog", { ...recordingFetch(ok()), cacheDir: tempDir(), auth: null });
+  assert.equal(local.origin, "network");
+  await assert.rejects(loadCatalog("http://hub.example.test/v1/catalog", { ...recordingFetch(ok()), cacheDir: tempDir() }), /must be an https: URL/);
+});
+

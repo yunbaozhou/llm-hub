@@ -652,7 +652,14 @@ def test_changes_page_and_feed_read_the_configured_file(
 
 def test_data_files_are_documented_for_people_and_agents(client: TestClient) -> None:
     developers = client.get("/developers").text
-    llms = client.get("/llms.txt").text
+    # The static site's index for agents lists its data files; the service's lists its API.
+    settings = get_settings()
+    settings.static_site = True
+    try:
+        llms = client.get("/llms.txt").text
+    finally:
+        settings.static_site = False
+    assert "api/changes.json" not in client.get("/llms.txt").text
     for name in ("/api/changes.json", "/feed.xml"):
         assert f"{web.PUBLIC_SITE}{name}" in developers
         assert f"{web.PUBLIC_SITE}{name}" in llms.split("## MCP")[0]

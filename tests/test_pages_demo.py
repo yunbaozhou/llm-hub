@@ -94,3 +94,27 @@ def test_pages_site_is_self_contained(
 
     settings = get_settings()
     assert settings.base_path == "" and settings.static_site is False
+
+
+def test_the_static_site_becomes_redirects_once_a_service_is_named(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(demo, "OUTPUT", tmp_path)
+    monkeypatch.setenv(demo.SERVICE_ENV, "https://hub.example.com/")
+    demo.main()
+
+    home = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert 'content="0; url=https://hub.example.com"' in home
+    cost = (tmp_path / "en/cost/index.html").read_text(encoding="utf-8")
+    assert 'href="https://hub.example.com/en/cost"' in cost
+    model = next((tmp_path / "models").glob("*/index.html")).read_text(encoding="utf-8")
+    assert "https://hub.example.com/models/" in model
+    # The data files and the scripts that read them are gone.
+    assert not (tmp_path / "api").exists() and not (tmp_path / "static").exists()
+    assert not list(tmp_path.rglob("*.json"))
+    assert "Disallow: /" in (tmp_path / "robots.txt").read_text(encoding="utf-8")
+    assert "https://hub.example.com/llms.txt" in (tmp_path / "llms.txt").read_text(encoding="utf-8")
+
+    monkeypatch.setenv(demo.SERVICE_ENV, "http://hub.example.com")
+    with pytest.raises(ValueError, match="https"):
+        demo.main()

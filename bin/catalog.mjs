@@ -1,4 +1,5 @@
-// Where the catalog comes from: a local file, or an https URL cached for a day.
+// Where the catalog comes from: a local file, the public data file, or a service that
+// asks for a subscription key (LLM_HUB_API_URL + LLM_HUB_API_KEY). Downloads are cached for a day.
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -11,7 +12,32 @@ const TIMEOUT_MS = 20_000;
 const MAX_REDIRECTS = 5;
 const CALLABLE = ["active", "preview", "legacy", "deprecated"];
 
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
 export class CatalogError extends Error {}
+/** The service refused the request: no key, a wrong key, or a subscription that ended. */
+export class AccessError extends CatalogError {}
+
+/**
+ * Which catalog to read, most specific first: the --catalog flag, LLM_HUB_CATALOG, the
+ * service named by LLM_HUB_API_URL (its /v1/catalog), then the public data file.
+ */
+export function catalogSource(flag, env = process.env) {
+  if (flag) return flag;
+  if (env.LLM_HUB_CATALOG) return env.LLM_HUB_CATALOG;
+  if (env.LLM_HUB_API_URL) return `${env.LLM_HUB_API_URL.replace(/\/+$/, "")}/v1/catalog`;
+  return DEFAULT_CATALOG;
+}
+
+/** The subscription key and the one origin it may be sent to. */
+export function credentials(env = process.env) {
+  if (!env.LLM_HUB_API_KEY || !env.LLM_HUB_API_URL) return null;
+  try {
+    return { key: env.LLM_HUB_API_KEY, origin: new URL(env.LLM_HUB_API_URL).origin };
+  } catch {
+    throw new CatalogError("LLM_HUB_API_URL must be an address such as https://hub.example.com.");
+  }
+}
 
 export function cacheDirectory(env = process.env, platform = process.platform) {
   if (env.LLM_HUB_CACHE_DIR) return env.LLM_HUB_CACHE_DIR;
@@ -58,6 +84,7 @@ export async function loadCatalog(source, options = {}) {
     cacheDir = cacheDirectory(),
     now = Date.now,
     warn = (message) => process.stderr.write(`${message}\n`),
+    auth = credentials(),
   } = options;
   const location = source || DEFAULT_CATALOG;
   const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(location)?.[1].toLowerCase();
@@ -71,7 +98,9 @@ export async function loadCatalog(source, options = {}) {
     }
     return { catalog: parse(text, file), source: file, origin: "file" };
   }
-  if (scheme !== "https") {
+  // Plain http is accepted for a service running on this machine only.
+  const local = scheme === "http" && LOOPBACK.has(new URL(location).hostname);
+  if (scheme !== "https" && !local) {
     throw new CatalogError(`A catalog must be an https: URL or a local file, not ${scheme}: (${location}).`);
   }
 
@@ -82,12 +111,14 @@ export async function loadCatalog(source, options = {}) {
     return { catalog: cached.catalog, source: location, origin: "cache" };
   }
   try {
-    const text = await download(location, fetchImpl);
+    const text = await download(location, fetchImpl, auth);
     const catalog = parse(text, location);
     // A read-only cache directory only costs the next run a download.
     await saveCache(file, text).catch(() => {});
     return { catalog, source: location, origin: "network" };
   } catch (error) {
+    // A refused key is the answer, not an outage: an old copy must not paper over it.
+    if (error instanceof AccessError) throw error;
     const reason = error.cause?.code || error.cause?.message || error.message;
     if (!cached) throw new CatalogError(`Could not download the catalog from ${location}: ${reason}`);
     const saved = new Date(cached.savedAt).toISOString().slice(0, 16).replace("T", " ");
@@ -125,17 +156,30 @@ async function saveCache(file, text) {
   await rename(partial, file);
 }
 
-// Redirects are followed by hand so that every hop stays on https.
-async function download(url, fetchImpl) {
+// Redirects are followed by hand so that every hop stays on https, and so that the
+// subscription key goes only to the service it belongs to.
+async function download(url, fetchImpl, auth) {
   let target = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    const origin = new URL(target).origin;
+    const keyed = Boolean(auth && auth.origin === origin);
     const response = await fetchImpl(target, {
       redirect: "manual",
-      headers: { accept: "application/json" },
+      headers: { accept: "application/json", ...(keyed ? { "x-api-key": auth.key } : {}) },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     const next = response.status >= 300 && response.status < 400 && response.headers.get("location");
     if (!next) {
+      if (response.status === 401) {
+        throw new AccessError(
+          keyed
+            ? `${origin} did not accept the key in LLM_HUB_API_KEY. Check it, or get one at ${origin}/pricing.`
+            : `${origin} needs a subscription key. Set LLM_HUB_API_URL=${origin} and LLM_HUB_API_KEY; see ${origin}/pricing.`,
+        );
+      }
+      if (response.status === 402) {
+        throw new AccessError(`The subscription behind LLM_HUB_API_KEY has ended or was cancelled. Renew it at ${origin}/pricing.`);
+      }
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return response.text();
     }

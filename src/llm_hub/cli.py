@@ -6,12 +6,13 @@ from typing import Any
 
 from sqlalchemy import select
 
+from llm_hub import subscriptions
 from llm_hub.catalog.intel import IntelService
 from llm_hub.catalog.lifecycle import apply_lifecycle_notices, apply_lifecycle_policy
 from llm_hub.catalog.strength_rules import refresh_derived_strengths
 from llm_hub.database import SessionLocal, create_schema
 from llm_hub.mcp_server import build_mcp
-from llm_hub.models import ModelVersion, Source
+from llm_hub.models import ModelVersion, Source, Subscription
 from llm_hub.pipeline import arena
 from llm_hub.pipeline.airelease_import import import_snapshot
 from llm_hub.pipeline.api_code_import import import_api_codes
@@ -49,6 +50,41 @@ def sync_arena(models: list[dict[str, Any]], show: bool, check: bool) -> None:
     print(f"arena_changed={'true' if changed else 'false'}")
 
 
+def manage_subscriptions(args: argparse.Namespace) -> None:
+    """Record a payment taken elsewhere: start, extend or stop a year of access."""
+    with SessionLocal() as session:
+        if args.action == "create":
+            created, raw_key = subscriptions.create(session, args.email, args.name, args.note)
+            summary = subscriptions.describe(session, created)
+            print(f"Subscription {summary['id']} for {summary['email']}")
+            print(f"Runs until {summary['expires']}.")
+            print(f"API key (shown only now): {raw_key}")
+            return
+        if args.action == "list":
+            rows = session.scalars(
+                select(Subscription).order_by(Subscription.created_at.desc())
+            ).all()
+            for row in rows:
+                item = subscriptions.describe(session, row)
+                print(
+                    f"{item['id']}\t{item['email']}\t{item['state']}\tuntil {item['expires']}"
+                    f"\t{item['requests_last_30_days']} requests in 30 days"
+                )
+            print(f"{len(rows)} subscription(s).")
+            return
+        found = subscriptions.find(session, args.subscription)
+        if found is None:
+            raise SystemExit(f"No subscription matches {args.subscription!r}.")
+        if args.action == "renew":
+            subscriptions.renew(session, found)
+        elif args.action == "cancel":
+            subscriptions.cancel(session, found)
+        else:
+            print(f"API key (shown only now): {subscriptions.replace_key(session, found)}")
+        summary = subscriptions.describe(session, found)
+        print(f"{summary['email']}: {summary['state']}, until {summary['expires']}.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="llm-hub")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -84,8 +120,26 @@ def main() -> None:
     measure_parser.add_argument("--archive", type=Path, help="Read a downloaded ZIP instead")
     measure_parser.add_argument("--describe", action="store_true", help="List archive files")
     measure_parser.add_argument("--check", action="store_true", help="Report without writing")
+    subscription_parser = subparsers.add_parser(
+        "subscription", help="Annual API and MCP subscriptions: create, list, renew, cancel"
+    )
+    actions = subscription_parser.add_subparsers(dest="action", required=True)
+    create_parser = actions.add_parser("create", help="Start a year of access and print the key")
+    create_parser.add_argument("email")
+    create_parser.add_argument("--name", default="", help="Customer or organisation")
+    create_parser.add_argument("--note", help="Anything to remember, such as an invoice number")
+    actions.add_parser("list", help="Every subscription, its state and recent use")
+    for action, text in (
+        ("renew", "Add a year"),
+        ("cancel", "Stop access now"),
+        ("new-key", "Replace the key (the old one stops working)"),
+    ):
+        actions.add_parser(action, help=text).add_argument("subscription", help="Id or email")
     args = parser.parse_args()
     create_schema()
+    if args.command == "subscription":
+        manage_subscriptions(args)
+        return
     if args.command == "sync-measurements":
         data = args.archive.read_bytes() if args.archive else fetch_archive()
         tables = read_archive(data)

@@ -443,4 +443,39 @@ class ApiKey(TimestampMixin, Base):
     requests_per_minute: Mapped[int] = mapped_column(Integer, default=120)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # A key issued for a subscription stops working when the subscription does.
+    subscription_id: Mapped[str | None] = mapped_column(
+        ForeignKey("subscriptions.id", ondelete="CASCADE"), index=True
+    )
+    subscription: Mapped[Subscription | None] = relationship(back_populates="keys")
+
+
+class Subscription(TimestampMixin, Base):
+    """One year of API and MCP access for one customer. There is a single plan."""
+
+    __tablename__ = "subscriptions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    email: Mapped[str] = mapped_column(String(254), index=True)
+    name: Mapped[str] = mapped_column(String(160), default="")
+    plan: Mapped[str] = mapped_column(String(20), default="annual")
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    note: Mapped[str | None] = mapped_column(Text)
+    keys: Mapped[list[ApiKey]] = relationship(
+        back_populates="subscription", cascade="all, delete-orphan"
+    )
+
+
+class ApiUsage(Base):
+    """Requests per key per day, so the owner can see who uses the service."""
+
+    __tablename__ = "api_usage"
+
+    key_id: Mapped[str] = mapped_column(
+        ForeignKey("api_keys.id", ondelete="CASCADE"), primary_key=True
+    )
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    requests: Mapped[int] = mapped_column(Integer, default=0)
 

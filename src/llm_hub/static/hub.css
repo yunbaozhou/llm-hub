@@ -169,7 +169,7 @@ h1 { font: 600 clamp(2.125rem, 6.4vw, 5.25rem)/1.12 var(--serif); letter-spacing
 .constraints select { margin-left: 8px; }
 .finder-note { margin-top: 16px; color: var(--ink-3); font-size: 0.9375rem; }
 
-select, input[type="search"], input[type="text"] { padding: 9px 12px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); }
+select, input[type="search"], input[type="text"], input[type="password"] { padding: 9px 12px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); }
 select:hover, input:hover { border-color: var(--ink-3); }
 .check { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 0.9375rem; }
 .check input { width: 16px; height: 16px; accent-color: var(--lapis); }
@@ -471,3 +471,19 @@ small.cliff { color: var(--amber); }
 @media print {
   .lang { display: none !important; }
 }
+
+/* Subscription page */
+.steps { margin: 0 0 22px; padding-left: 1.4em; max-width: 46em; list-style: decimal; }
+.steps li { margin: 0 0 8px; padding-left: 4px; }
+.plans th[scope="col"] { width: 38%; }
+.plans td b { font-size: 1.125rem; }
+@media (max-width: 600px) {
+  /* Three short columns fit a phone; scrolling sideways would hide the paid plan. */
+  table.reference.plans:not(.team):not(.changes) { display: table; table-layout: fixed; width: 100%; }
+  table.reference.plans:not(.team):not(.changes) td:not(.num) { min-width: 0; overflow-wrap: anywhere; }
+  table.reference.plans:not(.team):not(.changes) tbody th { white-space: normal; }
+  .plans thead td { width: 24%; }
+  .plans th[scope="col"] { width: auto; }
+}
+}
+

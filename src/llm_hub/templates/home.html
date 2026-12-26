@@ -73,6 +73,28 @@
   {{ legend() }}
 </section>
 
+{% if subscription %}
+<section class="agents" aria-labelledby="agents-title">
+  <header class="section-head">
+    <h2 id="agents-title">{{ t("让智能体自己来问") }}</h2>
+    <p>{{ t("同一套规则通过 API 和 MCP 提供给程序和智能体，按年订阅。智能体可以要一个答案、给一支多智能体队伍配模型，或者在调用前检查某个模型 ID 是否还有效。网页上的查询免费。") }}</p>
+  </header>
+  <div class="snippets">
+    <figure>
+      <figcaption>{{ t("REST（带订阅密钥）") }}</figcaption>
+      <pre><code>curl -H "X-API-Key: $LLM_HUB_API_KEY" \
+  "{{ public_base_url }}/v1/check?model=gpt-4.1"</code></pre>
+      <button class="copy" type="button" data-copy='curl -H "X-API-Key: $LLM_HUB_API_KEY" "{{ public_base_url }}/v1/check?model=gpt-4.1"'>{{ t("复制") }}</button>
+    </figure>
+    <figure>
+      <figcaption>{{ t("MCP（Streamable HTTP，同一个密钥）") }}</figcaption>
+      <pre><code>{{ public_base_url }}/mcp</code></pre>
+      <button class="copy" type="button" data-copy="{{ public_base_url }}/mcp">{{ t("复制") }}</button>
+    </figure>
+  </div>
+  <p class="more"><a href="{{ prefix }}/pricing">{{ t("订阅") }}</a>{{ t("　") }}<a href="{{ prefix }}/developers">{{ t("查看全部工具与接口") }}</a></p>
+</section>
+{% else %}
 <section class="agents" aria-labelledby="agents-title">
   <header class="section-head">
     <h2 id="agents-title">{{ t("让智能体自己来问") }}</h2>
@@ -92,6 +114,7 @@
   </div>
   <p class="more"><a href="{{ prefix }}/developers">{{ t("查看全部工具与接口") }}</a></p>
 </section>
+{% endif %}
 
 <p class="tally">{{ t("收录 {providers} 家厂商的 {versions} 个模型版本，其中 {fresh} 个在近一年内核验过且仍在服务。最近核验：{date}。", providers=health.providers, versions=health.model_versions, fresh=fresh_count, date=health.last_verified_at|day) }}</p>
 {% endblock %}

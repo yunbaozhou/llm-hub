@@ -4,9 +4,33 @@
 {% block main %}
 <header class="page-head">
   <h1>{{ t("接入") }}</h1>
-  <p class="lede">{{ t("网页上的每一个答案，程序和智能体都能原样取到：要一个模型、算一笔成本、给一支队伍配模型、检查一个 ID 是否还有效。全部只读，返回 JSON，每条结论都带规则和来源。") }}</p>
+{% if subscription %}  <p class="lede">{% set pricing %}<a href="{{ prefix }}/pricing">{{ t("年度订阅") }}</a>{% endset %}{{ t("网页上的每一个答案，程序和智能体都能原样取到：要一个模型、算一笔成本、给一支队伍配模型、检查一个 ID 是否还有效。全部只读，返回 JSON，每条结论都带规则和来源。通过 API 和 MCP 调用需要 {pricing} 的密钥；网页上的查询免费。", pricing=pricing) }}</p>
+{% else %}  <p class="lede">{{ t("网页上的每一个答案，程序和智能体都能原样取到：要一个模型、算一笔成本、给一支队伍配模型、检查一个 ID 是否还有效。全部只读，返回 JSON，每条结论都带规则和来源。") }}</p>
+{% endif %}
 </header>
 
+{% if subscription %}
+<section aria-labelledby="key-title">
+  <header class="section-head">
+    <h2 id="key-title">{{ t("密钥：每次请求都带上") }}</h2>
+    <p>{{ t("订阅后会收到一个密钥。REST、MCP 和命令行用同一个，放在 {header} 请求头里。密钥只保存在你的服务端。", header=code("X-API-Key")) }}</p>
+  </header>
+  <figure class="snippet-wide">
+    <pre><code>curl -H "X-API-Key: $LLM_HUB_API_KEY" "{{ public_base_url }}/v1/decisions?task={{ t("重构大型代码库") }}&amp;priority=balanced"
+# {{ t("这个密钥还能用多久，用了多少") }}
+curl -H "X-API-Key: $LLM_HUB_API_KEY" "{{ public_base_url }}/v1/subscription"</code></pre>
+  </figure>
+  <table class="reference">
+    <thead><tr><th scope="col">{{ t("响应") }}</th><th scope="col">{{ t("含义") }}</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><code>401</code></th><td>{{ t("没有带密钥，或密钥无效") }}</td></tr>
+      <tr><th scope="row"><code>402</code></th><td>{{ t("订阅已到期或已取消，续费后原密钥继续可用") }}</td></tr>
+      <tr><th scope="row"><code>429</code></th><td>{{ t("超过每分钟的调用上限，稍后重试") }}</td></tr>
+      <tr><th scope="row"><code>X-Subscription-Expires</code></th><td>{{ t("每个响应都带的到期日") }}</td></tr>
+    </tbody>
+  </table>
+</section>
+{% else %}
 <section aria-labelledby="data-title">
   <header class="section-head">
     <h2 id="data-title">{{ t("数据文件：零依赖的底座") }}</h2>
@@ -40,13 +64,17 @@ console.log(route.primary.query, route.fallbacks.map((step) => step.query), rout
   </figure>
 </section>
 
+{% endif %}
+
 <section aria-labelledby="cli-title">
   <header class="section-head">
     <h2 id="cli-title">{{ t("命令行：一条命令，不用部署") }}</h2>
-    <p>{{ t("只需要 Node 20 以上。命令行读取本站每天发布的目录文件，用和页面相同的规则在你的机器上计算；不需要 Python，也不需要运行任何服务。") }}</p>
+    <p>{% if subscription %}{{ t("只需要 Node 20 以上。命令行用你的密钥从本站取数据，用和页面相同的规则在你的机器上计算。先设置这两个环境变量：") }}{% else %}{{ t("只需要 Node 20 以上。命令行读取本站每天发布的目录文件，用和页面相同的规则在你的机器上计算；不需要 Python，也不需要运行任何服务。") }}{% endif %}</p>
   </header>
   <figure class="snippet-wide">
-    <pre><code># {{ t("这个 ID 还能用吗，换到替代型号会变什么") }}
+    <pre><code>{% if subscription %}export LLM_HUB_API_URL={{ public_base_url }}
+export LLM_HUB_API_KEY=...
+{% endif %}# {{ t("这个 ID 还能用吗，换到替代型号会变什么") }}
 npx -y github:yunbaozhou/llm-hub check gpt-4.1
 # {{ t("说出任务和月预算，得到一个模型") }}
 npx -y github:yunbaozhou/llm-hub decide --task "{{ t("重构大型代码库") }}" --budget 50
@@ -69,8 +97,41 @@ npx -y github:yunbaozhou/llm-hub scan .</code></pre>
 <section aria-labelledby="mcp-title">
   <header class="section-head">
     <h2 id="mcp-title">{{ t("MCP：给智能体用") }}</h2>
-    <p>{{ t("接上之后，智能体可以自己问「这个任务该用哪个模型」「这支队伍怎么配」「这个 ID 还能用吗」。本地接法自带数据，不依赖任何在线服务。") }}</p>
+    <p>{% if subscription %}{{ t("接上之后，智能体可以自己问「这个任务该用哪个模型」「这支队伍怎么配」「这个 ID 还能用吗」。两种接法都用订阅密钥。") }}{% else %}{{ t("接上之后，智能体可以自己问「这个任务该用哪个模型」「这支队伍怎么配」「这个 ID 还能用吗」。本地接法自带数据，不依赖任何在线服务。") }}{% endif %}</p>
   </header>
+  {% if subscription %}
+  <div class="snippets">
+    <figure>
+      <figcaption>{{ t("远程接入（Streamable HTTP，带密钥）") }}</figcaption>
+      <pre><code>{
+  "mcpServers": {
+    "llm-hub": {
+      "type": "http",
+      "url": "{{ public_base_url }}/mcp",
+      "headers": { "X-API-Key": "YOUR_KEY" }
+    }
+  }
+}</code></pre>
+      <button class="copy" type="button" data-copy='{"mcpServers":{"llm-hub":{"type":"http","url":"{{ public_base_url }}/mcp","headers":{"X-API-Key":"YOUR_KEY"}}}}'>{{ t("复制") }}</button>
+    </figure>
+    <figure>
+      <figcaption>{{ t("本机进程（npx，stdio，用密钥取数据）") }}</figcaption>
+      <pre><code>{
+  "mcpServers": {
+    "llm-hub": {
+      "command": "npx",
+      "args": ["-y", "github:yunbaozhou/llm-hub", "mcp"],
+      "env": {
+        "LLM_HUB_API_URL": "{{ public_base_url }}",
+        "LLM_HUB_API_KEY": "YOUR_KEY"
+      }
+    }
+  }
+}</code></pre>
+      <button class="copy" type="button" data-copy='{"mcpServers":{"llm-hub":{"command":"npx","args":["-y","github:yunbaozhou/llm-hub","mcp"],"env":{"LLM_HUB_API_URL":"{{ public_base_url }}","LLM_HUB_API_KEY":"YOUR_KEY"}}}}'>{{ t("复制") }}</button>
+    </figure>
+  </div>
+  {% else %}
   <div class="snippets">
     <figure>
       <figcaption>{{ t("零部署（npx，stdio，读取本站每天发布的目录）") }}</figcaption>
@@ -106,6 +167,7 @@ npx -y github:yunbaozhou/llm-hub scan .</code></pre>
       <button class="copy" type="button" data-copy='{"mcpServers":{"llm-hub":{"command":"uvx","args":["--from","git+https://github.com/yunbaozhou/llm-hub","llm-hub","mcp"]}}}'>{{ t("复制") }}</button>
     </figure>
   </div>
+  {% endif %}
   <table class="reference">
     <thead><tr><th scope="col">{{ t("工具") }}</th><th scope="col">{{ t("做什么") }}</th><th scope="col">{{ t("主要参数") }}</th></tr></thead>
     <tbody>
@@ -131,7 +193,7 @@ npx -y github:yunbaozhou/llm-hub scan .</code></pre>
 <section aria-labelledby="rest-title">
   <header class="section-head">
     <h2 id="rest-title">{{ t("REST：给程序用") }}</h2>
-    <p>{% set llms %}<a href="{{ base }}/llms.txt">llms.txt</a>{% endset %}{% if static_site %}{{ t("这个站点是静态的，下面的接口需要自己运行服务（一条 Docker 命令，见 GitHub 说明）；数据文件和 MCP 本地接法不需要。给智能体读的索引在 {llms}。", llms=llms) }}{% else %}{% set openapi %}<a href="{{ base }}/v1/openapi.json">{{ t("OpenAPI 定义") }}</a>{% endset %}{{ t("完整的参数和字段类型见 {openapi}。给智能体读的索引在 {llms}。", openapi=openapi, llms=llms) }}{% endif %}</p>
+    <p>{% set llms %}<a href="{{ base }}/llms.txt">llms.txt</a>{% endset %}{% if static_site %}{{ t("这个站点是静态的，下面的接口需要自己运行服务（一条 Docker 命令，见 GitHub 说明）；数据文件和 MCP 本地接法不需要。给智能体读的索引在 {llms}。", llms=llms) }}{% else %}{% set openapi %}<a href="{{ base }}/v1/openapi.json">{{ t("OpenAPI 定义") }}</a>{% endset %}{{ t("完整的参数和字段类型见 {openapi}。给智能体读的索引在 {llms}。", openapi=openapi, llms=llms) }}{% if subscription %}{{ t("每个请求都要带密钥。") }}{% endif %}{% endif %}</p>
   </header>
   <table class="reference">
     <thead><tr><th scope="col">{{ t("接口") }}</th><th scope="col">{{ t("用途") }}</th></tr></thead>
@@ -142,7 +204,8 @@ npx -y github:yunbaozhou/llm-hub scan .</code></pre>
       <tr><th scope="row"><code>GET /v1/costs</code></th><td>{{ t("用量在各模型上的月成本，从便宜到贵") }}</td></tr>
       <tr><th scope="row"><code>GET /v1/check</code></th><td>{{ t("检查一个模型 ID：{current}、{deprecated}、{retired}、{unverified} 或 {unknown}", current=code("current"), deprecated=code("deprecated"), retired=code("retired"), unverified=code("unverified"), unknown=code("unknown")) }}</td></tr>
       <tr><th scope="row"><code>GET /v1/lifecycle</code></th><td>{{ t("下线日历") }}</td></tr>
-      <tr><th scope="row"><code>GET /v1/catalog</code></th><td>{{ t("整份目录，和上面的数据文件相同") }}</td></tr>
+      <tr><th scope="row"><code>GET /v1/catalog</code></th><td>{% if subscription %}{{ t("整份目录：全部模型的长处与来源、独立实测、价格档位、生命周期和各渠道的 API ID") }}{% else %}{{ t("整份目录，和上面的数据文件相同") }}{% endif %}</td></tr>
+      <tr><th scope="row"><code>GET /v1/subscription</code></th><td>{{ t("发出请求的这个密钥：方案、到期日、剩余天数和用量") }}</td></tr>
       <tr><th scope="row"><code>GET /v1/recommendations</code></th><td>{{ t("为任务推荐模型。{task} 是自由文本，{strength} 是逗号分隔的长处 ID", task=code("task"), strength=code("strength")) }}</td></tr>
       <tr><th scope="row"><code>GET /v1/models/{id}/profile</code></th><td>{{ t("模型画像。{id} 可以直接用 API 模型 ID，例如 {example}", id=code("id"), example=code("gpt-6.2-sol")) }}</td></tr>
       <tr><th scope="row"><code>GET /v1/comparisons</code></th><td>{{ t("并排比较，{models} 传 2 到 4 个", models=code("models")) }}</td></tr>
@@ -158,8 +221,10 @@ npx -y github:yunbaozhou/llm-hub scan .</code></pre>
   <div class="console" id="console">
     <form id="console-form">
       <label class="field field-search"><span>{{ t("试一下") }}</span><input id="console-path" type="text" value="/v1/decisions?task={{ t("重构大型代码库") }}&amp;priority=balanced&amp;lang={{ lang }}" spellcheck="false" autocomplete="off"></label>
+      {% if subscription %}<label class="field"><span>{{ t("密钥") }}</span><input id="console-key" type="password" autocomplete="off" spellcheck="false" placeholder="llmhub_…"></label>{% endif %}
       <button class="button" type="submit">{{ t("发送请求") }}</button>
     </form>
+    {% if subscription %}<p class="source-note">{{ t("密钥只用于这一次请求，不会保存。") }}</p>{% endif %}
     <p class="console-presets">
       <button class="link" type="button" data-path="/v1/teams?roles=planner,coder,reviewer,extractor&amp;lang={{ lang }}">{{ t("四个角色的队伍") }}</button>
       <button class="link" type="button" data-path="/v1/routes?models=claude-sonnet-5-6,gpt-6.2-sol,gemini-helium,gpt-4.1&amp;strength=coding&amp;lang={{ lang }}">{{ t("给我的四个模型排主备") }}</button>

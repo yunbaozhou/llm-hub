@@ -139,7 +139,7 @@
       </tbody>
     </table>
   </details>
-  {% if not static_site %}<p class="source-note">{{ t("机器可读：") }}<a href="{{ base }}{{ model.links.profile }}?lang={{ lang }}"><code>{{ model.links.profile }}</code></a>{{ t("　") }}<a href="{{ base }}{{ model.links.evidence }}"><code>{{ model.links.evidence }}</code></a></p>{% endif %}
+  {% if not static_site and not subscription %}<p class="source-note">{{ t("机器可读：") }}<a href="{{ base }}{{ model.links.profile }}?lang={{ lang }}"><code>{{ model.links.profile }}</code></a>{{ t("　") }}<a href="{{ base }}{{ model.links.evidence }}"><code>{{ model.links.evidence }}</code></a></p>{% endif %}
 </section>
 
 {% if siblings %}

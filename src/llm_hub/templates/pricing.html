@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import code with context %}
+{% block title %}{{ t("订阅") }} · {{ app_name }}{% endblock %}
+{% block main %}
+<header class="page-head">
+  <h1>{{ t("订阅") }}</h1>
+  <p class="lede">{{ t("网页上的查询全部免费，不用注册。让程序或智能体通过 API、MCP 来查，需要订阅。只有一种方案：按年。") }}</p>
+</header>
+
+<section aria-labelledby="plans-title">
+  <header class="section-head">
+    <h2 id="plans-title">{{ t("两种用法") }}</h2>
+  </header>
+  <table class="reference plans">
+    <thead><tr><td></td><th scope="col">{{ t("网页") }}</th><th scope="col">{{ t("年度订阅") }}</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">{{ t("价格") }}</th><td>{{ t("免费") }}</td><td>{% if subscription_price %}<b>{{ subscription_price }}</b>{% else %}{{ t("联系我们获取报价") }}{% endif %}</td></tr>
+      <tr><th scope="row">{{ t("谁来用") }}</th><td>{{ t("人，在浏览器里") }}</td><td>{{ t("程序和智能体") }}</td></tr>
+      <tr><th scope="row">{{ t("能做什么") }}</th><td>{{ t("选型、算成本、配编队、排主备、查下线、对比，以及每个模型的画像") }}</td><td>{{ t("同样的答案，以 JSON 返回；另有整份目录、变更记录和模型画像接口") }}</td></tr>
+      <tr><th scope="row">{{ t("怎么接") }}</th><td>{{ t("打开网页") }}</td><td>{{ t("REST 接口 {v1}、MCP 端点 {mcp}、命令行", v1=code("/v1"), mcp=code("/mcp")) }}</td></tr>
+      <tr><th scope="row">{{ t("调用频率") }}</th><td>{{ t("按正常浏览的节奏") }}</td><td>{{ t("每个密钥每分钟 {limit} 次", limit=rate_limit) }}</td></tr>
+      <tr><th scope="row">{{ t("期限") }}</th><td>{{ t("不限") }}</td><td>{{ t("一年，到期前续费顺延一年") }}</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section aria-labelledby="buy-title">
+  <header class="section-head">
+    <h2 id="buy-title">{{ t("怎么订阅") }}</h2>
+    {% if not subscription %}<p>{{ t("这个部署没有开启订阅，API 和 MCP 可以直接调用。") }}</p>{% endif %}
+  </header>
+  <ol class="steps">
+    <li>{% if contact_url %}{% set contact %}<a href="{{ contact_url }}">{{ contact_label }}</a>{% endset %}{{ t("联系 {contact}，说明用途并完成付款。", contact=contact) }}{% else %}{{ t("联系站点管理员，说明用途并完成付款。") }}{% endif %}</li>
+    <li>{{ t("收到一个 API 密钥。它只发一次，请保存在服务端，不要写进代码仓库。") }}</li>
+    <li>{{ t("每次请求带上 {header} 请求头。REST 和 MCP 用同一个密钥。", header=code("X-API-Key")) }}</li>
+  </ol>
+  <figure class="snippet-wide">
+    <pre><code>curl -H "X-API-Key: $LLM_HUB_API_KEY" "{{ public_base_url }}/v1/check?model=gpt-4.1"
+# {{ t("这个密钥还能用多久，用了多少") }}
+curl -H "X-API-Key: $LLM_HUB_API_KEY" "{{ public_base_url }}/v1/subscription"</code></pre>
+  </figure>
+</section>
+
+<section aria-labelledby="terms-title">
+  <header class="section-head">
+    <h2 id="terms-title">{{ t("需要知道的") }}</h2>
+  </header>
+  <dl class="spec spec-wide">
+    <div><dt>{{ t("到期") }}</dt><dd>{{ t("到期后接口返回 {code}，并说明到期日。续费后原来的密钥继续可用，不用换。每个响应的 {header} 头里都有到期日。", code=code("402"), header=code("X-Subscription-Expires")) }}</dd></div>
+    <div><dt>{{ t("密钥泄露或丢失") }}</dt><dd>{{ t("联系我们换一个新密钥，旧密钥立即失效，订阅期限不变。") }}</dd></div>
+    <div><dt>{{ t("数据来源") }}</dt><dd>{{ t("每条结论都带依据和来源链接：独立实测（Epoch AI、Arena，CC BY 4.0）、厂商官方说明、已核验规格的规则推导。") }}</dd></div>
+    <div><dt>{{ t("网页会不会收费") }}</dt><dd>{{ t("不会。网页查询只限制过于频繁的自动抓取。") }}</dd></div>
+  </dl>
+  <p class="more"><a href="{{ prefix }}/developers">{{ t("查看全部工具与接口") }}</a></p>
+</section>
+{% endblock %}

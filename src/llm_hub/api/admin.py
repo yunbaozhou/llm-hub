@@ -2,12 +2,20 @@ from collections.abc import Callable
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from llm_hub.api.admin_schemas import ManualAction, ManualModelWrite, ManualProviderWrite
+from llm_hub import subscriptions
+from llm_hub.api.admin_schemas import (
+    ManualAction,
+    ManualModelWrite,
+    ManualProviderWrite,
+    SubscriptionCreate,
+)
 from llm_hub.api.admin_security import require_admin_key
 from llm_hub.database import get_session
+from llm_hub.models import Subscription
 from llm_hub.pipeline.manual import ManualCatalogError, ManualCatalogService
 from llm_hub.pipeline.manual_providers import ManualProviderService
 
@@ -183,3 +191,46 @@ def _write[T](operation: Callable[[], T]) -> T:
             status_code=409,
             detail="A record with the same stable identifier already exists",
         ) from exc
+
+
+# Subscriptions: one plan, one year. Payment is taken outside the service; these calls
+# record it. A key is returned only by the call that creates it.
+def _subscription(session: Session, subscription_id: str) -> Subscription:
+    found = session.get(Subscription, subscription_id)
+    if not found:
+        raise HTTPException(status_code=404, detail="Subscription not found")
+    return found
+
+
+@router.get("/subscriptions")
+def list_subscriptions(session: SessionDependency) -> dict[str, Any]:
+    rows = session.scalars(select(Subscription).order_by(Subscription.created_at.desc())).all()
+    return {"data": [subscriptions.describe(session, row) for row in rows]}
+
+
+@router.post("/subscriptions", status_code=status.HTTP_201_CREATED)
+def create_subscription(payload: SubscriptionCreate, session: SessionDependency) -> dict[str, Any]:
+    try:
+        created, raw_key = subscriptions.create(session, payload.email, payload.name, payload.note)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"subscription": subscriptions.describe(session, created), "api_key": raw_key}
+
+
+@router.post("/subscriptions/{subscription_id}/renew")
+def renew_subscription(subscription_id: str, session: SessionDependency) -> dict[str, Any]:
+    renewed = subscriptions.renew(session, _subscription(session, subscription_id))
+    return {"subscription": subscriptions.describe(session, renewed)}
+
+
+@router.post("/subscriptions/{subscription_id}/cancel")
+def cancel_subscription(subscription_id: str, session: SessionDependency) -> dict[str, Any]:
+    cancelled = subscriptions.cancel(session, _subscription(session, subscription_id))
+    return {"subscription": subscriptions.describe(session, cancelled)}
+
+
+@router.post("/subscriptions/{subscription_id}/keys", status_code=status.HTTP_201_CREATED)
+def replace_subscription_key(subscription_id: str, session: SessionDependency) -> dict[str, Any]:
+    found = _subscription(session, subscription_id)
+    raw_key = subscriptions.replace_key(session, found)
+    return {"subscription": subscriptions.describe(session, found), "api_key": raw_key}

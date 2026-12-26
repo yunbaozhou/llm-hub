@@ -18,7 +18,9 @@ permissions:
 
 jobs:
   smoke:
-    if: github.repository == 'yunbaozhou/llm-hub' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    # The checks read the static site's data files; they stop once the site only redirects
+    # to the service (repository variable LLM_HUB_SERVICE_URL).
+    if: github.repository == 'yunbaozhou/llm-hub' && vars.LLM_HUB_SERVICE_URL == '' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

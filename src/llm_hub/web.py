@@ -31,6 +31,7 @@ from llm_hub.domain.strengths import (
 )
 from llm_hub.i18n import provider_description, translator
 from llm_hub.models import ModelVersion
+from llm_hub.web_queries import page_token
 
 PUBLIC_SITE = "https://yunbaozhou.github.io/llm-hub"
 
@@ -227,9 +228,14 @@ def render(request: Request, name: str, status_code: int = 200, **context: Any) 
             "public_base_url": settings.public_base_url.rstrip("/"),
             "public_site": PUBLIC_SITE,
             "page": name.removesuffix(".html"),
-            "catalog_url": f"{base}/api/catalog.json"
-            if settings.static_site
-            else f"{base}/v1/catalog",
+            # The static site computes in the browser from one data file. The service
+            # computes here: a page gets a signed token for its queries instead of the data.
+            "catalog_url": f"{base}/api/catalog.json" if settings.static_site else "",
+            "page_token": "" if settings.static_site else page_token(),
+            # /v1 and /mcp need a subscription key (see /pricing).
+            "subscription": settings.api_key_required and not settings.static_site,
+            "subscription_price": settings.subscription_price,
+            "subscription_contact": settings.subscription_contact,
             "status_code": status_code,
             **context,
         },
@@ -483,6 +489,24 @@ def developers(
     return render(request, "developers.html", index=service.strengths_index(lang))
 
 
+@router.get("/pricing", response_class=HTMLResponse)
+def pricing(request: Request) -> HTMLResponse:
+    settings = get_settings()
+    contact = settings.subscription_contact.strip()
+    # An address becomes a mail link; anything else must already be a web link.
+    if "@" in contact and "/" not in contact:
+        contact_url = f"mailto:{contact}"
+    else:
+        contact_url = contact if contact.startswith(("https://", "http://")) else ""
+    return render(
+        request,
+        "pricing.html",
+        contact_url=contact_url,
+        contact_label=contact,
+        rate_limit=settings.rate_limit_per_minute,
+    )
+
+
 @router.get("/api")
 @router.get("/docs/api")
 def legacy_api_page() -> RedirectResponse:
@@ -503,6 +527,9 @@ def llms_txt(service: IntelService = Depends(intel)) -> str:
     )
     site = PUBLIC_SITE
     roles = ", ".join(AGENT_ROLES)
+    settings = get_settings()
+    if not settings.static_site:
+        return _service_index(base, dimensions, roles, settings.api_key_required)
     return f"""# LLM Hub
 
 > A decision layer for choosing large language models. Ask for one model, price a
@@ -591,6 +618,86 @@ def llms_txt(service: IntelService = Depends(intel)) -> str:
 4. Fallbacks always come from other providers. When you give your own list (`route`),
    every usable model gets a place, each fallback step changes provider while one is left,
    and deprecated models go last.
+
+## Strength ids
+
+{dimensions}
+"""
+
+
+def _service_index(base: str, dimensions: str, roles: str, keyed: bool) -> str:
+    """llms.txt for the running service: pages are free, programs use /v1 and /mcp."""
+    access = (
+        f"""## Access
+
+- The pages are free to read and use in a browser: {base}/ (English under {base}/en/).
+- Programs and agents use the REST API and the MCP endpoint with a subscription key,
+  sent as the `X-API-Key` header. One plan, billed by the year: {base}/pricing
+- `401`: no key or an unknown key. `402`: the subscription ended; renewing keeps the key.
+- [Your own access]({base}/v1/subscription): plan, end date, days left, requests used.
+- Do not scrape the pages or call their internal endpoints; the API returns the same
+  answers as JSON."""
+        if keyed
+        else f"""## Access
+
+- This deployment does not ask for a key: the REST API and the MCP endpoint are open.
+- The pages are at {base}/ (English under {base}/en/)."""
+    )
+    key = ' -H "X-API-Key: $LLM_HUB_API_KEY"' if keyed else ""
+    return f"""# LLM Hub
+
+> A decision layer for choosing large language models. Ask for one model, price a
+> workload, staff a multi-agent team per role, or check whether a model id is still
+> valid. Every answer returns the rule that produced it and links to its evidence:
+> independent measurements (Epoch AI and Arena, CC BY 4.0), provider statements, or
+> rules derived from verified specs. There is no proprietary score.
+
+{access}
+
+## REST
+
+    curl{key} "{base}/v1/check?model=gpt-4.1"
+
+- `GET {base}/v1/decisions?task=...&priority=balanced`: one model for a task; priority is
+  quality, balanced or budget; add input_tokens, output_tokens, requests, max_monthly_usd
+- `GET {base}/v1/routes?models=id,id,...&strength=coding`: order your own models into a
+  primary and fallbacks; add export=litellm (or openrouter, vercel, portkey, langchain,
+  pydantic-ai) for gateway configuration
+- `GET {base}/v1/teams?roles=planner,coder,reviewer`: a model per agent role; roles are
+  {roles}; add models=... to staff the team only from the models you have
+- `GET {base}/v1/costs?input_tokens=3000&output_tokens=1000&requests=100000`
+- `GET {base}/v1/check?model=<id>`: verdict, retirement date, replacement and a
+  `migration` brief of what the move changes
+- `GET {base}/v1/lifecycle`: deprecated and retired models
+- `GET {base}/v1/models/<id>/profile`, `GET {base}/v1/comparisons?models=a,b`,
+  `GET {base}/v1/models?strength=coding`, `GET {base}/v1/strengths`, `GET {base}/v1/changes`
+- `GET {base}/v1/catalog`: the whole catalog as one document
+- OpenAPI: {base}/v1/openapi.json
+
+## MCP
+
+- Streamable HTTP: {base}/mcp{" (send the same `X-API-Key` header)" if keyed else ""}
+- Tools: decide_model, route_models, plan_agent_team, estimate_cost, check_model,
+  list_lifecycle, recommend_models, get_model, compare_models, search_models,
+  list_strengths, list_changes
+
+## Command line (Node 20 or later)
+
+    export LLM_HUB_API_URL={base}{chr(10) + "    export LLM_HUB_API_KEY=..." if keyed else ""}
+    npx -y github:yunbaozhou/llm-hub check <model-id>
+    npx -y github:yunbaozhou/llm-hub decide --task "<job>" --budget <usd per month>
+    npx -y github:yunbaozhou/llm-hub route <id> <id> ... --strength coding --export litellm
+    npx -y github:yunbaozhou/llm-hub mcp
+
+## How answers are decided
+
+1. Keep models that are in service, recently verified, and meet the hard constraints.
+2. Prefer models with evidence for more of the requested strengths, then stronger evidence
+   (independent measurement > provider statement > derived from specs).
+3. quality: break ties with the independent Epoch Capabilities Index.
+   balanced: the cheapest of the top third by evidence and index.
+   budget: the cheapest that meets every requirement, priced for your workload.
+4. Fallbacks always come from other providers.
 
 ## Strength ids
 

@@ -34,8 +34,15 @@ class Settings(BaseSettings):
     bootstrap_api_key: str | None = None
     admin_api_key: str | None = None
     provider_api_keys: dict[str, str] = Field(default_factory=dict)
-    require_api_key: bool = False
+    # /v1 and /mcp need a subscription key. Unset: required in production, open elsewhere.
+    require_api_key: bool | None = None
     rate_limit_per_minute: int = Field(default=120, ge=1, le=10_000)
+    # The pages' own queries (/web/...) are free and limited per visitor address.
+    web_rate_limit_per_minute: int = Field(default=120, ge=1, le=10_000)
+    page_token_hours: int = Field(default=12, ge=1, le=168)
+    # Shown on /pricing: what a year costs and where to buy it (an address or a link).
+    subscription_price: str = ""
+    subscription_contact: str = ""
     snapshot_directory: Path = PROJECT_ROOT / "var" / "snapshots"
     seed_on_startup: bool = True
     public_base_url: str = "http://127.0.0.1:8000"
@@ -50,6 +57,12 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment.lower() == "production"
+
+    @property
+    def api_key_required(self) -> bool:
+        if self.require_api_key is None:
+            return self.is_production
+        return self.require_api_key
 
 
 @lru_cache

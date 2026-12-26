@@ -1,42 +1,41 @@
-import hashlib
 from collections import defaultdict, deque
 from datetime import UTC, datetime, timedelta
 from threading import Lock
 
-from fastapi import Depends, Header, HTTPException, Request, status
-from sqlalchemy import select
+from fastapi import Depends, Header, HTTPException, Request
 from sqlalchemy.orm import Session
 
+from llm_hub import subscriptions
 from llm_hub.config import get_settings
 from llm_hub.database import get_session
 from llm_hub.models import ApiKey
+from llm_hub.subscriptions import hash_api_key
 
-
-def hash_api_key(raw_key: str) -> str:
-    return hashlib.sha256(raw_key.encode()).hexdigest()
+__all__ = ["hash_api_key", "rate_limiter", "require_api_key"]
 
 
 def require_api_key(
     request: Request,
     x_api_key: str | None = Header(default=None),
+    authorization: str | None = Header(default=None),
     session: Session = Depends(get_session),
 ) -> ApiKey | None:
+    """The subscription key behind a /v1 request. Open when the service does not require one."""
     settings = get_settings()
-    if not settings.require_api_key:
+    if not settings.api_key_required:
         return None
-    if not x_api_key:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="API key required")
-    key = session.scalar(
-        select(ApiKey).where(
-            ApiKey.key_hash == hash_api_key(x_api_key), ApiKey.is_active.is_(True)
-        )
-    )
-    if not key:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key")
-    key.last_used_at = datetime.now(UTC)
-    session.commit()
+    raw_key = x_api_key or (authorization or "").removeprefix("Bearer ").strip() or None
+    key, reason = subscriptions.authenticate(session, raw_key)
+    if reason:
+        status_code, message = subscriptions.refusal(key, reason)
+        raise HTTPException(status_code=status_code, detail=message)
+    assert key is not None
     request.state.api_key_id = key.id
     request.state.api_key_rate_limit = key.requests_per_minute
+    if key.subscription is not None:
+        request.state.subscription_expires = (
+            subscriptions.as_utc(key.subscription.expires_at).date().isoformat()
+        )
     return key
 
 
@@ -59,4 +58,3 @@ class RateLimiter:
 
 
 rate_limiter = RateLimiter()
-

@@ -62,6 +62,9 @@ jobs:
         env:
           # The site as published now: the build compares against it to keep the change history.
           LLM_HUB_PREVIOUS_SITE: https://yunbaozhou.github.io/llm-hub
+          # Repository variable, set once the service is live (https://...): GitHub Pages then
+          # only redirects there and stops publishing the data files. Empty: the full static site.
+          LLM_HUB_SERVICE_URL: ${{ vars.LLM_HUB_SERVICE_URL }}
         run: uv run --locked python scripts/build_pages_demo.py
       - name: Upload the demo for GitHub Pages
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'yunbaozhou/llm-hub'

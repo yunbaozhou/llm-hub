@@ -16,11 +16,11 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 from pydantic import Field
-from sqlalchemy import select
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from llm_hub.api.security import hash_api_key, rate_limiter
+from llm_hub import subscriptions
+from llm_hub.api.security import rate_limiter
 from llm_hub.catalog import engine
 from llm_hub.catalog.intel import (
     MAX_COMPARE,
@@ -45,7 +45,6 @@ from llm_hub.domain.strengths import (
     interpret_task,
     validate_dimensions,
 )
-from llm_hub.models import ApiKey
 
 Lang = Annotated[Literal["en", "zh"], Field(description="Language of labels and summaries.")]
 READ_ONLY = ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
@@ -549,24 +548,18 @@ class McpMount:
         settings = get_settings()
         identity = scope["client"][0] if scope.get("client") else "unknown"
         limit = settings.rate_limit_per_minute
-        if settings.require_api_key:
+        if settings.api_key_required:
             raw_key = headers.get("x-api-key") or headers.get("authorization", "").removeprefix(
                 "Bearer "
             )
             with SessionLocal() as session:
-                key = (
-                    session.scalar(
-                        select(ApiKey).where(
-                            ApiKey.key_hash == hash_api_key(raw_key), ApiKey.is_active.is_(True)
-                        )
-                    )
-                    if raw_key
-                    else None
-                )
-            if key is None:
-                await _error(scope, receive, send, 401, "A valid API key is required.")
-                return
-            identity, limit = key.id, key.requests_per_minute
+                key, reason = subscriptions.authenticate(session, raw_key.strip() or None)
+                if reason:
+                    status, message = subscriptions.refusal(key, reason)
+                    await _error(scope, receive, send, status, message)
+                    return
+                assert key is not None
+                identity, limit = key.id, key.requests_per_minute
         try:
             rate_limiter.check(f"mcp:{identity}", limit)
         except Exception:  # noqa: BLE001 - the limiter raises an HTTPException

@@ -38,6 +38,8 @@ If an MCP client is available, add the server once and call its tools instead (`
 claude mcp add --transport stdio llm-hub -- npx -y github:yunbaozhou/llm-hub mcp
 ```
 
+When the service you were given asks for a subscription key (the commands answer that it "needs a subscription key"), set `LLM_HUB_API_URL` to that service and `LLM_HUB_API_KEY` to the key your user holds; do not ask for or invent a key yourself.
+
 With only a web-fetch tool, read an answer that was worked out ahead of time (refreshed daily, English and Chinese in each file):
 
 - `https://yunbaozhou.github.io/llm-hub/api/check/<api-id>.json`: is this id current, deprecated or retired, what replaces it, and what the move changes.

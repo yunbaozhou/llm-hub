@@ -1,9 +1,10 @@
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
+from llm_hub import subscriptions
 from llm_hub.api.schemas import (
     ChangePage,
     ChannelPage,
@@ -30,6 +31,7 @@ from llm_hub.catalog.service import (
 from llm_hub.config import get_settings
 from llm_hub.database import get_session
 from llm_hub.domain.strengths import validate_dimensions
+from llm_hub.models import ApiKey
 
 router = APIRouter(prefix="/v1", dependencies=[Depends(require_api_key)])
 Limit = Annotated[int, Query(ge=1, le=100)]
@@ -44,9 +46,15 @@ def throttle(request: Request) -> None:
     api_key_id = getattr(request.state, "api_key_id", None)
     identity = api_key_id or (request.client.host if request.client else "unknown")
     limit = getattr(request.state, "api_key_rate_limit", settings.rate_limit_per_minute)
-    request.state.rate_limit_remaining = rate_limiter.check(
-        identity, limit
-    )
+    request.state.rate_limit_remaining = rate_limiter.check(identity, limit)
+
+
+@router.get("/subscription", summary="Your own access", dependencies=[Depends(throttle)])
+def subscription(
+    key: ApiKey | None = Depends(require_api_key), session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    """The plan behind the key that made this request, when it ends, and how much it is used."""
+    return subscriptions.account(session, key)
 
 
 @router.get("/health", response_model=HealthRead, dependencies=[Depends(throttle)])
@@ -69,9 +77,7 @@ def providers(
     response_model=ProviderDetail,
     dependencies=[Depends(throttle)],
 )
-def provider_detail(
-    provider_slug: str, catalog: CatalogService = Depends(service)
-) -> dict:
+def provider_detail(provider_slug: str, catalog: CatalogService = Depends(service)) -> dict:
     result = catalog.provider_detail(provider_slug)
     if not result:
         raise HTTPException(status_code=404, detail="Provider not found")
@@ -98,9 +104,7 @@ def families(
     return catalog.families(provider, limit, cursor)
 
 
-@router.get(
-    "/model-versions", response_model=ModelVersionPage, dependencies=[Depends(throttle)]
-)
+@router.get("/model-versions", response_model=ModelVersionPage, dependencies=[Depends(throttle)])
 def versions(
     q: str | None = None,
     provider: str | None = None,
@@ -164,9 +168,7 @@ def versions(
     response_model=ModelVersionDetail,
     dependencies=[Depends(throttle)],
 )
-def version_detail(
-    model_id: str, catalog: CatalogService = Depends(service)
-) -> dict:
+def version_detail(model_id: str, catalog: CatalogService = Depends(service)) -> dict:
     result = catalog.version_detail(model_id)
     if not result:
         raise HTTPException(status_code=404, detail="Model version not found")
@@ -197,4 +199,3 @@ def changes(
 
 def _csv(value: str | None) -> list[str]:
     return [item.strip() for item in value.split(",") if item.strip()] if value else []
-

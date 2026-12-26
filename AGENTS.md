@@ -8,6 +8,8 @@ Application code lives under `src/llm_hub/`: keep HTTP contracts in `api/`, publ
 
 Three browser files are also loaded by the Node command line in `bin/` and have a Python twin, kept equal by parity tests: `static/engine.js` and `catalog/engine.py` (the decision rules), `static/briefs.js` and `catalog/briefs.py` (wording of migration briefs and price steps), `static/exporters.js` and `catalog/exporters.py` (gateway configuration). Change both sides together. Sentences that explain an engine result live in the catalog texts (`domain/strengths.py`), in both languages.
 
+The service keeps the catalog on the server. Interactive pages post to `/web/query` (`web_queries.py`): free, answered only to a page this service rendered (signed token, same origin, per-visitor rate), and returning only the model records an answer shows. `/v1` and `/mcp` take a subscription key when `api_key_required` (`subscriptions.py`: one annual plan; keys belong to a subscription). The static site build is the other mode: there `desk.js` computes in the browser from one data file. A new page query needs both sides: a handler in `web_queries.py` and the matching entry in `local` in `static/desk.js`. See `docs/subscription-service.md`.
+
 Interface text is written in Chinese and passed through `t()` in templates and `T()` in scripts; its English text goes in `i18n.py` and `static/texts.js`. `tests/test_i18n.py` fails on a string without an English entry and on Chinese left in an English page. Do not commit runtime snapshots, credentials, databases, or generated artifacts.
 
 ## Build, Test, and Development Commands
@@ -23,7 +25,8 @@ Interface text is written in Chinese and passed through `t()` in templates and `
 - `uv run uvicorn llm_hub.main:app --reload` starts the local service.
 - `uv run pytest` runs tests; `uv run ruff check .` and `uv run mypy src` run static checks.
 - `npm ci` then `npm test` runs the Node tests in `tests/js` (pytest also runs them when `node_modules` is present). `node bin/llm-hub.mjs --help` lists the command line.
-- `uv run python scripts/build_pages_demo.py` writes the static site (both languages, data files, change history, sitemap) to `dist/pages`.
+- `uv run python scripts/build_pages_demo.py` writes the static site (both languages, data files, change history, sitemap) to `dist/pages`; with `LLM_HUB_SERVICE_URL` set it writes redirects to that service instead.
+- `uv run llm-hub subscription create|list|renew|cancel|new-key` manages annual API and MCP subscriptions.
 - `docker compose up --build` starts PostgreSQL, Redis, API, worker, and scheduler.
 
 ## Coding Style & Naming Conventions

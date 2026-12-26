@@ -38,6 +38,9 @@
     "{status} 成功，用时 {ms} 毫秒": "{status} OK in {ms} ms",
     "{status} 失败，用时 {ms} 毫秒": "{status} failed in {ms} ms",
     "请求没有发出去。检查服务是否在运行，然后重新发送。": "The request was not sent. Check that the service is running, then send it again.",
+    "页面打开太久了，刷新后再试。": "This page has been open too long. Reload it and try again.",
+    "查询太频繁，稍等一下再试。": "Too many queries. Wait a moment and try again.",
+    "没有取到结果。检查网络后再试。": "No result came back. Check your connection and try again.",
     "目录数据没有加载成功，页面显示的是不含实时计算的版本。刷新页面再试。": "The catalog data did not load, so this page shows the version without live calculation. Reload the page to try again.",
 
     "文本": "Text",

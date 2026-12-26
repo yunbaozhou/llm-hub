@@ -129,7 +129,10 @@
       status.textContent = T("请求中…");
       const started = performance.now();
       try {
-        const response = await fetch(base + path.value, { headers: { Accept: "application/json" } });
+        // A subscription deployment asks for the key beside the path; it is sent once and not kept.
+        const key = $("#console-key");
+        const headers = { Accept: "application/json", ...(key && key.value ? { "X-API-Key": key.value.trim() } : {}) };
+        const response = await fetch(base + path.value, { headers });
         const body = await response.json();
         output.textContent = JSON.stringify(body, null, 2);
         const timing = { status: response.status, ms: Math.round(performance.now() - started) };

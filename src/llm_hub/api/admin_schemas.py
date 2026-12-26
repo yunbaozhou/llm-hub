@@ -80,3 +80,10 @@ class ManualProviderWrite(BaseModel):
         if parsed.scheme not in {"http", "https"} or not parsed.hostname:
             raise ValueError("website_url must be an absolute HTTP or HTTPS URL")
         return value
+
+
+class SubscriptionCreate(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    name: str = Field(default="", max_length=160)
+    note: str | None = Field(default=None, max_length=2000)
+

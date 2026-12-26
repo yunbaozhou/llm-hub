@@ -261,13 +261,26 @@ curl "http://127.0.0.1:8000/v1/comparisons?models=gpt-6.2-sol,grok-4.7&lang=zh"
 | 设置 | 用途 |
 | --- | --- |
 | `LLM_HUB_PUBLIC_BASE_URL` | 页面示例和 `llms.txt` 里显示的对外地址 |
-| `LLM_HUB_REQUIRE_API_KEY` | 要求 `/v1` 和 `/mcp` 请求携带 `X-API-Key`（MCP 也接受 `Authorization: Bearer`）。开启后网页上的试用台无法附带密钥，会返回 401 |
+| `LLM_HUB_REQUIRE_API_KEY` | 要求 `/v1` 和 `/mcp` 携带订阅密钥（`X-API-Key`，或 `Authorization: Bearer`）。不设置时：生产环境要求，其他环境开放 |
+| `LLM_HUB_SUBSCRIPTION_PRICE`、`LLM_HUB_SUBSCRIPTION_CONTACT` | `/pricing` 页面显示的年费和购买联系方式 |
+| `LLM_HUB_WEB_RATE_LIMIT_PER_MINUTE` | 页面自身查询的限流，按访问者地址计 |
 | `LLM_HUB_BOOTSTRAP_API_KEY` | 初始化只读 API 密钥 |
 | `LLM_HUB_MCP_ALLOWED_HOSTS` | 允许访问 `/mcp` 的主机名，JSON 列表。对外部署时建议设置 |
 | `LLM_HUB_ADMIN_API_KEY` | [维护后台](http://127.0.0.1:8000/admin)的独立密钥 |
 | `LLM_HUB_CURSOR_SECRET` | 签名分页游标 |
 
-生产环境需设置 `LLM_HUB_ENVIRONMENT=production`，使用随机游标密钥，替换开发凭据，并在服务或网关启用认证。请勿把密钥提交到仓库。
+生产环境需设置 `LLM_HUB_ENVIRONMENT=production`，使用随机游标密钥，替换开发凭据。请勿把密钥提交到仓库。
+
+### 网页免费，API 与 MCP 按年订阅
+
+以服务方式运行时，目录数据留在后端：页面把表单发给服务，只拿回这次答案要展示的内容；`/v1` 和 `/mcp` 需要订阅密钥。只有一种方案：一年。付款在服务之外完成，用 `llm-hub subscription create|renew|cancel|new-key|list` 或管理接口记账。
+
+```bash
+cp deploy/.env.example deploy/.env    # 域名、密钥、价格、联系方式
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+```
+
+客户端发送 `X-API-Key`；命令行和 npx 版 MCP 读取 `LLM_HUB_API_URL` 与 `LLM_HUB_API_KEY`。运营手册见 [docs/subscription-service.md](docs/subscription-service.md)，包括怎样把静态站点改成跳转，以及这套机制挡不住什么。
 
 ## 参与贡献
 

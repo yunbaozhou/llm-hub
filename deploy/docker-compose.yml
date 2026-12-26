@@ -1,0 +1,60 @@
+# The service as customers reach it: pages free, API and MCP by annual subscription.
+#
+#   cp deploy/.env.example deploy/.env      # then fill it in
+#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+#
+# Caddy obtains the certificate for LLM_HUB_DOMAIN and is the only container reachable
+# from outside. See docs/subscription-service.md.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: llm_hub
+      POSTGRES_USER: llm_hub
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U llm_hub -d llm_hub"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  api:
+    build: ..
+    restart: unless-stopped
+    # Caddy passes the visitor's address on; it is the only client of this container.
+    command: ["uvicorn", "llm_hub.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
+    environment:
+      LLM_HUB_ENVIRONMENT: production
+      LLM_HUB_DATABASE_URL: postgresql+psycopg://llm_hub:${POSTGRES_PASSWORD}@postgres:5432/llm_hub
+      LLM_HUB_PUBLIC_BASE_URL: https://${LLM_HUB_DOMAIN:?set LLM_HUB_DOMAIN in deploy/.env}
+      LLM_HUB_MCP_ALLOWED_HOSTS: '["${LLM_HUB_DOMAIN}"]'
+      LLM_HUB_CURSOR_SECRET: ${LLM_HUB_CURSOR_SECRET:?set LLM_HUB_CURSOR_SECRET in deploy/.env}
+      LLM_HUB_ADMIN_API_KEY: ${LLM_HUB_ADMIN_API_KEY:-}
+      LLM_HUB_SUBSCRIPTION_PRICE: ${LLM_HUB_SUBSCRIPTION_PRICE:-}
+      LLM_HUB_SUBSCRIPTION_CONTACT: ${LLM_HUB_SUBSCRIPTION_CONTACT:-}
+      LLM_HUB_RATE_LIMIT_PER_MINUTE: ${LLM_HUB_RATE_LIMIT_PER_MINUTE:-120}
+      LLM_HUB_WEB_RATE_LIMIT_PER_MINUTE: ${LLM_HUB_WEB_RATE_LIMIT_PER_MINUTE:-120}
+    expose:
+      - "8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "${LLM_HUB_DOMAIN}", "--to", "api:8000"]
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - api
+    volumes:
+      - caddy-data:/data
+
+volumes:
+  postgres-data:
+  caddy-data:

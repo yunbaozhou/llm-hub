@@ -2,7 +2,7 @@
 // llm-hub: pick, route and check large language models from the command line.
 import { parseArgs } from "node:util";
 
-import { asOf, CatalogError, currentDate, DEFAULT_CATALOG, loadCatalog } from "./catalog.mjs";
+import { asOf, CatalogError, catalogSource, currentDate, DEFAULT_CATALOG, loadCatalog } from "./catalog.mjs";
 import { engine, exporters, VERSION } from "./engine.mjs";
 import { vocabulary } from "./localize.mjs";
 import { LANGUAGES } from "./messages.mjs";
@@ -33,6 +33,11 @@ Commands
 Options
   --catalog <url|path>   catalog to read: an https URL or a local file. Also env LLM_HUB_CATALOG.
                          Default: ${DEFAULT_CATALOG} (cached for 24 hours)
+
+Environment
+  LLM_HUB_API_URL        a service that needs a subscription, such as https://hub.example.com;
+                         its catalog is read instead of the default
+  LLM_HUB_API_KEY        the subscription key for that service (sent to that address only)
   --lang <en|zh>         language of the output (default en)
   --json                 print JSON instead of text
   -h, --help             show this help
@@ -72,10 +77,10 @@ function oneOf(name, value, allowed) {
 
 async function loadContext(values) {
   const today = currentDate();
-  const { catalog, source } = await loadCatalog(values.catalog || process.env.LLM_HUB_CATALOG);
-  // Model pages live beside the published catalog; a local file has none to link to.
-  const site = /^https:\/\/.+\/api\/catalog\.json$/.test(source) ? source.slice(0, -"/api/catalog.json".length) : null;
-  return { catalog: asOf(catalog, today), source, site };
+  const { catalog, source } = await loadCatalog(catalogSource(values.catalog));
+  // Model pages live beside the published catalog or the service; a local file has none to link to.
+  const published = /^(https?:\/\/.+)\/(?:api\/catalog\.json|v1\/catalog)$/.exec(source);
+  return { catalog: asOf(catalog, today), source, site: published ? published[1] : null };
 }
 
 async function scan(paths, values, lang) {

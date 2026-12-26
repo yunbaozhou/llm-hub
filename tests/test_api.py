@@ -23,7 +23,8 @@ def test_home_page_picks_models_by_task(client: TestClient) -> None:
     assert response.status_code == 200
     assert "直接给你答案" in response.text
     assert 'id="desk-form"' in response.text
-    assert 'data-catalog="/v1/catalog"' in response.text
+    # The service keeps the catalog: a page carries a token for its queries, not a data address.
+    assert 'data-token="' in response.text and "data-catalog" not in response.text
 
     picked = client.get("/", params={"strength": ["coding", "agentic"]})
     assert picked.status_code == 200

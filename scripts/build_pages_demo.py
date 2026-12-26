@@ -29,6 +29,9 @@ BASE_PATH = "/llm-hub"
 SAMPLE_COMPARISON = "gpt-6.2-sol,claude-sonnet-5-6,gemini-3.8-flash"
 # The address this site is already published at, for example https://yunbaozhou.github.io/llm-hub.
 PREVIOUS_SITE_ENV = "LLM_HUB_PREVIOUS_SITE"
+# Set once the service is live, for example https://hub.example.com: the static site then
+# only redirects there and publishes no data files.
+SERVICE_ENV = "LLM_HUB_SERVICE_URL"
 FETCH_SECONDS = 20.0
 FETCH_ATTEMPTS = 2
 MAX_FETCH_BYTES = 20_000_000
@@ -143,6 +146,48 @@ def sitemap(pages: list[str], site: str) -> str:
     )
 
 
+def redirect_site(output: Path, service: str) -> int:
+    """Turn the built site into signposts to the running service.
+
+    Once the catalog is served by a service (pages free, API and MCP by subscription), the
+    static copy must stop handing out the data files. Every page becomes a redirect to the
+    same page on the service; everything else is removed.
+    """
+    service = service.rstrip("/")
+    if not service.startswith("https://"):
+        raise ValueError(f"{SERVICE_ENV} must be an https address")
+    pages = sorted(path.relative_to(output).as_posix() for path in output.rglob("index.html"))
+    shutil.rmtree(output)
+    output.mkdir(parents=True)
+
+    def signpost(target: str) -> str:
+        address = escape(target, {'"': "&quot;"})
+        return (
+            '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+            f"<title>LLM Hub has moved</title>\n"
+            f'<link rel="canonical" href="{address}">\n'
+            f'<meta http-equiv="refresh" content="0; url={address}">\n'
+            '<meta name="robots" content="noindex">\n</head>\n<body>\n'
+            f'<p>LLM Hub is now at <a href="{address}">{address}</a>.</p>\n</body>\n</html>\n'
+        )
+
+    for relative in pages:
+        target = output / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(
+            signpost(f"{service}/{relative.removesuffix('index.html')}".rstrip("/") or service),
+            encoding="utf-8",
+        )
+    (output / "404.html").write_text(signpost(service), encoding="utf-8")
+    (output / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
+    (output / "llms.txt").write_text(
+        f"# LLM Hub\n\nLLM Hub is now served at {service}. Its index for agents is "
+        f"{service}/llms.txt; the data files that used to be here are no longer published.\n",
+        encoding="utf-8",
+    )
+    return len(pages)
+
+
 def main() -> None:
     if "llm_hub.main" not in sys.modules:
         # Standalone run: build against a throwaway database, never a real one.
@@ -253,6 +298,12 @@ def main() -> None:
     )
     for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
         shutil.copyfile(ROOT / name, OUTPUT / name)
+    service = os.environ.get(SERVICE_ENV, "").strip()
+    if service:
+        moved = redirect_site(OUTPUT, service)
+        (OUTPUT / ".nojekyll").write_text("", encoding="utf-8")
+        print(f"Wrote {moved} redirects to {service} in {OUTPUT}; no data files are published")
+        return
     (OUTPUT / ".nojekyll").write_text("", encoding="utf-8")
     print(f"Rendered {pages} files in {OUTPUT}")
 

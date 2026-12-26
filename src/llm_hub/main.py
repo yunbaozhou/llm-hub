@@ -20,6 +20,7 @@ from llm_hub.mcp_server import McpMount, McpPathAlias, build_mcp
 from llm_hub.seed import seed_catalog
 from llm_hub.web import render
 from llm_hub.web import router as web_router
+from llm_hub.web_queries import router as web_query_router
 
 settings = get_settings()
 mcp_mount = McpMount()
@@ -63,6 +64,7 @@ app.mount("/mcp", mcp_mount, name="mcp")
 app.add_middleware(McpPathAlias)
 app.include_router(router)
 app.include_router(intel_router)
+app.include_router(web_query_router)
 app.include_router(web_router)
 app.include_router(admin_router)
 
@@ -78,7 +80,11 @@ async def response_contract(request: Request, call_next):
         etag = f'"{hashlib.sha256(body).hexdigest()[:24]}"'
         headers = dict(response.headers)
         headers["ETag"] = etag
-        headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
+        headers["Cache-Control"] = (
+            "private, max-age=60"
+            if getattr(request.state, "api_key_id", None)
+            else "public, max-age=60, stale-while-revalidate=300"
+        )
         if request.headers.get("if-none-match") == etag:
             headers.pop("content-length", None)
             headers.pop("content-type", None)
@@ -99,6 +105,9 @@ async def response_contract(request: Request, call_next):
     remaining = getattr(request.state, "rate_limit_remaining", None)
     if remaining is not None:
         response.headers["X-RateLimit-Remaining"] = str(remaining)
+    expires = getattr(request.state, "subscription_expires", None)
+    if expires:
+        response.headers["X-Subscription-Expires"] = expires
     logo_sources = " ".join(PROVIDER_LOGO_CSP_SOURCES)
     response.headers["Content-Security-Policy"] = (
         f"default-src 'self'; img-src 'self' data: {logo_sources}; "
@@ -117,12 +126,14 @@ async def invalid_cursor_handler(request: Request, exc: InvalidCursor) -> JSONRe
 async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
     code = {
         401: "unauthorized",
+        402: "subscription_inactive",
+        403: "forbidden",
         404: "not_found",
         422: "invalid_request",
         429: "rate_limited",
     }.get(exc.status_code, "request_error")
     path = request.url.path
-    if not path.startswith(("/v1/", "/admin/api", "/mcp")) and "text/html" in request.headers.get(
+    if not path.startswith(("/v1/", "/admin/api", "/mcp", "/web/")) and "text/html" in request.headers.get(
         "accept", ""
     ):
         return render(request, "error.html", status_code=exc.status_code)

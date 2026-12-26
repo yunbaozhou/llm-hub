@@ -41,6 +41,7 @@ PAGES = [
     "/providers/openai",
     "/developers",
     "/changes",
+    "/pricing",
 ]
 # The one place an English page may carry Chinese: the link to the Chinese page.
 SWITCH = re.compile(r'<a class="lang" id="lang-switch"[^>]*>[^<]*</a>')
@@ -89,8 +90,8 @@ def test_every_public_page_is_served_in_english(client: TestClient) -> None:
         assert '<html lang="zh-Hans">' in chinese.text, path
         assert '<html lang="en">' in page.text, path
         assert 'data-prefix="/en"' in page.text and 'data-prefix=""' in chinese.text, path
-        # Assets and the catalog are shared by both languages.
-        assert 'data-base=""' in page.text and 'data-catalog="/v1/catalog"' in page.text, path
+        # Assets are shared by both languages; the service gives each page a query token.
+        assert 'data-base=""' in page.text and 'data-token="' in page.text, path
         assert 'src="/static/texts.js' in page.text and "/en/static/" not in page.text, path
         assert "style=" not in page.text, path  # the page CSP forbids inline styles
 

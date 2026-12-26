@@ -301,15 +301,32 @@ To run PostgreSQL, Redis, the API, Celery workers and the scheduler, copy
 | Setting | Purpose |
 | --- | --- |
 | `LLM_HUB_PUBLIC_BASE_URL` | Public origin shown in page snippets and `llms.txt` |
-| `LLM_HUB_REQUIRE_API_KEY` | Require `X-API-Key` on `/v1` and `/mcp` (MCP also accepts `Authorization: Bearer`). The in-page console cannot send a key, so it returns 401 |
+| `LLM_HUB_REQUIRE_API_KEY` | Require a subscription key on `/v1` and `/mcp` (`X-API-Key`, or `Authorization: Bearer`). Unset: required in production, open elsewhere |
+| `LLM_HUB_SUBSCRIPTION_PRICE`, `LLM_HUB_SUBSCRIPTION_CONTACT` | What `/pricing` shows: the price of a year and where to buy it |
+| `LLM_HUB_WEB_RATE_LIMIT_PER_MINUTE` | Limit on the pages' own queries, per visitor address |
 | `LLM_HUB_BOOTSTRAP_API_KEY` | Initial read-only API key |
 | `LLM_HUB_MCP_ALLOWED_HOSTS` | Hostnames allowed to reach `/mcp`, as a JSON list. Set this for public deployments |
 | `LLM_HUB_ADMIN_API_KEY` | Separate key for the [maintenance console](http://127.0.0.1:8000/admin) |
 | `LLM_HUB_CURSOR_SECRET` | Signs pagination cursors |
 
-In production, set `LLM_HUB_ENVIRONMENT=production`, use a random cursor secret, replace
-development credentials and enable authentication in the service or gateway. Never commit
-secrets.
+In production, set `LLM_HUB_ENVIRONMENT=production`, use a random cursor secret and replace
+development credentials. Never commit secrets.
+
+### Pages free, API and MCP by annual subscription
+
+Run as a service, the catalog stays on the server: a page posts its form to the service and
+gets back only the answer it shows, and `/v1` and `/mcp` ask for a subscription key. There is
+one plan, a year of access; payment is taken outside the service and recorded with
+`llm-hub subscription create|renew|cancel|new-key|list` or the admin API.
+
+```bash
+cp deploy/.env.example deploy/.env    # domain, secrets, price, contact
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+```
+
+Clients send `X-API-Key`; the command line and the npx MCP server read `LLM_HUB_API_URL` and
+`LLM_HUB_API_KEY`. The operator guide, including how to turn the static site into redirects
+and what this does not protect, is [docs/subscription-service.md](docs/subscription-service.md).
 
 ## Contributing
 

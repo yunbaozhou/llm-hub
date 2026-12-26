@@ -1,6 +1,8 @@
 /* Interactive pages: decision desk, cost table, agent team, lifecycle check, compare.
-   Everything is computed in the browser by engine.js over one catalog document, so the
-   pages behave the same on the live service and on the static site. */
+   On the static site everything is computed in the browser by engine.js over one catalog
+   document. On the service the same rules run on the server (catalog/engine.py, kept equal
+   by parity tests): a page posts its form to /web/query and receives the result with only
+   the model records that result shows, so the catalog is never sent to the browser whole. */
 (() => {
   "use strict";
 
@@ -17,6 +19,9 @@
   const prefix = body.dataset.prefix ?? base;
   const page = body.dataset.page;
   const isStatic = body.hasAttribute("data-static");
+  // The service signs every page; its queries send the signature back (web_queries.py).
+  const pageToken = body.dataset.token || "";
+  const remote = !isStatic && Boolean(pageToken);
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const href = (path) => prefix + path + (isStatic && !path.includes(".") ? "/" : "");
@@ -40,6 +45,60 @@
   let doc = null;
   let dims = {};
   let bases = {};
+  // Model records received with answers, by slug (the service sends only those an answer shows).
+  const records = new Map();
+
+  class QueryError extends Error {
+    constructor(status) { super(String(status)); this.status = status; }
+  }
+  async function getJson(url, options = {}) {
+    const response = await fetch(url, { ...options, headers: { Accept: "application/json", ...(pageToken ? { "X-Page-Token": pageToken } : {}), ...(options.headers || {}) } });
+    if (!response.ok) throw new QueryError(response.status);
+    return response.json();
+  }
+  // The same question either way: answered here from the whole catalog, or by the service.
+  const local = {
+    decide: (q) => E.decide(doc.models, q.wanted, doc.today, q.priority, q.constraints, q.workload),
+    cost: (q) => E.costTable(doc.models, q.workload, doc.today, q.wanted),
+    team: (q) => {
+      const only = q.pool.length ? E.resolveSlugs(doc.models, q.pool) : null;
+      const roles = doc.roles.filter((role) => q.roles.includes(role.id));
+      return {
+        plan: E.planTeam(doc.models, roles, doc.today, { open_weights: q.open_weights, only }, null, q.priority),
+        missing: q.pool.filter((id) => !E.resolve(doc.models, id)),
+        only_count: only ? only.length : null,
+      };
+    },
+    route: (q) => E.route(doc.models, q.ids, q.wanted, doc.today, q.priority, q.constraints, null, q.diversify),
+    check: (q) => E.check(doc.models, q.query, doc.today),
+    compare: (q) => ({
+      slugs: q.slugs.map((slug) => E.resolve(doc.models, slug)).filter(Boolean).map((model) => model.slug),
+      options: doc.models.filter((model) => !model.archived),
+    }),
+  };
+  async function ask(kind, params) {
+    if (!remote) return local[kind](params);
+    const answer = await getJson(`${base}/web/query`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, params }) });
+    for (const [slug, model] of Object.entries(answer.models || {})) records.set(slug, model);
+    return answer.result;
+  }
+  // Only the newest question for a part of the page may write to it.
+  const newest = new WeakMap();
+  // An answer written without asking (an empty form) also outdates the questions before it.
+  const show = (output, html) => { newest.set(output, null); output.innerHTML = html; };
+  async function answerFor(output, kind, params) {
+    const mine = {};
+    newest.set(output, mine);
+    try {
+      const result = await ask(kind, params);
+      return newest.get(output) === mine ? result : null;
+    } catch (error) {
+      if (newest.get(output) !== mine) return null;
+      const message = error.status === 403 ? T("页面打开太久了，刷新后再试。") : error.status === 429 ? T("查询太频繁，稍等一下再试。") : T("没有取到结果。检查网络后再试。");
+      output.innerHTML = `<p class="notice">${esc(message)}</p>`;
+      return null;
+    }
+  }
 
   function tokens(value) {
     if (!value) return T("未收录");
@@ -65,7 +124,7 @@
     const raw = form.elements[name]?.value;
     return raw === "" || raw == null ? null : Math.max(0, Number(raw));
   };
-  const bySlug = (slug) => doc.models.find((model) => model.slug === slug);
+  const bySlug = (slug) => records.get(slug) || doc.models.find((model) => model.slug === slug);
   const logo = (model) =>
     model.logo && model.logo.startsWith("/static/")
       ? `<img class="logo" src="${base}${esc(model.logo)}" alt="" width="20" height="20">`
@@ -90,13 +149,15 @@
   }
   function indexFact(model) {
     if (model.index == null) return `<div><dt>${T("独立能力指数")}</dt><dd><span class="muted">${T("还没有实测")}</span></dd></div>`;
+    // The service sends the place with the record; the static site ranks the catalog it holds.
     const board = doc.models.filter((item) => !item.archived && item.index != null).sort((a, b) => b.index - a.index);
-    const place = board.findIndex((item) => item.slug === model.slug) + 1;
+    const place = model.index_place ?? board.findIndex((item) => item.slug === model.slug) + 1;
+    const total = model.index_total ?? board.length;
     // Only percentages carry a percent sign: ratings and indexes are bare numbers.
     const units = Object.fromEntries(doc.benchmarks.map((item) => [item.id, item.unit]));
     const extra = measured(model).map((item) => `${esc(item.name.replace(/ \(.*\)$/, ""))} ${fixed(item.score)}${units[item.id] === "%" ? "%" : ""}`).join(" · ");
     const source = '<a href="https://epoch.ai/eci" target="_blank" rel="noopener noreferrer">Epoch Capabilities Index</a>';
-    return `<div><dt>${T("独立能力指数")}</dt><dd><b>${fixed(model.index)}</b>${place ? `<small>${T("在 {total} 个有实测的在售模型中排第 {place}。{source}", { total: board.length, place, source })}</small>` : ""}${extra ? `<small>${extra}</small>` : ""}</dd></div>`;
+    return `<div><dt>${T("独立能力指数")}</dt><dd><b>${fixed(model.index)}</b>${place ? `<small>${T("在 {total} 个有实测的在售模型中排第 {place}。{source}", { total, place, source })}</small>` : ""}${extra ? `<small>${extra}</small>` : ""}</dd></div>`;
   }
   const listOf = (text) => [...new Set(text.split(/[\n,，;；]+/).map((item) => item.trim()).filter(Boolean))];
   const reasons = (list) => list.map((reason) => loc(doc.texts.reasons[reason.code]).replace(/\{(\w+)\}/g, (_, key) => reason[key]));
@@ -201,11 +262,12 @@
     return { wanted, priority, constraints, workload };
   }
 
-  function renderDesk(form, output) {
+  async function renderDesk(form, output) {
     const state = deskState(form);
     const priority = doc.priorities.find((item) => item.id === state.priority);
     $("#priority-rule").textContent = loc(priority.rule);
-    const decision = E.decide(doc.models, state.wanted, doc.today, state.priority, state.constraints, state.workload);
+    const decision = await answerFor(output, "decide", state);
+    if (!decision) return;
     const title = state.wanted.length ? state.wanted.map((id) => dims[id]).join(" + ") : T("综合能力");
     if (!decision.pick) {
       output.innerHTML = `<header class="section-head"><h2>${esc(title)}</h2><p>${esc(reasons(decision.reasons).join(GAP))}</p></header><div class="empty"><h3>${T("换个条件再试")}</h3><p>${T("去掉一项长处，或放宽上下文、开放权重、看图这些约束。")}</p></div>`;
@@ -303,13 +365,16 @@
   function bind(form, render) {
     restore(form);
     const update = () => { render(); syncUrl(form); };
-    form.addEventListener("input", update);
-    form.addEventListener("submit", (event) => { event.preventDefault(); update(); });
-    render();
+    // Each change is a request to the service there, so typing waits for a pause.
+    let waiting = 0;
+    const later = () => { clearTimeout(waiting); waiting = setTimeout(update, 220); };
+    form.addEventListener("input", remote ? later : update);
+    form.addEventListener("submit", (event) => { event.preventDefault(); clearTimeout(waiting); update(); });
+    return render();
   }
 
   /* ---- Cost table ------------------------------------------------------- */
-  function renderCost(form, output) {
+  async function renderCost(form, output) {
     const workload = {
       input_tokens: number(form, "input_tokens") ?? 0,
       output_tokens: number(form, "output_tokens") ?? 0,
@@ -317,7 +382,8 @@
       cached_fraction: Math.min((number(form, "cached") || 0) / 100, 1),
     };
     const wanted = form.elements.strength.value ? [form.elements.strength.value] : [];
-    const rows = E.costTable(doc.models, workload, doc.today, wanted);
+    const rows = await answerFor(output, "cost", { workload, wanted });
+    if (!rows) return;
     if (!rows.length) {
       output.innerHTML = `<div class="empty"><h3>${T("没有可比价的模型")}</h3><p>${T("换一项长处，或清空筛选。")}</p></div>`;
       return;
@@ -336,18 +402,18 @@
   }
 
   /* ---- Agent team ------------------------------------------------------- */
-  function renderTeam(form, output) {
+  async function renderTeam(form, output) {
     const chosen = $$('input[name="role"]:checked', form).map((input) => input.value);
     const roles = doc.roles.filter((role) => chosen.includes(role.id));
     if (!roles.length) {
-      output.innerHTML = `<div class="empty"><h3>${T("先选至少一个角色")}</h3><p>${T("勾选队伍里实际存在的角色。")}</p></div>`;
+      show(output, `<div class="empty"><h3>${T("先选至少一个角色")}</h3><p>${T("勾选队伍里实际存在的角色。")}</p></div>`);
       return;
     }
     const pool = listOf(form.elements.models.value);
-    const only = pool.length ? E.resolveSlugs(doc.models, pool) : null;
-    const missing = pool.filter((id) => !E.resolve(doc.models, id));
-    const constraints = { open_weights: form.elements.open_weights.checked ? true : null, only };
-    const plan = E.planTeam(doc.models, roles, doc.today, constraints, null, form.elements.priority.value || null);
+    const team = await answerFor(output, "team", { roles: roles.map((role) => role.id), pool, open_weights: form.elements.open_weights.checked ? true : null, priority: form.elements.priority.value || null });
+    if (!team) return;
+    const { plan, missing } = team;
+    const only = team.only_count != null;
     const routing = { source: "LLM Hub", generated: doc.today, routes: {} };
     // Each role's models in order, primary first, for the gateway export.
     const chains = {};
@@ -363,20 +429,20 @@
         <td>${decision.fallbacks.length ? decision.fallbacks.map((item) => `<a href="${href(`/models/${item.slug}`)}">${esc(item.name)}</a><small>${esc(item.provider_name)}</small>`).join("") : `<span class="muted">${T("没有其他厂商的候选")}</span>`}</td></tr>`;
     });
     const json = JSON.stringify(routing, null, 2);
-    output.innerHTML = `${missing.length ? `<p class="notice">${T("目录里没有找到：{list}。其余 {count} 个模型参与配置。", { list: missing.map(esc).join(LIST), count: only.length })}</p>` : ""}<header class="section-head"><h2>${T("{count} 个角色的配置", { count: roles.length })}</h2><p>${only ? T("每个角色单独决策。备用模型优先取其他厂商里同样符合要求的；只在你给的模型里选。") : T("每个角色单独决策。备用模型优先取其他厂商里同样符合要求的。")}</p></header>
+    output.innerHTML = `${missing.length ? `<p class="notice">${T("目录里没有找到：{list}。其余 {count} 个模型参与配置。", { list: missing.map(esc).join(LIST), count: team.only_count })}</p>` : ""}<header class="section-head"><h2>${T("{count} 个角色的配置", { count: roles.length })}</h2><p>${only ? T("每个角色单独决策。备用模型优先取其他厂商里同样符合要求的；只在你给的模型里选。") : T("每个角色单独决策。备用模型优先取其他厂商里同样符合要求的。")}</p></header>
       <div class="table-scroll"><table class="reference team"><thead><tr><th scope="col">${T("角色")}</th><th scope="col">${T("用这个模型")}</th><th scope="col">${T("为什么")}</th><th scope="col">${T("不可用时")}</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>
       <header class="section-head section-head-gap"><h2>${T("路由表")}</h2><p>${T("角色到模型的映射，带备用顺序。可以直接放进你的智能体框架配置。")}</p></header>
       ${Object.keys(chains).length ? configHtml(form.elements.export.value, json, (target) => X.exportTeam(chains, target)) : ""}`;
   }
 
   /* ---- Route: order the caller's own models ----------------------------- */
-  function renderRoute(form, output) {
+  async function renderRoute(form, output) {
     const text = doc.texts.route;
     const ids = listOf(form.elements.models.value);
     const priority = doc.priorities.find((item) => item.id === (form.elements.priority.value || "balanced"));
     $("#priority-rule").textContent = loc(priority.rule);
     if (!ids.length) {
-      output.innerHTML = `<div class="empty"><h3>${T("先贴入你能用的模型")}</h3><p>${T("每行一个模型 ID。")}</p></div>`;
+      show(output, `<div class="empty"><h3>${T("先贴入你能用的模型")}</h3><p>${T("每行一个模型 ID。")}</p></div>`);
       return;
     }
     const wanted = wantedFrom(form);
@@ -384,7 +450,10 @@
       min_context: Number(form.elements.min_context.value) || null,
       inputs: form.elements.vision.checked ? ["image"] : [],
     };
-    const result = E.route(doc.models, ids, wanted, doc.today, priority.id, constraints, null, form.elements.diversify.checked);
+    const diversify = form.elements.diversify.checked;
+    const exportTarget = form.elements.export.value;
+    const result = await answerFor(output, "route", { ids, wanted, priority: priority.id, constraints, diversify });
+    if (!result) return;
     const excluded = result.excluded.length
       ? `<header class="section-head section-head-gap"><h2>${T("没有排进来的")}</h2><p>${T("这些不会出现在路由里。")}</p></header><ul class="side-list excluded">${result.excluded
           .map((item) => {
@@ -407,28 +476,28 @@
       .join("");
     const rows = steps
       .map((step, order) => {
-        const model = bySlug(step.slug);
         const flags = step.flags.map((flag) => `<small>${esc(loc(text.flags[flag]))}${flag === "deprecated" && step.retires ? ` ${T("{date} 下线。", { date: esc(step.retires) })}` : ""}</small>`).join("");
         return `<tr><th scope="row">${order ? T("备用 {order}", { order }) : `<b>${PRIMARY}</b>`}</th>
           <td><a class="team-pick" href="${href(`/models/${step.slug}`)}">${esc(step.name)}</a><small>${esc(step.provider_name)} · <code>${esc(step.query)}</code></small>${claims(step.matched, false)}${flags}</td>
-          <td class="num">${model.index == null ? `<span class="muted">${T("未实测")}</span>` : fixed(model.index)}</td>
+          <td class="num">${step.index == null ? `<span class="muted">${T("未实测")}</span>` : fixed(step.index)}</td>
           <td class="num">${step.cost ? T("{amount} / 月", { amount: money(step.cost.monthly_usd) }) : `<span class="muted">${T("价格未收录")}</span>`}</td></tr>`;
       })
       .join("");
     const routing = { source: "LLM Hub", generated: doc.today, primary: result.primary.query, fallbacks: result.fallbacks.map((step) => step.query) };
     const json = JSON.stringify(routing, null, 2);
-    output.innerHTML = `${warnings}<header class="section-head"><h2>${T("先用 {model}", { model: esc(result.primary.name) })}</h2><p>${esc(loc(priority.label))}${T("：")}${esc(reasons(result.reasons).join(GAP))}${GAP}${form.elements.diversify.checked ? T("每一步回退尽量换一家厂商，已废弃的排在最后。") : T("已废弃的排在最后。")}</p></header>
+    output.innerHTML = `${warnings}<header class="section-head"><h2>${T("先用 {model}", { model: esc(result.primary.name) })}</h2><p>${esc(loc(priority.label))}${T("：")}${esc(reasons(result.reasons).join(GAP))}${GAP}${diversify ? T("每一步回退尽量换一家厂商，已废弃的排在最后。") : T("已废弃的排在最后。")}</p></header>
       <div class="table-scroll"><table class="reference team"><thead><tr><th scope="col">${T("顺序")}</th><th scope="col">${T("模型", null, "column")}</th><th scope="col">${T("能力指数")}</th><th scope="col">${T("参考用量")}</th></tr></thead><tbody>${rows}</tbody></table></div>
       ${excluded}
-      <header class="section-head section-head-gap"><h2>${T("路由配置")}</h2><p>${form.elements.export.value ? T("按所选工具的写法生成，首选在前。粘贴前看一下下面的说明。") : T("沿用你自己的写法，可以直接放进网关或路由器的主备配置。")}</p></header>
-      ${configHtml(form.elements.export.value, json, (target) => X.exportRoute(steps, target))}`;
+      <header class="section-head section-head-gap"><h2>${T("路由配置")}</h2><p>${exportTarget ? T("按所选工具的写法生成，首选在前。粘贴前看一下下面的说明。") : T("沿用你自己的写法，可以直接放进网关或路由器的主备配置。")}</p></header>
+      ${configHtml(exportTarget, json, (target) => X.exportRoute(steps, target))}`;
   }
 
   /* ---- Lifecycle check -------------------------------------------------- */
-  function renderCheck(form, output) {
+  async function renderCheck(form, output) {
     const query = form.elements.model.value.trim();
-    if (!query) { output.innerHTML = ""; return; }
-    const result = E.check(doc.models, query, doc.today);
+    if (!query) { show(output, ""); return; }
+    const result = await answerFor(output, "check", { query });
+    if (!result) return;
     const verdict = doc.texts.verdicts[result.verdict];
     const message = (verdict && loc(verdict)) || STATUS[result.verdict] || result.verdict;
     if (!result.found) {
@@ -457,20 +526,23 @@
   }
 
   // A deprecated or retired model's own page: what moving to its replacement changes.
-  function renderMigration(root) {
-    const result = E.check(doc.models, root.dataset.model, doc.today);
+  async function renderMigration(root) {
+    const result = await answerFor(root, "check", { query: root.dataset.model });
+    if (!result) return;
     const html = migrationHtml(result.migration);
     if (html) root.innerHTML = html + noticeHtml(result);
   }
 
   /* ---- Compare ---------------------------------------------------------- */
-  function renderCompare(root) {
+  async function renderCompare(root) {
     const slugs = (new URLSearchParams(location.search).get("models") || "").split(",").filter(Boolean).slice(0, 4);
+    const found = await answerFor(root, "compare", { slugs });
+    if (!found) return;
     const select = $("#compare-add");
     if (select) {
-      select.innerHTML = `<option value="">${T("选择一个模型")}</option>` + doc.models.filter((model) => !model.archived).map((model) => `<option value="${esc(model.slug)}">${esc(model.provider_name)} · ${esc(model.name)}</option>`).join("");
+      select.innerHTML = `<option value="">${T("选择一个模型")}</option>` + found.options.map((model) => `<option value="${esc(model.slug)}">${esc(model.provider_name)} · ${esc(model.name)}</option>`).join("");
     }
-    const models = slugs.map((slug) => E.resolve(doc.models, slug)).filter(Boolean);
+    const models = found.slugs.map(bySlug);
     const field = $("#compare-models");
     if (field) field.value = models.map((model) => model.slug).join(",");
     const selected = $("#compare-selected");
@@ -508,29 +580,29 @@
 
   /* ---- Boot ------------------------------------------------------------- */
   const targets = {
-    home: () => bind($("#desk-form"), () => { renderDesk($("#desk-form"), $("#answer")); invite($("#answer")); }),
-    cost: () => bind($("#cost-form"), () => { renderCost($("#cost-form"), $("#cost-output")); invite($("#cost-output")); }),
-    team: () => bind($("#team-form"), () => { renderTeam($("#team-form"), $("#team-output")); invite($("#team-output")); }),
-    route: () => bind($("#route-form"), () => { renderRoute($("#route-form"), $("#route-output")); invite($("#route-output")); }),
+    home: () => bind($("#desk-form"), async () => { await renderDesk($("#desk-form"), $("#answer")); invite($("#answer")); }),
+    cost: () => bind($("#cost-form"), async () => { await renderCost($("#cost-form"), $("#cost-output")); invite($("#cost-output")); }),
+    team: () => bind($("#team-form"), async () => { await renderTeam($("#team-form"), $("#team-output")); invite($("#team-output")); }),
+    route: () => bind($("#route-form"), async () => { await renderRoute($("#route-form"), $("#route-output")); invite($("#route-output")); }),
     lifecycle: () => {
       const form = $("#check-form");
       restore(form);
-      const check = () => { renderCheck(form, $("#check-output")); invite($("#check-output")); };
+      const check = async () => { await renderCheck(form, $("#check-output")); invite($("#check-output")); };
       form.addEventListener("submit", (event) => { event.preventDefault(); check(); syncUrl(form); });
-      if (form.elements.model.value) check();
+      return form.elements.model.value ? check() : null;
     },
     compare: () => renderCompare($("#compare-root")),
     model: () => renderMigration($("#migration-brief")),
   };
   // A model page needs the catalog only when the model is leaving.
   if (!E || !targets[page] || (page === "model" && !$("#migration-brief"))) return;
-  fetch(body.dataset.catalog, { headers: { Accept: "application/json" } })
-    .then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.json(); })
-    .then((data) => {
-      doc = data;
+  // The static site loads the whole catalog; the service sends the vocabulary and no models.
+  getJson(remote ? `${base}/web/meta` : body.dataset.catalog)
+    .then(async (data) => {
+      doc = remote ? { ...data, models: [] } : data;
       dims = Object.fromEntries(doc.dimensions.map((item) => [item.id, loc(item.label)]));
       bases = Object.fromEntries(doc.bases.map((item) => [item.id, BASIS[item.id] || loc(item.label)]));
-      targets[page]();
+      await targets[page]();
       window.dispatchEvent(new Event("llmhub:rendered"));
     })
     .catch(() => {
