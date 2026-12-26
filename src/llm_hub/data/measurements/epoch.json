@@ -15,37 +15,37 @@
    "via": "Epoch AI Benchmarking Hub"
   }
  },
- "retrieved_at": "2026-12-25",
+ "retrieved_at": "2026-12-26",
  "coverage": {
   "epoch-capabilities-index": {
    "rows": 292,
-   "matched_rows": 106,
-   "models": 96
+   "matched_rows": 112,
+   "models": 101
   },
   "mirrorcode": {
    "rows": 59,
-   "matched_rows": 44,
-   "models": 37
+   "matched_rows": 51,
+   "models": 42
   },
   "frontiermath": {
    "rows": 146,
-   "matched_rows": 80,
-   "models": 67
+   "matched_rows": 86,
+   "models": 72
   },
   "simpleqa-verified": {
    "rows": 127,
-   "matched_rows": 72,
-   "models": 66
+   "matched_rows": 81,
+   "models": 71
   },
   "furniture-assembly": {
    "rows": 58,
-   "matched_rows": 45,
-   "models": 44
+   "matched_rows": 50,
+   "models": 49
   },
   "metr-time-horizon": {
    "rows": 49,
-   "matched_rows": 12,
-   "models": 9
+   "matched_rows": 15,
+   "models": 11
   }
  },
  "results": [
@@ -394,12 +394,28 @@
    "released": "2026-12-17"
   },
   {
+   "model": "alibaba-qwen3-8-max",
+   "benchmark": "epoch-capabilities-index",
+   "score": 157.4,
+   "setting": "",
+   "epoch_model": "Qwen 3.8 Max",
+   "released": "2026-08-02"
+  },
+  {
    "model": "amazon-amazon-ergo-1-0",
    "benchmark": "epoch-capabilities-index",
    "score": 157.2,
    "setting": "",
    "epoch_model": "Amazon Ergo",
    "released": "2026-12-01"
+  },
+  {
+   "model": "anthropic-claude-opus-4-7",
+   "benchmark": "epoch-capabilities-index",
+   "score": 156.9,
+   "setting": "",
+   "epoch_model": "Claude Opus 4.7",
+   "released": "2026-04-16"
   },
   {
    "model": "openai-gpt-6-luna",
@@ -450,6 +466,14 @@
    "released": "2026-09-21"
   },
   {
+   "model": "anthropic-claude-opus-4-6",
+   "benchmark": "epoch-capabilities-index",
+   "score": 156.0,
+   "setting": "",
+   "epoch_model": "Claude Opus 4.6",
+   "released": "2026-02-05"
+  },
+  {
    "model": "deepseek-deepseek-v4-pro",
    "benchmark": "epoch-capabilities-index",
    "score": 155.7,
@@ -498,6 +522,14 @@
    "released": "2026-07-09"
   },
   {
+   "model": "openai-gpt-5-2",
+   "benchmark": "epoch-capabilities-index",
+   "score": 154.4,
+   "setting": "",
+   "epoch_model": "GPT-5.2",
+   "released": "2025-12-11"
+  },
+  {
    "model": "mistral-ai-mistral-large-4-0",
    "benchmark": "epoch-capabilities-index",
    "score": 153.9,
@@ -528,6 +560,14 @@
    "setting": "",
    "epoch_model": "Grok 4.20",
    "released": "2026-02-17"
+  },
+  {
+   "model": "anthropic-claude-opus-4-5-20251101",
+   "benchmark": "epoch-capabilities-index",
+   "score": 151.1,
+   "setting": "",
+   "epoch_model": "Claude Opus 4.5",
+   "released": "2025-11-24"
   },
   {
    "model": "thinking-machines-thinkingmachines-inkling-2-mini",
@@ -1090,6 +1130,14 @@
    "released": "2026-12-18"
   },
   {
+   "model": "alibaba-qwen3-8-max",
+   "benchmark": "frontiermath",
+   "score": 74.7,
+   "setting": "xhigh",
+   "epoch_model": "qwen3.8-max_xhigh",
+   "released": "2026-08-02"
+  },
+  {
    "model": "meta-muse-spark-1-3",
    "benchmark": "frontiermath",
    "score": 74.4,
@@ -1120,6 +1168,14 @@
    "setting": "max",
    "epoch_model": "deepseek-v4.1-flash-1017_max",
    "released": "2026-10-17"
+  },
+  {
+   "model": "anthropic-claude-opus-4-7",
+   "benchmark": "frontiermath",
+   "score": 70.2,
+   "setting": "max",
+   "epoch_model": "claude-opus-4-7_max",
+   "released": "2026-04-16"
   },
   {
    "model": "meta-meta-models-muse-spark-open-816b-a42b",
@@ -1154,12 +1210,28 @@
    "released": "2026-11-23"
   },
   {
+   "model": "openai-gpt-5-2",
+   "benchmark": "frontiermath",
+   "score": 67.4,
+   "setting": "xhigh",
+   "epoch_model": "gpt-5.2-2025-12-11_xhigh",
+   "released": "2025-12-11"
+  },
+  {
    "model": "xai-grok-4-6",
    "benchmark": "frontiermath",
    "score": 66.0,
    "setting": "xhigh",
    "epoch_model": "grok-4.6_xhigh",
    "released": "2026-08-12"
+  },
+  {
+   "model": "anthropic-claude-opus-4-6",
+   "benchmark": "frontiermath",
+   "score": 66.0,
+   "setting": "max",
+   "epoch_model": "claude-opus-4-6_max",
+   "released": "2026-02-05"
   },
   {
    "model": "anthropic-claude-sonnet-5",
@@ -1288,6 +1360,14 @@
    "setting": "none",
    "epoch_model": "qwen3.7-plus_none",
    "released": "2026-06-02"
+  },
+  {
+   "model": "anthropic-claude-opus-4-5-20251101",
+   "benchmark": "frontiermath",
+   "score": 34.4,
+   "setting": "32k",
+   "epoch_model": "claude-opus-4-5-20251101_32K",
+   "released": "2025-11-24"
   },
   {
    "model": "openai-o3",
@@ -1594,6 +1674,14 @@
    "released": "2026-08-12"
   },
   {
+   "model": "openai-gpt-5-2",
+   "benchmark": "furniture-assembly",
+   "score": 38.3,
+   "setting": "xhigh",
+   "epoch_model": "gpt-5.2-2025-12-11_xhigh",
+   "released": "2025-12-11"
+  },
+  {
    "model": "openai-gpt-5-4",
    "benchmark": "furniture-assembly",
    "score": 37.5,
@@ -1634,6 +1722,14 @@
    "released": "2026-07-16"
   },
   {
+   "model": "anthropic-claude-opus-4-7",
+   "benchmark": "furniture-assembly",
+   "score": 33.3,
+   "setting": "max",
+   "epoch_model": "claude-opus-4-7_max",
+   "released": "2026-04-16"
+  },
+  {
    "model": "google-gemini-3-8-flash",
    "benchmark": "furniture-assembly",
    "score": 31.7,
@@ -1648,6 +1744,22 @@
    "setting": "xhigh",
    "epoch_model": "Qwen4-35B-A3B_xhigh",
    "released": "2026-12-04"
+  },
+  {
+   "model": "anthropic-claude-opus-4-6",
+   "benchmark": "furniture-assembly",
+   "score": 28.3,
+   "setting": "max",
+   "epoch_model": "claude-opus-4-6_max",
+   "released": "2026-02-05"
+  },
+  {
+   "model": "anthropic-claude-opus-4-5-20251101",
+   "benchmark": "furniture-assembly",
+   "score": 28.3,
+   "setting": "60k",
+   "epoch_model": "claude-opus-4-5-20251101_60K",
+   "released": "2025-11-24"
   },
   {
    "model": "google-gemini-3-1-pro-preview",
@@ -1698,6 +1810,14 @@
    "released": "2026-09-21"
   },
   {
+   "model": "alibaba-qwen3-8-max",
+   "benchmark": "furniture-assembly",
+   "score": 20.0,
+   "setting": "xhigh",
+   "epoch_model": "qwen3.8-max-0902_xhigh",
+   "released": "2026-09-01"
+  },
+  {
    "model": "thinking-machines-thinkingmachines-inkling-2-mini",
    "benchmark": "furniture-assembly",
    "score": 17.5,
@@ -1715,6 +1835,15 @@
    "released": "2026-02-19"
   },
   {
+   "model": "openai-gpt-5-2",
+   "benchmark": "metr-time-horizon",
+   "score": 352.2,
+   "setting": "METR-Horizon-v1.1",
+   "source": "metr",
+   "epoch_model": "gpt-5.2-2025-12-11_high",
+   "released": "2025-12-11"
+  },
+  {
    "model": "openai-gpt-5-4",
    "benchmark": "metr-time-horizon",
    "score": 341.7,
@@ -1722,6 +1851,15 @@
    "source": "metr",
    "epoch_model": "gpt-5.4-2026-03-05_xhigh",
    "released": "2026-03-05"
+  },
+  {
+   "model": "anthropic-claude-opus-4-5-20251101",
+   "benchmark": "metr-time-horizon",
+   "score": 293.0,
+   "setting": "METR-Horizon-v1.1",
+   "source": "metr",
+   "epoch_model": "claude-opus-4-5-20251101",
+   "released": "2025-11-24"
   },
   {
    "model": "openai-o3",
@@ -1955,6 +2093,14 @@
    "released": "2026-09-02"
   },
   {
+   "model": "alibaba-qwen3-8-max",
+   "benchmark": "mirrorcode",
+   "score": 52.2,
+   "setting": "xhigh",
+   "epoch_model": "qwen3.8-max_xhigh",
+   "released": "2026-08-02"
+  },
+  {
    "model": "openai-gpt-6-sol",
    "benchmark": "mirrorcode",
    "score": 48.9,
@@ -1977,6 +2123,14 @@
    "setting": "max",
    "epoch_model": "muse-wonder-1.0_max",
    "released": "2026-10-12"
+  },
+  {
+   "model": "anthropic-claude-opus-4-7",
+   "benchmark": "mirrorcode",
+   "score": 43.3,
+   "setting": "max",
+   "epoch_model": "claude-opus-4-7_max",
+   "released": "2026-04-16"
   },
   {
    "model": "xai-grok-4-6",
@@ -2019,12 +2173,28 @@
    "released": "2026-09-02"
   },
   {
+   "model": "anthropic-claude-opus-4-6",
+   "benchmark": "mirrorcode",
+   "score": 33.3,
+   "setting": "max",
+   "epoch_model": "claude-opus-4-6_max",
+   "released": "2026-02-05"
+  },
+  {
    "model": "deepseek-deepseek-v4-pro",
    "benchmark": "mirrorcode",
    "score": 33.3,
    "setting": "max",
    "epoch_model": "deepseek-v4-pro-0813_max",
    "released": "2026-08-13"
+  },
+  {
+   "model": "openai-gpt-5-2",
+   "benchmark": "mirrorcode",
+   "score": 32.2,
+   "setting": "xhigh",
+   "epoch_model": "gpt-5.2-2025-12-11_xhigh",
+   "released": "2025-12-11"
   },
   {
    "model": "xai-grok-4-5",
@@ -2073,6 +2243,14 @@
    "setting": "max",
    "epoch_model": "gpt-5.6-luna_max",
    "released": "2026-07-09"
+  },
+  {
+   "model": "anthropic-claude-opus-4-5-20251101",
+   "benchmark": "mirrorcode",
+   "score": 18.9,
+   "setting": "59k",
+   "epoch_model": "claude-opus-4-5-20251101_59K",
+   "released": "2025-11-24"
   },
   {
    "model": "google-gemini-3-1-pro-preview",
@@ -2339,6 +2517,14 @@
    "released": "2026-08-13"
   },
   {
+   "model": "anthropic-claude-opus-4-7",
+   "benchmark": "simpleqa-verified",
+   "score": 51.7,
+   "setting": "xhigh",
+   "epoch_model": "claude-opus-4-7_xhigh",
+   "released": "2026-04-16"
+  },
+  {
    "model": "moonshot-ai-kimi-k3",
    "benchmark": "simpleqa-verified",
    "score": 50.6,
@@ -2371,6 +2557,22 @@
    "released": "2026-07-08"
   },
   {
+   "model": "alibaba-qwen3-8-max",
+   "benchmark": "simpleqa-verified",
+   "score": 47.3,
+   "setting": "xhigh",
+   "epoch_model": "qwen3.8-max-0902_xhigh",
+   "released": "2026-09-01"
+  },
+  {
+   "model": "anthropic-claude-opus-4-6",
+   "benchmark": "simpleqa-verified",
+   "score": 47.0,
+   "setting": "max",
+   "epoch_model": "claude-opus-4-6_max",
+   "released": "2026-02-05"
+  },
+  {
    "model": "anthropic-claude-sonnet-5-5",
    "benchmark": "simpleqa-verified",
    "score": 46.5,
@@ -2385,6 +2587,14 @@
    "setting": "xhigh",
    "epoch_model": "gpt-5.4-pro-2026-03-05_xhigh",
    "released": "2026-03-05"
+  },
+  {
+   "model": "anthropic-claude-opus-4-5-20251101",
+   "benchmark": "simpleqa-verified",
+   "score": 45.7,
+   "setting": "32k",
+   "epoch_model": "claude-opus-4-5-20251101_32K",
+   "released": "2025-11-24"
   },
   {
    "model": "openai-gpt-5-4",
@@ -2433,6 +2643,14 @@
    "setting": "max",
    "epoch_model": "gpt-5.6-luna_max",
    "released": "2026-07-09"
+  },
+  {
+   "model": "openai-gpt-5-2",
+   "benchmark": "simpleqa-verified",
+   "score": 37.1,
+   "setting": "xhigh",
+   "epoch_model": "gpt-5.2-2025-12-11_xhigh",
+   "released": "2025-12-11"
   },
   {
    "model": "zhipu-ai-glm-5-4",
