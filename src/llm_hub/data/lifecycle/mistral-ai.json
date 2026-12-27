@@ -1,8 +1,10 @@
 {
   "provider": "mistral-ai",
-  "verified_at": "2026-12-24",
-  "source": {"name": "Mistral models overview", "url": "https://docs.mistral.ai/models/overview"},
+  "verified_at": "2026-12-26",
+  "source": {"name": "Mistral models: deprecated and retired models", "url": "https://docs.mistral.ai/models"},
   "notices": [
-    {"model": "pixtral-large-2411", "status": "retired", "deprecated_at": "2026-02-27", "retirement_at": "2026-05-31"}
+    {"model": "pixtral-large-2411", "status": "retired", "deprecated_at": "2026-02-27", "retirement_at": "2026-05-31"},
+    {"model": "mistral-large-2411", "status": "retired", "deprecated_at": "2026-02-27", "retirement_at": "2026-05-31", "replaced_by": "mistral-medium-3-5"},
+    {"model": "mistral-medium-2505", "status": "retired", "deprecated_at": "2026-05-22", "retirement_at": "2026-08-31", "replaced_by": "mistral-medium-3-5"}
   ]
 }

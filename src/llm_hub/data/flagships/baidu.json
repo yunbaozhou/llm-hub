@@ -1,0 +1,31 @@
+{
+  "provider": {"slug": "baidu", "name": "Baidu", "headquarters": "China", "website": "https://cloud.baidu.com/product/wenxinworkshop"},
+  "verified_at": "2026-12-27",
+  "sources": {
+    "docs": {"name": "Baidu Qianfan model list", "url": "https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j", "kind": "official"},
+    "pricing": {"name": "Baidu Qianfan pricing", "url": "https://cloud.baidu.com/doc/qianfan-docs/s/Jm8r1826a", "kind": "official"},
+    "ernie_5_1_release": {"name": "Baidu ERNIE 5.1 release post", "url": "https://ernie.baidu.com/research/posts/ernie-5.1-0508-release/", "kind": "official"}
+  },
+  "defaults": {},
+  "models": [
+    {
+      "id": "ernie-5.1", "name": "ERNIE 5.1", "family": "ERNIE",
+      "release_date": "2026-05-09", "release_source": "ernie_5_1_release",
+      "summary": {
+        "en": "Baidu's ERNIE flagship text-generation model on the Qianfan platform, with a 128K-token context and prices in two steps by input length.",
+        "zh": "百度文心在千帆平台上的旗舰文本生成模型，上下文 12.8 万 token，按输入长度分两档计价。"
+      },
+      "context_window": 128000, "max_output_tokens": 65536,
+      "output_modalities": ["text"],
+      "pricing": {"currency": "CNY", "source": "pricing", "tiers": [
+        {"name": "up_to_32k", "conditions": {"max_input_tokens": 32000}, "input": 4, "output": 18},
+        {"name": "32k_to_128k", "conditions": {"min_input_tokens": 32001, "max_input_tokens": 128000}, "input": 6, "output": 22}
+      ]},
+      "strengths": [
+        {"dimension": "agentic", "source": "ernie_5_1_release", "en": "Baidu's release post singles out agentic capability as one of the areas where the model does best.", "zh": "官方发布文章把智能体能力列为它表现突出的方向之一。"},
+        {"dimension": "reasoning", "source": "ernie_5_1_release", "en": "Reasoning is another area the release post names as a strong point.", "zh": "发布文章点名的另一个强项是推理。"},
+        {"dimension": "web_research", "source": "ernie_5_1_release", "en": "The release post also lists deep search among the model's strongest areas.", "zh": "发布文章同时把深度搜索列为它的强项。"}
+      ]
+    }
+  ]
+}

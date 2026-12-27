@@ -337,6 +337,25 @@
       "strengths": [
         {"dimension": "knowledge_work", "en": "OpenAI's page describes it as its previous flagship for complex professional work.", "zh": "官方页面称它是上一代面向复杂专业工作的旗舰。"}
       ]
+    },
+    {
+      "id": "gpt-5.1", "id_type": "alias", "name": "GPT-5.1", "family": "GPT-5.1",
+      "doc_url": "https://developers.openai.com/api/docs/models/gpt-5.1",
+      "status": "deprecated", "deprecated_at": "2026-10-01", "retirement_at": "2027-04-01", "replaced_by": "gpt-6.2-sol",
+      "offerings_extra": [{"api_model_id": "gpt-5.1-2025-11-13"}],
+      "summary": {
+        "en": "A deprecated OpenAI model for coding and agentic tasks with adjustable reasoning effort: it still answers requests until it shuts down on 2027-04-01, and OpenAI recommends GPT-6.2 Sol in its place.",
+        "zh": "已被官方废弃的 OpenAI 模型，面向编码和智能体任务，推理强度可调：在 2027-04-01 关停前仍可调用，官方建议改用 GPT-6.2 Sol。"
+      },
+      "context_window": 400000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "input": 1.25, "cached_input": 0.125, "output": 10}
+      ]},
+      "strengths": [
+        {"dimension": "coding", "en": "The tagline on OpenAI's model page names coding as what the model is for.", "zh": "官方模型页的标语把编码列为它的用途。"},
+        {"dimension": "agentic", "en": "Agentic tasks are the other use that tagline gives.", "zh": "同一句标语给出的另一个用途是智能体任务。"}
+      ]
     }
   ]
 }

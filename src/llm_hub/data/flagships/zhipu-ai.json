@@ -1,9 +1,10 @@
 {
   "provider": {"slug": "zhipu-ai", "name": "Zhipu AI", "headquarters": "China", "website": "https://www.zhipuai.cn"},
-  "verified_at": "2026-12-25",
+  "verified_at": "2026-12-27",
   "sources": {
     "docs": {"name": "Alibaba Cloud Model Studio: glm-5.4", "url": "https://help.aliyun.com/en/model-studio/glm-5-4", "kind": "official_channel"},
     "bigmodel_pricing": {"name": "Zhipu BigModel API pricing", "url": "https://docs.bigmodel.cn/cn/guide/start/pricing", "kind": "official"},
+    "bigmodel_overview": {"name": "Zhipu BigModel model overview", "url": "https://docs.bigmodel.cn/cn/guide/start/model-overview", "kind": "official"},
     "glm_5_3": {"name": "Zhipu BigModel docs: GLM-5.3", "url": "https://docs.bigmodel.cn/cn/guide/models/text/glm-5.3", "kind": "official"},
     "glm_5_3_flash": {"name": "Zhipu BigModel docs: GLM-5.3-Flash/FlashX", "url": "https://docs.bigmodel.cn/cn/guide/models/vlm/glm-5.3-flash", "kind": "official"},
     "glm_5_3_card": {"name": "GLM-5.3 model card (zai-org on Hugging Face)", "url": "https://huggingface.co/zai-org/GLM-5.3", "kind": "official"},
@@ -81,6 +82,21 @@
       "pricing": {"currency": "CNY", "source": "bigmodel_pricing", "tiers": [{"name": "standard", "input": 2, "cached_input": 0.57, "output": 7}]},
       "strengths": [
         {"dimension": "speed", "source": "glm_5_3_flash", "en": "Zhipu quotes output of about 200 tokens per second for this variant.", "zh": "官方给出的输出速度约为每秒 200 token。"}
+      ]
+    },
+    {
+      "id": "glm-5.3-flashx-legal", "name": "GLM-5.3-FlashX-Legal", "family": "GLM-5",
+      "doc_url": "https://docs.bigmodel.cn/cn/guide/models/vlm/glm-5.3-flash",
+      "summary": {
+        "en": "A GLM-5.3-FlashX variant tuned for legal work such as legal research, contract review and drafting, at the FlashX price with a 1M-token context.",
+        "zh": "GLM-5.3-FlashX 面向法律工作优化的版本，覆盖法律检索、合同审查和文书起草，价格与 FlashX 相同，上下文 100 万 token。"
+      },
+      "context_window": 1000000, "max_output_tokens": 128000,
+      "evidence": {"api_model_id": "glm_5_3_flash", "context_window": "bigmodel_pricing", "max_output_tokens": "bigmodel_overview"},
+      "features": ["prompt_caching"],
+      "pricing": {"currency": "CNY", "source": "bigmodel_pricing", "tiers": [{"name": "standard", "input": 2, "cached_input": 0.57, "output": 7}]},
+      "strengths": [
+        {"dimension": "knowledge_work", "source": "glm_5_3_flash", "en": "Zhipu describes it as tuned for professional legal workflows: legal research, contract review and document drafting.", "zh": "官方称它针对法律专业工作流做了优化，覆盖法律检索、合同审查和文书起草。"}
       ]
     }
   ]

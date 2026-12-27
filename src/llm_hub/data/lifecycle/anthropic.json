@@ -1,6 +1,6 @@
 {
   "provider": "anthropic",
-  "verified_at": "2026-12-26",
+  "verified_at": "2026-12-27",
   "source": {"name": "Claude model deprecations", "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"},
   "notices": [
     {"model": "claude-3-7-sonnet-20250219", "status": "retired", "deprecated_at": "2025-10-28", "retirement_at": "2026-02-19", "replaced_by": "claude-sonnet-5-5"},

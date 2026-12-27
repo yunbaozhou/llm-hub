@@ -461,3 +461,82 @@ Arena 网站的条款不允许抓取，只读它在 Hugging Face 上按 CC BY 4.
 - 服务上的变更记录页（现在由静态构建生成）。
 - 限流计数在进程内存里，只支持单进程。
 - 价格、收款方式、仓库是否私有、许可证、服务条款：等所有者决定。
+
+## 数据维护 2026-12-27
+
+清单来源：本地 `llm-hub watch`（实测缺口、临近下线两部分正常；本次执行环境仍不能访问 `openrouter.ai`，「新模型」一节读不到）和 12-26 的巡检 Issue #1（新模型线索）。「到期复核」为空。本次处理 5 个模型：新增 3 个，登记 2 条下线公告。
+
+**新增（3 个）。**
+
+| 模型 | API ID | 状态 | 官方来源 |
+| --- | --- | --- | --- |
+| ERNIE 5.1（百度，新厂商文件 `baidu.json`） | `ernie-5.1` | 在售 | [千帆模型列表](https://cloud.baidu.com/doc/qianfan/s/rmh4stp0j)、[千帆价格](https://cloud.baidu.com/doc/qianfan-docs/s/Jm8r1826a)、[发布文章](https://ernie.baidu.com/research/posts/ernie-5.1-0508-release/) |
+| GPT-5.1 | `gpt-5.1`（快照 `gpt-5.1-2025-11-13`） | 已废弃，2027-04-01 关停，官方替代 GPT-6.2 Sol | [模型页](https://developers.openai.com/api/docs/models/gpt-5.1)、[价格表](https://developers.openai.com/api/docs/pricing.md)、[下线说明](https://developers.openai.com/api/docs/deprecations)、[模型总表](https://developers.openai.com/api/docs/models/all) |
+| GLM-5.3-FlashX-Legal | `glm-5.3-flashx-legal` | 在售 | [模型页](https://docs.bigmodel.cn/cn/guide/models/vlm/glm-5.3-flash)、[定价](https://docs.bigmodel.cn/cn/guide/start/pricing)、[模型概览](https://docs.bigmodel.cn/cn/guide/start/model-overview) |
+
+- ERNIE 5.1：上下文 12.8 万、最大输出 65,536；每百万 tokens 输入 4 元、输出 18 元（输入不超过 3.2 万），输入 6 元、输出 22 元（3.2 万到 12.8 万）。价格页原文的单位是「元/千 tokens」（0.004 / 0.018 / 0.006 / 0.022），换算后与千帆计费页按百万 tokens 给出的数字一致。发布日期 2026-05-09 取自发布文章。长处按发布文章「在智能体能力、知识、推理和深度搜索上表现突出」登记了智能体、推理、联网检索三条。模型列表上没有比它新的文心旗舰，也没有下线标注（同页另有 `ernie-5.5-flash-preview`，是预览型号，没有收录）。
+- GPT-5.1：上下文 40 万、最大输出 12.8 万，输入为文本和图片；标准档输入 $1.25、缓存输入 $0.125、输出 $10（价格表原文）。下线说明：2026-10-01 公告，2027-04-01 关停，替代 `gpt-6.2-sol`；同一条公告写进了 `lifecycle/openai.json`。长处按模型页标语「面向编码和智能体任务」登记两条。
+- GLM-5.3-FlashX-Legal：上下文 100 万、最大输出 12.8 万；输入 2 元、缓存命中 0.57 元、输出 7 元，与 FlashX 同价。官方称它面向法律专业工作流（法律检索、合同审查、文书起草），据此登记知识工作一条。
+
+**下线登记（2 个）。** 来源是 Mistral [模型页](https://docs.mistral.ai/models)的「Deprecated & retired models」表。
+
+- `mistral-large-2411`（Mistral Large 2.1）：2026-02-27 废弃，2026-05-31 下线，官方替代 Mistral Medium 3.5（`mistral-medium-3-5`）。
+- `mistral-medium-2505`（Mistral Medium 3）：2026-05-22 废弃，2026-08-31 下线，官方替代同上。
+- 两个型号都在 2025 年的旧记录里，登记后状态为已下线，并带上替代型号。注意官方给的替代型号 Mistral Medium 3.5 自己也已废弃（2026-10-31 公告，2027-04-30 下线，替代 Mistral Large 4），它不在目录里。
+
+**更新。**
+
+- `anthropic.json` 和 `lifecycle/anthropic.json` 的 `verified_at` 改为 2026-12-27：当天读取的[模型总览](https://platform.claude.com/docs/en/models/overview)上，目录里全部 16 个 Claude 型号的输入输出价格、上下文和输出上限与记录一致；[下线说明](https://platform.claude.com/docs/en/about-claude/model-deprecations)的状态表与记录一致（Opus 4.5 已废弃、2027-01-22 下线，其余 Active）。缓存读取价这次没有核对。
+- `zhipu-ai.json` 的 `verified_at` 改为 2026-12-27：当天的定价页上 GLM-5.3（8 / 28 元，缓存 2 元）、GLM-5.3-Flash（0.8 / 2.8 元，缓存 0.23 元）、GLM-5.3-FlashX（2 / 7 元，缓存 0.57 元）的价格和 100 万上下文与记录一致，没有型号被标为旧版。新增来源 `bigmodel_overview`。
+- `lifecycle/openai.json` 的 `verified_at` 改为 2026-12-26（读到的下线说明是 12-26 的存档副本）：四个 2027-01-14 关停的型号（gpt-4.1、gpt-4.1-mini、gpt-4o、gpt-4o-mini）日期和替代型号与记录一致。
+- `lifecycle/mistral-ai.json` 的 `verified_at` 改为 2026-12-26（模型页是 12-26 的存档副本），`source` 改为实际读取的 `https://docs.mistral.ai/models`；已登记的 `pixtral-large-2411` 的日期与该表一致。
+- `openai.json` 的 `verified_at` 保持 2026-12-25：今天读到的 OpenAI 页面都是存档副本（价格表、下线说明、模型总表是 12-26，GPT-5.1 模型页是 12-13），沿用昨天的做法不改日期。价格表副本里 gpt-6.2-sol（$2 / $0.10 / $10）与记录一致。
+
+**撤回的数据：GLM-5.4 的价格。**
+
+- 智谱[定价页](https://docs.bigmodel.cn/cn/guide/start/pricing)当天写着 GLM-5.4 每百万 tokens 输入 8 元、缓存命中 2 元、输出 28 元，上下文 100 万；[模型页](https://docs.bigmodel.cn/cn/guide/models/glm-5.4)写着最大输出 12.8 万，输入为视频、图像、文本、文件，支持思考模式、流式输出、Function Calling、结构化输出和上下文缓存。
+- 录入后 `tests/test_engine.py::test_cost_uses_the_tier_that_applies` 失败：它断言 `glm-5.4` 估算不出成本（`estimate_cost(...) is None`），也就是把「GLM-5.4 没有价格」写死了。按手册撤回，`glm-5.4` 的记录保持原样（挂在阿里云百炼渠道、没有价格、输入为文本和图片）。
+- 测试放宽后要做的：把 `glm-5.4` 改到智谱自己的渠道（去掉 `channel`，用 `offerings_extra` 保留百炼渠道），加上面的价格（`source` 用 `bigmodel_pricing`），输入模态补上视频和文件，并登记来源 `https://docs.bigmodel.cn/cn/guide/models/glm-5.4`。
+
+**留空的字段。**
+
+- ERNIE 5.1 的输入模态、工具调用、结构化输出、缓存价、权重是否开放：模型列表只把它列在「文本生成」下，没有能力列；价格页没有缓存价。上下文和最大输出来自模型列表 12-27 的存档副本，表格部分是抓取工具提取的内容，不是逐字原文；12.8 万与价格页的分档上限一致。
+- GPT-5.1 的发布日期：模型页没有写，快照名里的日期不当作发布日期。下线说明那一行同样是工具提取的内容，两次读取结果一致。
+- GLM-5.3-FlashX-Legal 的输入输出模态、工具调用、结构化输出、发布日期：模型页的规格卡片和能力列表写在 Flash/FlashX 的共用部分，没有说明是否适用于 Legal；只登记了定价页能证明的上下文缓存。
+
+**本次的取舍。**
+
+- 五个名额按清单顺序分配：实测缺口里核实得了的是 ERNIE 5.1 和 GPT-5.1；新模型线索里可以收录的是 GLM-5.3-FlashX-Legal；剩下两个给了 12-25 起就排着的 Mistral 下线登记。GLM-5.4 的价格原本占一个名额，撤回后名额给了 GLM-5.3-FlashX-Legal。
+- 百度是目录里已有的厂商（2025 年的旧记录），这次第一次有了精选数据文件。`docs/flagship-data.md` 的厂商表不在允许修改的范围内，没有更新。
+- GPT-5.1 已废弃但仍在官方模型总表的 Deprecated 一栏、还能调用到 2027-04-01，沿用 Claude Opus 4.5 的做法作为已废弃记录收录，用来回答「这个 ID 还能不能用、换成什么」。
+- Mistral 两条公告的 `replaced_by` 按官方表格写 `mistral-medium-3-5`，即使它自己也在下线途中；替换成 Mistral Large 4 会偏离官方原话。
+- 存档副本的核对日期按副本日期写，不写今天。
+
+**没有新增的清单项。**
+
+- MAI-Code-2.1（Microsoft）：读到的四个官方页面（[Ignite 公告](https://microsoft.ai/news/microsoft-ignite-2026/)、[七个新模型](https://microsoft.ai/news/building-a-hillclimbing-machine-launching-seven-new-mai-models/)、[Foundry 更新](https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/)、[Foundry 定价](https://azure.microsoft.com/en-us/pricing/details/microsoft-foundry/)）都没有这个型号。MAI Code 2 只在 GitHub Copilot、Foundry「即将上线」，Code 2 Flash 在 Foundry 限量预览，都没有按 token 的价格。不收录。
+- Muse Wonder Full（Meta）：官方[选型页](https://dev.meta.ai/docs/choose-a-model)写明它只在 Muse Code 订阅里提供，Model API 没有对应的模型 ID。没有公开 API，不收录。「Muse Spark」没有不带版本号的 ID，是榜单叫法。
+- Kimi K3.2 Flash：[快速开始页](https://platform.kimi.com/docs/guide/kimi-k3-2-flash-quickstart)当天仍写「暂未上线 API 开放平台」，[发布文章](https://www.kimi.com/news/kimi-k3-2-flash)（12-25）说 API 和权重「未来几周内」上线。不收录。
+- Amazon-Web-Search-Agent：AWS 的 [Web Search](https://aws.amazon.com/about-aws/whats-new/2026/06/amazon-bedrock-agentcore-web-search/) 是 AgentCore 上给智能体用的托管工具，不是模型，没有模型 ID。不收录。
+- Claude Mythos 5.2 / 5.1 / 5：[模型页](https://platform.claude.com/docs/en/models/mythos-5-2/overview)写明只对通过 Anthropic 验证项目的机构开放（状态「Active (verification required)」），与 Claude Fable 5.2 是同一个模型、规格和价格相同。访问受限，不收录。
+- GPT-6.2 Cyber、GPT-5.6 Cyber：模型总表把它们列在「OpenAI Daybreak」下，说明是给获授权的安全研究用的。访问受限，不收录。GPT-6.2 Sol Pro、GPT-6.2 Astra Pro、GPT-6.1 Terra Pro、GPT-Ada 不在官方模型总表里。
+- Gemini Omni 1.2 Flash / 1.1 Flash：官方[模型页](https://aistudio.google.com/docs/models/gemini-omni-flash)写明是视频生成和编辑模型，输出是视频。不属于本目录。Lyria 4、Nano Banana 3 同理。
+- Gemini 3 Pro：官方模型页标为「Shut down」，2026-03-09 关停。Gemini 3.1 Pro 只有 `gemini-3.1-pro-preview`、Gemini 3 Flash 只有 `gemini-3-flash-preview`，都已在目录里，是榜单名称对不上。Gemini 3.7 Flash、3.5 Flash 的结论同 12-26。读到的 Google 模型页和下线页是 11 月初的存档副本。
+- Amazon Ergo 的线索 ID `amazon/ergo-1.0` 对应目录里已有的 `amazon.ergo-1.0`。Grok 4.20 Beta 1、Muse Glimmer 1.5 INT4、Mistral Large 4 Preview 这次没有查，仍判断为名称对不上。
+
+**抓取情况。**
+
+- 抓取工具不接受仓库文件里登记的地址，只接受搜索结果里出现过的地址。按手册先搜索同一厂商的官方页面再打开，实际读取的地址都写在上面。
+- 当天直接读到的：Anthropic 三页、智谱四页、Kimi K3.2 Flash 三页、Meta 定价页、选型页和总览、百度价格页和发布文章、Microsoft Ignite 公告。存档副本：OpenAI 四页（12-13 到 12-26）、Mistral 两页（12-26 到 12-27）、百度模型列表和计费页（12-26、12-27）、Google 三页（10-27 到 11-02）、Kimi K3 的定价页和快速开始页（10-27、11-04）、Meta 的 Muse Wonder 博客（10-27）、AWS 公告（10-17）。Meta 的 `dev.meta.ai/docs/muse-wonder` 没能读取。
+- 写给程序的提示：智谱和 Kimi 文档页开头有站内搜索接口和 llms.txt 的提示，Google AI Studio 两页有「AI Agent Context」段落（指向 llms.txt、一个文档 MCP 地址和一份智能体配置提示词）。都没有跟随。没有发现要求执行者做手册以外事情的指令。
+
+**下次跟进。**
+
+1. GLM-5.4 的价格，见上面「撤回的数据」。需要先改测试。
+2. Mistral：已登记的 `pixtral-large-2411` 还没有 `replaced_by`（官方替代 Mistral Medium 3.5）；旧记录里的 `codestral-2501` 已于 2025-11-30 下线（替代 Codestral），还没有登记。Mistral Large 3（`mistral-large-2512`）、Mistral Medium 3.5（`mistral-medium-3-5`）2027-04-30 下线，Codestral 25.08（`codestral-2508`）2026-12-31 下线，这三个不在目录里，不需要登记。
+3. OpenAI：GPT-5.2 Pro（`gpt-5.2-pro`，官方称「上一代 pro 型号」，建议改用 GPT-5.5 Pro；上下文 40 万、最大输出 12.8 万，输入 $21、输出 $168，没有缓存价，只支持 Responses API）已核实，还没有收录。下线说明里 2027-04-01 关停的还有 `gpt-5.4-nano`、`gpt-5.3-codex`，都不在目录里。
+4. Kimi K3.2 Flash 上线后收录：`kimi-k3.2-flash`，上下文 100 万，输入 2 元、缓存命中 0.04 元、输出 8 元，输入含图片和视频。kimi-k3、kimi-k3.1-pro 仍没有用当天的定价页复核；这次读到的 K3 定价页副本（10-27）以美元标价（$3 / $0.30 / $15），没有提到 K2 系列下线。
+5. Meta：当天的定价页上 muse-wonder-1.0（$4 / $0.20 / $20）、muse-spark 三个版本（$1.25 / $0.15 / $4.25）、muse-ember-1.1（$0.07 / $0.002 / $0.35）、muse-ember-1.0 两档的价格与记录一致，Muse Wonder 仍是预览。其余字段没有复核，`verified_at` 没有改；`meta.json` 登记的 `sources` 地址仍待确认。
+6. Anthropic：状态表里 Claude Haiku 4.5 的最早下线日期是 2026-10-15，已经过了，状态仍是 Active；Sonnet 4.6、Opus 4.6 的最早下线日期在 2027-02。留意废弃公告。Claude Sonnet 4.5 已于 2026-11-30 下线，不在目录里。
+7. 百度：下一次实测同步后确认 ERNIE 5.1 匹配到了 Arena 的成绩；取到模型列表的逐字内容后复核上下文和最大输出，并补输入模态和接口能力。`ernie-5.5-flash-preview`（上下文 100 万）是预览型号，还没有核实价格。
+8. 仍未处理的旧项：MiniMax M3 被定价页列为旧版；阿里云的 `qwen3.8-2.4t-a95b`、`qwen3.8-27b`，以及 Qwen4-Max 的发布日期和输入模态；Google 四个通用模型的输入模态。
