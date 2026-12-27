@@ -15,12 +15,12 @@
    "via": "Epoch AI Benchmarking Hub"
   }
  },
- "retrieved_at": "2026-12-26",
+ "retrieved_at": "2026-12-27",
  "coverage": {
   "epoch-capabilities-index": {
    "rows": 292,
-   "matched_rows": 112,
-   "models": 101
+   "matched_rows": 113,
+   "models": 102
   },
   "mirrorcode": {
    "rows": 59,
@@ -34,8 +34,8 @@
   },
   "simpleqa-verified": {
    "rows": 127,
-   "matched_rows": 81,
-   "models": 71
+   "matched_rows": 82,
+   "models": 72
   },
   "furniture-assembly": {
    "rows": 58,
@@ -592,6 +592,14 @@
    "setting": "",
    "epoch_model": "Qwen4-35B-A3B",
    "released": "2026-12-04"
+  },
+  {
+   "model": "openai-gpt-5-1",
+   "benchmark": "epoch-capabilities-index",
+   "score": 150.7,
+   "setting": "",
+   "epoch_model": "GPT-5.1",
+   "released": "2025-11-13"
   },
   {
    "model": "openai-gpt-5-4-mini",
@@ -2555,6 +2563,14 @@
    "setting": "high",
    "epoch_model": "grok-4.5_high",
    "released": "2026-07-08"
+  },
+  {
+   "model": "openai-gpt-5-1",
+   "benchmark": "simpleqa-verified",
+   "score": 48.0,
+   "setting": "high",
+   "epoch_model": "gpt-5.1-2025-11-13_high",
+   "released": "2025-11-13"
   },
   {
    "model": "alibaba-qwen3-8-max",
