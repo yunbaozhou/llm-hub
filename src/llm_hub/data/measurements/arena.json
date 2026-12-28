@@ -7,13 +7,13 @@
   "citation": "Arena (lmarena-ai), 'leaderboard-dataset'. Published on Hugging Face."
  },
  "external_sources": {},
- "retrieved_at": "2026-12-27",
+ "retrieved_at": "2026-12-28",
  "coverage": {
   "arena-agent-index": {
    "rows": 81,
-   "matched_rows": 64,
+   "matched_rows": 65,
    "published": "2026-12-23",
-   "models": 56
+   "models": 57
   },
   "arena-search": {
    "rows": 45,
@@ -23,15 +23,15 @@
   },
   "arena-vision": {
    "rows": 180,
-   "matched_rows": 83,
+   "matched_rows": 84,
    "published": "2026-12-23",
-   "models": 72
+   "models": 73
   },
   "arena-webdev": {
    "rows": 177,
-   "matched_rows": 89,
+   "matched_rows": 90,
    "published": "2026-12-23",
-   "models": 74
+   "models": 75
   }
  },
  "results": [
@@ -417,6 +417,14 @@
    "score": 1045.1,
    "setting": "",
    "arena_model": "MiniMax-M3.1-Flash",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "alibaba-qwen3-8-27b",
+   "benchmark": "arena-agent-index",
+   "score": 1037.2,
+   "setting": "",
+   "arena_model": "Qwen3.8-27B",
    "published": "2026-12-23"
   },
   {
@@ -961,6 +969,14 @@
    "score": 1277.1,
    "setting": "",
    "arena_model": "Qwen3.7-Plus",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "alibaba-qwen3-8-27b",
+   "benchmark": "arena-vision",
+   "score": 1275.9,
+   "setting": "",
+   "arena_model": "Qwen3.8-27B",
    "published": "2026-12-23"
   },
   {
@@ -1601,6 +1617,14 @@
    "score": 1594.8,
    "setting": "high",
    "arena_model": "Claude Haiku 5.5 (High)",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "alibaba-qwen3-8-27b",
+   "benchmark": "arena-webdev",
+   "score": 1590.5,
+   "setting": "",
+   "arena_model": "Qwen3.8-27B",
    "published": "2026-12-23"
   },
   {
