@@ -540,3 +540,82 @@ Arena 网站的条款不允许抓取，只读它在 Hugging Face 上按 CC BY 4.
 6. Anthropic：状态表里 Claude Haiku 4.5 的最早下线日期是 2026-10-15，已经过了，状态仍是 Active；Sonnet 4.6、Opus 4.6 的最早下线日期在 2027-02。留意废弃公告。Claude Sonnet 4.5 已于 2026-11-30 下线，不在目录里。
 7. 百度：下一次实测同步后确认 ERNIE 5.1 匹配到了 Arena 的成绩；取到模型列表的逐字内容后复核上下文和最大输出，并补输入模态和接口能力。`ernie-5.5-flash-preview`（上下文 100 万）是预览型号，还没有核实价格。
 8. 仍未处理的旧项：MiniMax M3 被定价页列为旧版；阿里云的 `qwen3.8-2.4t-a95b`、`qwen3.8-27b`，以及 Qwen4-Max 的发布日期和输入模态；Google 四个通用模型的输入模态。
+
+## 数据维护 2026-12-28
+
+清单来源：本地 `llm-hub watch`（实测缺口、临近下线两部分正常；本次执行环境仍不能访问 `openrouter.ai`，「新模型」一节读不到）和 12-27 更新的巡检 Issue #1（新模型线索，与昨天相同）。「到期复核」为空。清单上的实测缺口和新模型线索前两次已逐项查过，今天只有 Kimi K3.2 Flash 和 MAI-Code-2.1 需要重新看，结论都没有变；五个名额因此用在前两次记下的待跟进项上：新增 3 个模型，登记 2 条 Mistral 下线信息。
+
+**新增（3 个）。**
+
+| 模型 | API ID | 状态 | 官方来源 |
+| --- | --- | --- | --- |
+| GPT-5.2 Pro | `gpt-5.2-pro`（快照 `gpt-5.2-pro-2025-12-11`） | 在售（官方称「上一代 pro 型号」，建议改用 GPT-5.5 Pro） | [模型页](https://developers.openai.com/api/docs/models/gpt-5.2-pro)、[价格表](https://developers.openai.com/api/docs/pricing.md) |
+| Qwen3.8-27B | `qwen3.8-27b` | 在售 | [模型页](https://help.aliyun.com/zh/model-studio/qwen3-8-27b)、[百炼模型价格](https://help.aliyun.com/zh/model-studio/model-pricing) |
+| Qwen3.8-2.4T-A95B | `qwen3.8-2.4t-a95b` | 在售 | [模型页](https://help.aliyun.com/zh/model-studio/qwen3-8-2-4t-a95b)、价格页同上 |
+
+- GPT-5.2 Pro：上下文 40 万、最大输出 12.8 万，输入为文本和图片；每百万 tokens 输入 $21、输出 $168，价格表的缓存输入一栏是「-」，没有长上下文档。模型页写明只能通过 Responses API 调用、请求可能要几分钟；能力列表里流式输出和函数调用是 Supported，结构化输出、微调、预测输出是 Not supported；价格表有它的 Batch 行（$10.50 / $84），据此登记了批处理。长处按模型页标语「面向专业工作的上一代 pro 型号」登记知识工作一条。模型页没有废弃或关停日期。
+- Qwen3.8-27B：上下文 100 万、最大输出 131,072，输入为文本、图片、视频；北京地域每百万 tokens 输入 3 元、缓存命中 0.6 元、输出 12 元，100 万以内一档。函数调用、结构化输出、缓存标为支持，批量推理标为不支持。长处按模型页「相较 3.6-27B 重点提升了文本和视觉模态下的编程和办公场景能力」登记代码和知识工作两条。
+- Qwen3.8-2.4T-A95B：上下文 100 万、最大输出 131,072，输入输出都是文本；北京地域输入 12 元、缓存命中 1.5 元、输出 36 元，100 万以内一档。函数调用、结构化输出、上下文缓存标为支持，批量推理和模型调优标为不支持。模型页称它是「通义千问旗舰系列的开源版本」，稀疏 MoE，总参数 2.4 万亿、每步激活约 950 亿，据此登记权重开放和参数量。页面只讲了结构，没有定位性的说法，长处留空。
+
+**下线登记（2 个）。** 来源是 Mistral [模型页](https://docs.mistral.ai/models)的「Deprecated & retired models」表（HTML 和 [Markdown 版](https://docs.mistral.ai/models.md)一致），以及两个型号各自的模型卡。
+
+- `codestral-2501`（Codestral 25.01）：2025-11-06 废弃，2025-11-30 下线，官方替代 Codestral（链接到 Codestral 25.08，API ID `codestral-2508`）。[模型卡](https://docs.mistral.ai/models/model-cards/codestral-25-01)写着「Retired」和同一个下线日期。它在 2025 年的旧记录里，登记后状态从在售变为已下线。
+- `pixtral-large-2411`（Pixtral Large）：已有的下线记录补上 `replaced_by: mistral-medium-3-5`。表格和[模型卡](https://docs.mistral.ai/models/model-cards/pixtral-large-24-11)都写官方替代是 Mistral Medium 3.5；日期与原记录一致。
+- 两个官方替代型号自己也在下线途中，都不在目录里：Codestral 25.08 于 2026-11-30 废弃、2026-12-31 下线，表格里它的替代一栏是空的；Mistral Medium 3.5 于 2027-04-30 下线，替代 Mistral Large 4。
+
+**更新。**
+
+- `lifecycle/mistral-ai.json` 的 `verified_at` 改为 2026-12-27（模型页两个版本都是 12-27 的存档副本）：已登记的 `mistral-large-2411`、`mistral-medium-2505` 的日期和替代型号与表格一致。
+- `lifecycle/openai.json` 的 `price_source.verified_at` 改为 2026-12-27（价格表是 12-27 的存档副本）：gpt-4.1（$2 / $0.50 / $8）、gpt-4.1-mini（$0.40 / $0.10 / $1.60）、gpt-4o（$2.50 / $1.25 / $10）、gpt-4o-mini（$0.15 / $0.075 / $0.60）与公告里记的价格一致。下线说明页今天没有读，文件的 `verified_at` 保持 2026-12-26。
+- `openai.json` 的 `verified_at` 保持 2026-12-25，原因见下面「核对中发现、没有改的差异」。
+- `alibaba.json` 的 `verified_at` 保持 2026-12-26：今天读到的价格页是 12-27 的存档副本，qwen4-max（10 / 30 元）、qwen3.8-max（12 / 36 元）、qwen3.7-plus（2 / 8 元和 6 / 24 元两档，页面标注「限时 8 折」）、qwen3.8-flash（0.8 / 2.7 元）与记录一致；qwen4-35b-a3b 那一行（0.4 / 2.4 元）只在工具的摘要里读到，不是逐字原文。没有比 12-26 当天直接读取更完整的核对，所以不改日期。
+
+**核对中发现、没有改的差异（OpenAI 价格表 12-27 副本）。**
+
+- 目录里 18 个 OpenAI 型号的标准档和长上下文档的输入、输出价格全部与价格表一致。
+- 价格表给了长上下文档的缓存输入价，记录里是空的：gpt-5.6-sol $1.00、gpt-5.6-terra $0.40、gpt-5.6-luna $0.04、gpt-5.5 $1.00、gpt-5.4 $0.50。
+- 价格表给 gpt-5.5-pro 列了长上下文档（输入 $60、输出 $270），记录里只有一档（$30 / $180）。
+- 这些是记录里的空缺，不是错价，涉及 6 个型号，超出今天剩余的名额，留到下次；补齐之前不改 `openai.json` 的核对日期。
+
+**留空的字段。**
+
+- GPT-5.2 Pro 的发布日期：模型页没有写，快照名里的日期不当作发布日期。缓存输入价官方没有，不是漏填。
+- Qwen3.8-27B 的发布日期、权重是否开放、许可证：模型页没有写（页面元数据里的日期不是发布日期）。
+- Qwen3.8-2.4T-A95B 的发布日期：模型页只写「2026 年 8 月发布」，没有具体日子，不登记。许可证和权重仓库地址页面上没有。
+- 两个 Qwen 型号页面上标为支持的「联网搜索」「前缀续写」没有对应的特性字段，没有登记。
+
+**本次的取舍。**
+
+- GPT-5.2 Pro 被官方称为上一代，但模型页和价格表都还列着它、没有废弃公告，沿用 12-26 收录 GPT-5.2 的做法作为在售型号收录。
+- GPT-5.2 Pro 模型页的端点区把所有端点都列了出来、没有逐项标注是否支持，与「只在 Responses API 提供」那句话对不上；取明确的那句话写进摘要。批处理的依据是价格表里的 Batch 行，不是端点列表。
+- Qwen3.8-2.4T-A95B 的权重开放只有模型页「开源版本」这一句为证，没有许可证；按官方原话登记为开放，许可证留空。Qwen3.8-27B 在 12-26 的记录里被称作开放权重，但今天读到的模型页没有这样写，按页面留空。
+- 两个 Qwen 型号的缓存价：模型页同时印了「输入（缓存命中）」和更低的「显式缓存命中」，沿用 12-26 的做法录入前者。
+- Qwen3.8-2.4T-A95B 的模型页是 11-06 的存档副本，偏旧；它的价格在 12-27 的价格页副本上得到确认（12 / 36 元，没有下线标注），所以仍然收录，规格等下次读到新副本时复核。
+- `codestral-2501` 的 `replaced_by` 按官方表格写 `codestral-2508`，即使后者三天后下线、官方没有给它指定替代；理由同 12-27 的 Mistral Medium 3.5。
+- 给已有公告补 `replaced_by` 也算一个模型名额，所以今天是 3 + 2。
+- 存档副本的核对日期按副本日期写，不写今天。
+
+**没有新增的清单项。**
+
+- Kimi K3.2 Flash：[快速开始页](https://platform.kimi.com/docs/guide/kimi-k3-2-flash-quickstart)仍写「`kimi-k3.2-flash` 暂未上线 API 开放平台」，[价格说明](https://www.kimi.com/resources/kimi-k3-2-flash-pricing)（更新于 12-22）写 API 接入和开放权重「预计将在未来几周内陆续上线」；[12-22 周报](https://www.kimi.com/en/product-updates/weekly-update-2026-12-22)只说在 Kimi 各应用和 Kimi Code 里上线。不收录。
+- MAI-Code-2.1（Microsoft）：[Foundry 定价页](https://azure.microsoft.com/en-us/pricing/details/microsoft-foundry/)、[Foundry 模型页](https://azure.microsoft.com/en-us/products/ai-foundry/models)和 [MAI Code 2 发布文章](https://microsoft.ai/news/introducing-mai-code-2-and-mai-code-2-flash/)里都没有这个型号；发布文章仍写 Code 2 和 Code 2 Flash 在 GitHub Copilot 提供、Code 2 Flash 在 Foundry 限量预览，没有按 token 的价格。不收录。
+- Mistral Large 4 Preview：Mistral 模型页上没有带「Preview」的 Mistral Large 4，只有 Mistral Large 4（v26.10），已在目录里。是榜单名称对不上，不是缺模型。
+- 其余清单项（Muse Wonder Full、Muse Spark、Gemini 3.7 / 3.5 Flash、Amazon-Web-Search-Agent、Gemini 3.1 Pro / 3 Pro / 3 Flash、GPT-Ada，以及 Issue 里的 Cyber、Mythos、Omni、Lyria、Nano Banana、Sol Pro / Astra Pro、Amazon Ergo）：结论同 12-27，今天没有重新读。Grok 4.20 Beta 1、Muse Glimmer 1.5 INT4 仍没有查，判断为名称对不上。
+- 临近下线的 5 个型号（4 个 OpenAI、Claude Opus 4.5）都已登记，到期自动转为已下线，不需要操作。
+
+**抓取情况。**
+
+- 抓取工具只接受搜索结果里出现过的地址，按手册先搜索再打开；实际读取的地址都写在上面。
+- 当天读到、没有标注为副本的：Kimi 快速开始页和价格说明、Microsoft Foundry 两页、Mistral 两张模型卡。存档副本：OpenAI 价格表（12-27）和 GPT-5.2 Pro 模型页（12-13）、Mistral 模型页两个版本（12-27）、阿里云价格页（12-27）、qwen3.8-27b 模型页（12-25）、qwen3.8-2.4t-a95b 模型页（11-06）、MAI Code 2 发布文章（12-27）、Kimi 周报（日期不明）。Kimi 的发布文章 `www.kimi.com/news/kimi-k3-2-flash` 今天读取失败。
+- 阿里云价格页很长，工具分段读取，上面列出的行除 qwen4-35b-a3b 外都是逐字读到的。
+- 写给程序的提示：Kimi 快速开始页开头仍有一段让程序使用站内搜索接口的提示，没有跟随。其他页面没有发现针对执行者的指令。
+
+**下次跟进。**
+
+1. OpenAI：补上面列出的长上下文缓存价和 gpt-5.5-pro 的长上下文档（先用当天的价格表再确认一次），然后更新 `openai.json` 的核对日期。下线说明里 2027-04-01 关停的 `gpt-5.4-nano`、`gpt-5.3-codex` 不在目录里。
+2. Mistral：模型页上四个型号的 API ID 与目录里的 `id` 不一样，目录里的像是文档地址里的写法：Mistral Small 4 是 `mistral-small-2603`（目录 `mistral-small-4-0-26-03`），Ministral 3 三个型号是 `ministral-14b-2512`、`ministral-8b-2512`、`ministral-3b-2512`（目录 `ministral-3-14b-25-12` 等）。改 `id` 会影响已发布的标识，需要先读各自的模型卡确认。Codestral 25.08 于 2026-12-31 下线，不在目录里，不需要登记。
+3. GLM-5.4 的价格，见 12-27 的「撤回的数据」。需要先改测试。
+4. Kimi K3.2 Flash 上线后收录（数字见 12-27）；kimi-k3、kimi-k3.1-pro 仍没有用当天的定价页复核，`platform.kimi.com/docs/pricing/chat` 还没有读到。
+5. 阿里云：用新副本复核 Qwen3.8-2.4T-A95B 的规格；Qwen3.8-27B 的权重是否开放、Qwen4-Max 的发布日期和输入模态仍未登记；价格页给 qwen3.7-plus 标了「限时 8 折」，记录里是原价，没有登记折扣。
+6. 下一次实测同步后，确认今天新增的 3 个型号匹配到了独立成绩。
+7. 仍未处理的旧项：Meta 的 `sources` 地址和其余字段复核；Anthropic 的废弃公告留意项（Haiku 4.5、Sonnet 4.6、Opus 4.6）；百度 ERNIE 5.1 的规格复核和 `ernie-5.5-flash-preview`；MiniMax M3 被定价页列为旧版；Google 四个通用模型的输入模态。

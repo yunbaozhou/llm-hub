@@ -39,6 +39,41 @@
       ]
     },
     {
+      "id": "qwen3.8-2.4t-a95b", "name": "Qwen3.8-2.4T-A95B", "family": "Qwen3.8",
+      "doc_url": "https://help.aliyun.com/zh/model-studio/qwen3-8-2-4t-a95b",
+      "summary": {
+        "en": "The open-source edition of Alibaba's Qwen flagship line, served on Model Studio: a sparse mixture-of-experts model with about 2.4 trillion parameters and roughly 95 billion active, text in and text out, with a 1M-token context.",
+        "zh": "阿里通义千问旗舰系列的开源版本，百炼提供 API：稀疏混合专家结构，总参数约 2.4 万亿、每步激活约 950 亿，文本输入输出，上下文 100 万 token。"
+      },
+      "context_window": 1000000, "max_output_tokens": 131072,
+      "input_modalities": ["text"], "output_modalities": ["text"],
+      "weight_access": "open",
+      "total_parameters": 2400000000000, "active_parameters": 95000000000,
+      "features": ["tool_calling", "structured_output", "prompt_caching"],
+      "pricing": {"currency": "CNY", "tiers": [
+        {"name": "standard", "conditions": {"max_tokens": 1000000, "region": "China (Beijing)"}, "input": 12, "cached_input": 1.5, "output": 36}
+      ]},
+      "strengths": []
+    },
+    {
+      "id": "qwen3.8-27b", "name": "Qwen3.8-27B", "family": "Qwen3.8",
+      "doc_url": "https://help.aliyun.com/zh/model-studio/qwen3-8-27b",
+      "summary": {
+        "en": "A 27B dense vision-language model in Alibaba's Qwen3.8 series: reads text, images and video in a 1M-token context, with function calling, at one flat price up to 1M tokens.",
+        "zh": "阿里通义千问 Qwen3.8 系列的 27B 稠密视觉语言模型：支持文本、图片和视频输入，上下文 100 万 token，支持函数调用，100 万 token 以内统一价。"
+      },
+      "context_window": 1000000, "max_output_tokens": 131072,
+      "input_modalities": ["text", "image", "video"], "output_modalities": ["text"],
+      "features": ["tool_calling", "structured_output", "prompt_caching"],
+      "pricing": {"currency": "CNY", "tiers": [
+        {"name": "standard", "conditions": {"max_tokens": 1000000, "region": "China (Beijing)"}, "input": 3, "cached_input": 0.6, "output": 12}
+      ]},
+      "strengths": [
+        {"dimension": "coding", "en": "Alibaba's model page says the gains over the previous 27B model centre on programming, with text and with visual input.", "zh": "官方模型页称它相比上一代 27B 型号，重点提升了文本和视觉输入下的编程能力。"},
+        {"dimension": "knowledge_work", "en": "Office scenarios are the other area that page says was strengthened.", "zh": "同一页面提到的另一个重点提升方向是办公场景。"}
+      ]
+    },
+    {
       "id": "qwen3.7-plus", "name": "Qwen3.7-Plus", "family": "Qwen Plus",
       "summary": {
         "en": "Alibaba's balanced Qwen Plus tier, priced in two steps by request size up to 1M tokens.",

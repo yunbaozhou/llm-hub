@@ -339,6 +339,24 @@
       ]
     },
     {
+      "id": "gpt-5.2-pro", "id_type": "alias", "name": "GPT-5.2 Pro", "family": "GPT-5.2",
+      "doc_url": "https://developers.openai.com/api/docs/models/gpt-5.2-pro",
+      "offerings_extra": [{"api_model_id": "gpt-5.2-pro-2025-12-11"}],
+      "features": ["tool_calling", "streaming", "batch"],
+      "summary": {
+        "en": "The pro variant of GPT-5.2, an earlier generation: Responses API only, no cached-input discount and no structured outputs, and a request can take several minutes; OpenAI points to GPT-5.5 Pro as its latest pro model.",
+        "zh": "上一代 GPT-5.2 的 pro 版本：只能通过 Responses API 调用，没有缓存输入折扣，不支持结构化输出，单次请求可能要几分钟；官方把 GPT-5.5 Pro 列为最新的 pro 型号。"
+      },
+      "context_window": 400000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image"],
+      "pricing": {"currency": "USD", "tiers": [
+        {"name": "standard", "input": 21, "output": 168}
+      ]},
+      "strengths": [
+        {"dimension": "knowledge_work", "en": "Professional work is the use OpenAI's model page gives for this earlier pro model.", "zh": "官方模型页给这款上一代 pro 型号写的用途是专业工作。"}
+      ]
+    },
+    {
       "id": "gpt-5.1", "id_type": "alias", "name": "GPT-5.1", "family": "GPT-5.1",
       "doc_url": "https://developers.openai.com/api/docs/models/gpt-5.1",
       "status": "deprecated", "deprecated_at": "2026-10-01", "retirement_at": "2027-04-01", "replaced_by": "gpt-6.2-sol",
