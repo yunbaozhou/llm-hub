@@ -7,13 +7,13 @@
   "citation": "Arena (lmarena-ai), 'leaderboard-dataset'. Published on Hugging Face."
  },
  "external_sources": {},
- "retrieved_at": "2026-12-28",
+ "retrieved_at": "2026-12-29",
  "coverage": {
   "arena-agent-index": {
    "rows": 81,
-   "matched_rows": 65,
+   "matched_rows": 66,
    "published": "2026-12-23",
-   "models": 57
+   "models": 58
   },
   "arena-search": {
    "rows": 45,
@@ -23,15 +23,15 @@
   },
   "arena-vision": {
    "rows": 180,
-   "matched_rows": 84,
+   "matched_rows": 85,
    "published": "2026-12-23",
-   "models": 73
+   "models": 74
   },
   "arena-webdev": {
    "rows": 177,
-   "matched_rows": 90,
+   "matched_rows": 91,
    "published": "2026-12-23",
-   "models": 75
+   "models": 76
   }
  },
  "results": [
@@ -169,6 +169,14 @@
    "score": 1222.1,
    "setting": "max",
    "arena_model": "GPT-6.2 Sol (Max)",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "moonshot-ai-kimi-k3-2-flash",
+   "benchmark": "arena-agent-index",
+   "score": 1220.7,
+   "setting": "max",
+   "arena_model": "Kimi K3.2 Flash (Max)",
    "published": "2026-12-23"
   },
   {
@@ -924,6 +932,14 @@
    "published": "2026-12-23"
   },
   {
+   "model": "moonshot-ai-kimi-k3-2-flash",
+   "benchmark": "arena-vision",
+   "score": 1287.8,
+   "setting": "max",
+   "arena_model": "Kimi K3.2 Flash (Max)",
+   "published": "2026-12-23"
+  },
+  {
    "model": "anthropic-claude-sonnet-5-5",
    "benchmark": "arena-vision",
    "score": 1284.8,
@@ -1337,6 +1353,14 @@
    "score": 1815.1,
    "setting": "xhigh",
    "arena_model": "Claude Fable 5.2 (xHigh)",
+   "published": "2026-12-23"
+  },
+  {
+   "model": "moonshot-ai-kimi-k3-2-flash",
+   "benchmark": "arena-webdev",
+   "score": 1779.8,
+   "setting": "max",
+   "arena_model": "Kimi K3.2 Flash (Max)",
    "published": "2026-12-23"
   },
   {
@@ -1909,13 +1933,6 @@
   }
  ],
  "leads": [
-  {
-   "organization": "moonshot",
-   "model": "Kimi K3.2 Flash",
-   "released": "2026-12-23",
-   "score": 1220.7,
-   "source": "arena-agent-index"
-  },
   {
    "organization": "amazon",
    "model": "Amazon-Web-Search-Agent",
