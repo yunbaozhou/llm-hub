@@ -178,7 +178,7 @@
       "input_modalities": ["text", "image"],
       "pricing": {"currency": "USD", "tiers": [
         {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 5, "cached_input": 0.5, "output": 30},
-        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 10, "output": 45}
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 10, "cached_input": 1, "output": 45}
       ]},
       "strengths": [
         {"dimension": "knowledge_work", "en": "OpenAI presents it as the GPT-5.6 flagship for complex professional work.", "zh": "官方把它定位为 GPT-5.6 系列里面向复杂专业工作的旗舰。"}
@@ -196,7 +196,7 @@
       "input_modalities": ["text", "image"],
       "pricing": {"currency": "USD", "tiers": [
         {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 2, "cached_input": 0.2, "output": 12},
-        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 4, "output": 18}
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 4, "cached_input": 0.4, "output": 18}
       ]},
       "strengths": [
         {"dimension": "cost_efficiency", "en": "OpenAI's page sets it apart as the GPT-5.6 choice when capability has to be weighed against cost.", "zh": "官方页面把它定位为 GPT-5.6 系列里兼顾能力与成本的选择。"}
@@ -254,7 +254,8 @@
       "context_window": 1050000, "max_output_tokens": 128000,
       "input_modalities": ["text", "image"],
       "pricing": {"currency": "USD", "tiers": [
-        {"name": "standard", "input": 30, "output": 180}
+        {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 30, "output": 180},
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 60, "output": 270}
       ]},
       "strengths": [
         {"dimension": "reasoning", "en": "Extra compute lets it think harder, which OpenAI credits for smarter and more precise answers.", "zh": "它用更多算力做更深的思考，官方称由此得到更聪明、更精确的回答。"}

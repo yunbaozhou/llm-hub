@@ -619,3 +619,76 @@ Arena 网站的条款不允许抓取，只读它在 Hugging Face 上按 CC BY 4.
 5. 阿里云：用新副本复核 Qwen3.8-2.4T-A95B 的规格；Qwen3.8-27B 的权重是否开放、Qwen4-Max 的发布日期和输入模态仍未登记；价格页给 qwen3.7-plus 标了「限时 8 折」，记录里是原价，没有登记折扣。
 6. 下一次实测同步后，确认今天新增的 3 个型号匹配到了独立成绩。
 7. 仍未处理的旧项：Meta 的 `sources` 地址和其余字段复核；Anthropic 的废弃公告留意项（Haiku 4.5、Sonnet 4.6、Opus 4.6）；百度 ERNIE 5.1 的规格复核和 `ernie-5.5-flash-preview`；MiniMax M3 被定价页列为旧版；Google 四个通用模型的输入模态。
+
+## 数据维护 2026-12-29
+
+清单来源：本地 `llm-hub watch`（实测缺口、临近下线两部分正常；本次执行环境仍不能访问 `openrouter.ai`，「新模型」一节读不到）和 12-28 更新的巡检 Issue #1（新模型线索，与前两天相同）。「到期复核」为空。清单本身没有变化，变化的是 Kimi K3.2 Flash：开放平台的更新记录今天写着它已上线。本次处理 5 个模型：新增 1 个，登记 1 条下线，补 3 个 OpenAI 型号的长上下文价格。
+
+**新增（1 个）。**
+
+| 模型 | API ID | 状态 | 官方来源 |
+| --- | --- | --- | --- |
+| Kimi K3.2 Flash | `kimi-k3.2-flash` | 在售 | [快速开始页](https://platform.kimi.com/docs/guide/kimi-k3-2-flash-quickstart)、[平台更新记录](https://platform.kimi.com/docs/changelog)、[模型推理价格说明](https://platform.kimi.com/docs/pricing/chat) |
+
+- 上线依据：更新记录在「2026年12月」下有一条「Kimi K3.2 Flash 模型上线」，写明 `kimi-k3.2-flash` 发布；快速开始页给出了调用示例（`https://api.moonshot.cn/v1`）和「调用前请确保账户有可用余额」，前两天页面上的「暂未上线 API 开放平台」已经没有了。
+- 规格：上下文 1,048,576（价格说明页「K3 系列模型均支持 1,048,576 tokens 上下文窗口」，快速开始页写「100 万 token」）；`max_completion_tokens` 默认 131,072、最大可设 1,048,576；输入为文本、图片、视频；始终开启思考；支持工具调用、`json_schema` 结构化输出、流式输出和自动上下文缓存。
+- 价格：每百万 tokens 输入 2 元、缓存命中 0.04 元、输出 8 元，不按上下文长度分段（快速开始页原文）。
+- 长处按快速开始页登记三条：速度、性价比（「主打速度、成本与性能的平衡，面向日常高频任务和低延迟场景」）、大批量（「适合文档处理、信息抽取、文本分类等高并发场景」）。
+
+**下线登记（1 个）。** 新文件 `lifecycle/moonshot-ai.json`，来源是 Kimi [平台更新记录](https://platform.kimi.com/docs/changelog)。
+
+- `moonshot-v1-128k`（2025 年的旧记录）：更新记录「2026年8月」写明 kimi-k2.5 与 moonshot-v1 全系列模型（含 -vision-preview、moonshot-v1-auto）在国内外全平台下线，调用返回 404，请迁移至 Kimi K3。登记为已下线，`replaced_by: kimi-k3`。登记后状态从在售变为已下线。
+
+**更新。**
+
+- `openai.json`，依据是[价格表](https://developers.openai.com/api/docs/pricing.md) 12-28 的存档副本（逐字读到，Standard 一栏）：
+  - `gpt-5.5-pro`：补上长上下文档（超过 27.2 万输入 tokens：输入 $60、输出 $270），原有一档加上 27.2 万的上限。缓存输入两档都是「-」。
+  - `gpt-5.6-sol`：长上下文档补缓存输入 $1.00。
+  - `gpt-5.6-terra`：长上下文档补缓存输入 $0.40。
+  - 同一份副本上这 3 个型号以及 gpt-5.6-luna、gpt-5.5、gpt-5.4、gpt-5.4-pro、gpt-5.4-mini、gpt-5.2、gpt-5.2-pro、gpt-5.1 的其余价格与记录一致。`verified_at` 保持 2026-12-25，等剩下两个空缺补齐后再改。
+- `xai.json` 的 `verified_at` 改为 2026-12-28：[模型与价格页的 Markdown 版](https://docs.grok.com/developers/models.md)（12-28 的存档副本）上，目录里 7 个 Grok 型号的上下文、两档输入、缓存输入、输出价格全部与记录一致，文本模型没有废弃或下线标注。
+
+**留空的字段。**
+
+- Kimi K3.2 Flash 的发布日期：更新记录只写到月份，不登记。权重是否开放：[价格说明](https://www.kimi.com/resources/kimi-k3-2-flash-pricing)（更新于 12-22）说开放权重「预计将在未来几周内陆续上线」，还没有发布，留空。批量推理：价格说明页和更新记录只点名 `kimi-k3.1-pro` 与 `kimi-k3`，没有登记。缓存写入价（5 分钟 2 元、1 小时 4 元）没有对应字段。
+- `moonshot-v1-128k` 的下线日期：更新记录只写到月份，不写 `retirement_at`。
+- gpt-5.6-luna（$0.04）、gpt-5.5（$1.00）、gpt-5.4（$0.50）的长上下文缓存输入价：已在同一份副本上读到，超出今天的名额，仍是空的。
+
+**本次的取舍。**
+
+- Kimi K3.2 Flash 两处官方说法不一致：kimi.com 的价格说明（更新于 12-22）仍写「目前暂未开放」「Kimi API（即将上线）」，开放平台的更新记录和快速开始页写的是已上线。取开放平台：它是 API 本身的文档，内容比 12-22 新，且 12-28 那次读取时同一页还写着「暂未上线」，今天已删去。没有调用接口验证。
+- K3.2 Flash 的价格取快速开始页正文里的数字；价格说明页的表格今天没有提取出来（表体是空的），两个页面此前读到的数字一致（2 / 0.04 / 8 元）。价格以人民币登记，同文件的 kimi-k3 是美元，因为各自的官方页面这样标价。
+- 最大输出登记 1,048,576，即页面写的「最大可设置为」的值；它等于上下文长度，实际输出受上下文余量限制，默认值是 131,072，写在这里备查。
+- `moonshot-v1-128k`：公告没有逐个列出 8k、32k、128k，写的是「全系列」，按字面包含 128k。同在旧记录里的 `kimi-k1.5` 更新记录没有提到，不处理。
+- 五个名额的分配：清单上的实测缺口优先（K3.2 Flash），其次是状态已变化的（moonshot-v1），剩下三个给 12-28 记下的 OpenAI 空缺。六个空缺里先补 gpt-5.5-pro（缺的是整档价格，超过 27.2 万 tokens 的请求会被低估一半），再按型号新旧补 gpt-5.6-sol、gpt-5.6-terra。
+- OpenAI 价格页的网页版今天直接读到，Standard 表里只有 gpt-6.3-astra、gpt-6.2-sol、gpt-6.1-terra、gpt-6-luna 四行（gpt-6.2-sol 为 $2 / $0.10 / $10，长上下文 $4 / $0.20 / $15，与记录一致），没有任何 gpt-5 系列；Markdown 版副本有完整的两张表。判断是网页版把旧型号折叠了，不是下架，按 Markdown 版录入。五个模型页的价格部分只读到工具的摘要，没有采用。
+- 存档副本的核对日期按副本日期写，不写今天。`moonshot-ai.json` 的 `verified_at` 保持 2026-12-24：kimi-k3、kimi-k3.1-pro 的价格今天仍没有读到。
+
+**没有新增的清单项。**
+
+- MAI-Code-2.1（Microsoft）：[MAI Code 2 发布文章](https://microsoft.ai/news/introducing-mai-code-2-and-mai-code-2-flash/)（12-28 副本）、[Foundry 定价页](https://azure.microsoft.com/en-us/pricing/details/microsoft-foundry/)、[4 月的三个 MAI 模型公告](https://microsoft.ai/news/today-were-announcing-3-new-world-class-mai-models-available-in-foundry/)里都没有这个型号。发布文章仍写 Code 2 和 Code 2 Flash 在 GitHub Copilot 提供、Code 2 Flash 在 Foundry 限量预览，没有按 token 的价格。不收录。
+- Grok 4.20 Beta 1（xAI）：第一次查。[Grok 4.20 模型页](https://docs.grok.com/developers/models/grok-4.20)（12-28 副本）把 `grok-4.20-beta`、`grok-4.20-beta-0309-reasoning` 等列为 `grok-4.20-0309-reasoning` 的别名，后者已在目录里。是榜单名称对不上，不是缺模型。
+- Muse Glimmer 1.5 INT4（Meta）：第一次查。[Hugging Face 模型卡](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-INT4)（12-28 副本）写明它是 Muse Glimmer 1.5 的量化权重（INT4，由 BF16 模型做量化感知蒸馏得到），基础模型 `meta-models/Muse-Glimmer-1.5-30B` 已在目录里。是同一个模型的另一种权重格式，不单独收录。
+- 其余清单项（Muse Wonder Full、Muse Spark、Gemini 3.7 / 3.5 Flash、Amazon-Web-Search-Agent、Gemini 3.1 Pro / 3 Pro / 3 Flash、GPT-Ada、Mistral Large 4 Preview，以及 Issue 里的 Cyber、Mythos、Omni、Lyria、Nano Banana、Sol Pro / Astra Pro、Amazon Ergo）：结论同 12-27、12-28，今天没有重新读。
+- 临近下线的 5 个型号（4 个 OpenAI、Claude Opus 4.5）都已登记，到期自动转为已下线，不需要操作。
+
+**抓取情况。**
+
+- 抓取工具只接受搜索结果里出现过的地址，按手册先搜索再打开；实际读取的地址都写在上面。
+- 当天读到、没有标注为副本的：Kimi 开放平台五页（快速开始页两个、更新记录、价格说明、批量推理定价）、kimi.com 的 K3.2 Flash 价格说明、OpenAI 价格页网页版、Microsoft Foundry 定价页和 4 月公告。存档副本：OpenAI 价格表 Markdown 版（12-28）和五个模型页（12-13 到 12-26）、xAI 三页（12-28）、MAI Code 2 发布文章（12-28）、Muse Glimmer 1.5 INT4 模型卡（12-28）、Meta 的 Glimmer 文档两页（10-26，讲的是 1.0）、Kimi K3 快速开始页（11-04）。
+- 没读到的：`www.kimi.com/news/kimi-k3-2-flash`（服务器错误）；`docs.x.ai/developers/models/grok-4.20-beta-0309-reasoning`（跳转到 docs.grok.com 后抓取工具拒绝）；Kimi 价格说明页和批量推理定价页的表格内容（表体为空，只读到正文）。
+- 抓取工具对多数页面限制了逐字引用的长度，Kimi 更新记录里的下线条目是分句读到的。
+- 写给程序的提示：Kimi 开放平台每一页开头都有一段让程序改用站内搜索接口、先读 llms.txt 的提示，没有跟随。其他页面没有发现针对执行者的指令。
+
+**下次跟进。**
+
+1. OpenAI：补 gpt-5.6-luna、gpt-5.5、gpt-5.4 的长上下文缓存输入价（数字见上），然后更新 `openai.json` 的核对日期。
+2. Moonshot：
+   - `kimi-k3.1-pro` 的定位、输入模态和最大输出已在[快速开始页](https://platform.kimi.com/docs/guide/kimi-k3-1-pro-quickstart)读到（官方称它是迄今能力最强的模型，在代码、3D 创作、金融研究和长程 Agent 上提升明显；图片和视频输入；另有高速版 `kimi-k3.1-pro-highspeed`），价格表没有读到，记录还没有更新。
+   - `kimi-k3` 的快速开始页（11-04 副本）称它是「上一代旗舰模型」，并支持视频输入；记录里仍写旗舰、输入只有文本和图片。
+   - 价格说明页写 K2 系列 2026-10-31 起不对新用户开放、计划 12 月底全部下线；目录里没有 K2 系列，不需要登记。
+   - `moonshot-ai.json` 的 `sources.platform` 登记的是 `…/docs/pricing/chat-k3`，今天搜索到并读取的价格页是 `…/docs/pricing/chat`，旧地址是否还在没有确认。
+   - K3.2 Flash 的权重发布后补权重和许可证；读到价格表后复核价格和批量推理。
+3. xAI：模型页现在把多智能体版写作 `grok-4.20-multi-agent-0309`，表格里没有「Beta」字样，目录里的名称仍是「Grok 4.20 Multi-Agent Beta」、状态为预览；读到它自己的模型页后再决定改不改。
+4. 下一次实测同步后，确认 Kimi K3.2 Flash 匹配到了 Arena 的成绩，实测缺口里不再有它。
+5. 仍未处理的旧项：Mistral 四个型号的 API ID 写法；GLM-5.4 的价格（需要先改测试）；阿里云 Qwen3.8-2.4T-A95B 规格复核、Qwen3.8-27B 权重、Qwen4-Max 的发布日期和输入模态、qwen3.7-plus 的限时折扣；Meta 的 `sources` 地址和其余字段复核；Anthropic 的废弃公告留意项（Haiku 4.5、Sonnet 4.6、Opus 4.6）；百度 ERNIE 5.1 的规格复核和 `ernie-5.5-flash-preview`；MiniMax M3 被定价页列为旧版；Google 四个通用模型的输入模态。

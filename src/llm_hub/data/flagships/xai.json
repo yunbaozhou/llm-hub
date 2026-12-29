@@ -1,6 +1,6 @@
 {
   "provider": {"slug": "xai", "name": "xAI", "headquarters": "United States", "website": "https://x.ai"},
-  "verified_at": "2026-12-25",
+  "verified_at": "2026-12-28",
   "sources": {
     "docs": {"name": "xAI models and pricing", "url": "https://docs.grok.com/developers/models", "kind": "official"},
     "pricing": {"name": "xAI API pricing", "url": "https://docs.grok.com/developers/pricing", "kind": "official"},

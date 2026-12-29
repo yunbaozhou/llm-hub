@@ -4,6 +4,9 @@
   "sources": {
     "docs": {"name": "Kimi K3 pricing guide", "url": "https://www.kimi.com/zh-hans/resources/kimi-k3-pricing", "kind": "official"},
     "platform": {"name": "Kimi API platform K3 pricing", "url": "https://platform.kimi.com/docs/pricing/chat-k3", "kind": "official"},
+    "k32_flash": {"name": "Kimi K3.2 Flash quickstart", "url": "https://platform.kimi.com/docs/guide/kimi-k3-2-flash-quickstart", "kind": "official"},
+    "platform_pricing": {"name": "Kimi API platform model pricing", "url": "https://platform.kimi.com/docs/pricing/chat", "kind": "official"},
+    "changelog": {"name": "Kimi API platform changelog", "url": "https://platform.kimi.com/docs/changelog", "kind": "official"},
     "epoch": {"name": "Epoch AI Benchmarking Hub", "url": "https://epoch.ai/benchmarks", "kind": "independent"}
   },
   "models": [
@@ -34,6 +37,25 @@
         "zh": "Kimi 开放平台列出的 K3 系列模型，上下文 100 万 token。价格与官方定位尚未收录。"
       },
       "strengths": []
+    },
+    {
+      "id": "kimi-k3.2-flash", "name": "Kimi K3.2 Flash", "family": "Kimi K3",
+      "doc_url": "https://platform.kimi.com/docs/guide/kimi-k3-2-flash-quickstart",
+      "summary": {
+        "en": "Moonshot's first Flash model: a lower-priced, always-reasoning K3-series model for frequent everyday and low-latency tasks, taking text, images and video with a 1M-token context.",
+        "zh": "月之暗面的首个 Flash 模型：价格更低、始终开启思考的 K3 系列模型，面向日常高频和低延迟任务，支持文本、图片和视频输入，上下文 100 万 token。"
+      },
+      "context_window": 1048576, "max_output_tokens": 1048576,
+      "evidence": {"context_window": "platform_pricing"},
+      "input_modalities": ["text", "image", "video"], "output_modalities": ["text"],
+      "capabilities": ["reasoning"],
+      "features": ["tool_calling", "structured_output", "streaming", "prompt_caching"],
+      "pricing": {"currency": "CNY", "source": "k32_flash", "tiers": [{"name": "standard", "input": 2, "cached_input": 0.04, "output": 8}]},
+      "strengths": [
+        {"dimension": "speed", "en": "Moonshot aims it at low-latency work and names speed first among the things it balances.", "zh": "官方把它定位于低延迟场景，并把速度列为它兼顾的几项里的第一项。"},
+        {"dimension": "cost_efficiency", "en": "Cost is one of the three things Moonshot says the model is built to balance, next to speed and performance.", "zh": "官方称它在速度、成本和性能之间取平衡，成本是其中一项。"},
+        {"dimension": "high_volume", "en": "Moonshot recommends it for high-concurrency jobs such as document processing, information extraction and text classification.", "zh": "官方建议把它用于文档处理、信息抽取、文本分类这类高并发任务。"}
+      ]
     }
   ]
 }

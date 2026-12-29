@@ -1,0 +1,8 @@
+{
+  "provider": "moonshot-ai",
+  "verified_at": "2026-12-29",
+  "source": {"name": "Kimi API platform changelog", "url": "https://platform.kimi.com/docs/changelog"},
+  "notices": [
+    {"model": "moonshot-v1-128k", "status": "retired", "replaced_by": "kimi-k3"}
+  ]
+}
