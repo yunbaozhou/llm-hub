@@ -6,7 +6,7 @@
 
 | 时间（UTC） | 动作 | 在哪里 |
 | --- | --- | --- |
-| 01:17 | **目录巡检**：找新发布、到期复核、临近下线，汇总到一个 Issue | `.github/workflows/catalog-watch.yml` |
+| 01:17 | **目录巡检**：找新发布、到期复核、临近下线，再读一遍登记的官方页面、把记录的数字和页面对照，汇总到一个 Issue | `.github/workflows/catalog-watch.yml` |
 | 01:47 | **重建在线演示**：让按日期生效的下线和新鲜度变化反映到 GitHub Pages | `.github/workflows/ci.yml` |
 | 每天 | **生命周期策略**：到期的废弃、下线自动生效 | Celery 任务 `llm_hub.tasks.apply_lifecycle`（完整部署时） |
 | 每 15 分钟 | **来源监控**：检查已登记的官方来源是否变化 | Celery 任务 `scan_due_sources`（完整部署时） |
@@ -153,13 +153,14 @@ uv run llm-hub sync-measurements --archive benchmark_data.zip --describe
 
 ## 维护任务的逻辑在仓库里
 
-补录新模型、处理下线、复核到期记录的完整流程写在 [`ops/data-maintenance.md`](../ops/data-maintenance.md)。它是唯一依据：定时任务的提示词只有一句「克隆仓库，阅读并严格执行这份手册」，所以换一个平台执行时不需要搬运任何逻辑，要调整流程也只改这一个文件。
+补录新模型、处理下线、复核到期记录的完整流程写在 [`ops/data-maintenance.md`](../ops/data-maintenance.md)，带例子的演示在 [`ops/agent-tutorial.md`](../ops/agent-tutorial.md)，官方页面采集的说明在 [`data-collection.md`](data-collection.md)。它是唯一依据：定时任务的提示词只有一句「克隆仓库，阅读并严格执行这份手册」，所以换一个平台执行时不需要搬运任何逻辑，要调整流程也只改这一个文件。
 
 确定性的部分是命令，不依赖执行者的判断：
 
 | 步骤 | 命令 |
 | --- | --- |
 | 生成待办清单 | `uv run llm-hub watch --json worklist.json --markdown worklist.md` |
+| 核对官方页面 | `uv run llm-hub collect --json var/collect.json --markdown var/collect.md` |
 | 推送前把关 | `uv run python scripts/maintenance_gate.py` |
 
 把关脚本检查三件事：改动只落在 `data/flagships`、`data/lifecycle` 和 `docs/evolution-log.md`；数据文件能完整载入一个全新的数据库；全部测试通过。任何一项不通过都以非零状态退出。

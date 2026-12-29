@@ -4,7 +4,7 @@
 
 `docs/product-requirements.md` defines product scope and acceptance criteria; `docs/technical-design.md` defines the architecture. Read both before changing behavior.
 
-Application code lives under `src/llm_hub/`: keep HTTP contracts in `api/`, published queries in `catalog/`, provider integrations in `connectors/`, and ingestion rules in `pipeline/`. The strength taxonomy is in `domain/strengths.py`; curated flagship profiles are JSON files in `data/flagships/` (see `docs/flagship-data.md`); `catalog/intel.py` is the read model shared by the strengths API, `mcp_server.py` and the server-rendered pages in `web.py`. Templates and browser assets are in `templates/` and `static/`. Mirror behavior under `tests/`.
+Application code lives under `src/llm_hub/`: keep HTTP contracts in `api/`, published queries in `catalog/`, provider integrations in `connectors/`, and ingestion rules in `pipeline/`. The strength taxonomy is in `domain/strengths.py`; curated flagship profiles are JSON files in `data/flagships/` (see `docs/flagship-data.md`); `catalog/intel.py` is the read model shared by the strengths API, `mcp_server.py` and the server-rendered pages in `web.py`. Page collection is split the same way: `connectors/pages.py` downloads one official page and turns it into lines, `pipeline/collect.py` decides what those lines confirm. Templates and browser assets are in `templates/` and `static/`. Mirror behavior under `tests/`.
 
 Three browser files are also loaded by the Node command line in `bin/` and have a Python twin, kept equal by parity tests: `static/engine.js` and `catalog/engine.py` (the decision rules), `static/briefs.js` and `catalog/briefs.py` (wording of migration briefs and price steps), `static/exporters.js` and `catalog/exporters.py` (gateway configuration). Change both sides together. Sentences that explain an engine result live in the catalog texts (`domain/strengths.py`), in both languages.
 
@@ -21,7 +21,8 @@ Interface text is written in Chinese and passed through `t()` in templates and `
 - `uv run llm-hub derive-strengths` rebuilds rule-derived and benchmark-ranked strengths.
 - `uv run llm-hub watch` reports new releases, records due for re-verification and retirements ahead; `uv run llm-hub lifecycle` applies deprecation notices from `data/lifecycle/`. See `docs/data-operations.md`.
 - `uv run llm-hub sync-measurements` refreshes independent measurements from Epoch AI's open data.
-- Catalog upkeep follows `ops/data-maintenance.md`; run `uv run python scripts/maintenance_gate.py` before pushing a data update.
+- `uv run llm-hub collect` reads the official pages registered in the data files and checks every recorded price, context window, output limit and notice date against them; it reports and never edits data. See `docs/data-collection.md`.
+- Catalog upkeep follows `ops/data-maintenance.md` (walk-through with examples: `ops/agent-tutorial.md`); run `uv run python scripts/maintenance_gate.py` before pushing a data update.
 - `uv run uvicorn llm_hub.main:app --reload` starts the local service.
 - `uv run pytest` runs tests; `uv run ruff check .` and `uv run mypy src` run static checks.
 - `npm ci` then `npm test` runs the Node tests in `tests/js` (pytest also runs them when `node_modules` is present). `node bin/llm-hub.mjs --help` lists the command line.

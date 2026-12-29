@@ -1,7 +1,8 @@
 name: Catalog watch
 
 # Once a day: look for new releases, records due for re-verification and
-# retirements ahead, and keep one issue up to date with what needs attention.
+# retirements ahead, read the registered official pages and check the recorded
+# numbers against them, and keep one issue up to date with what needs attention.
 
 on:
   schedule:
@@ -17,7 +18,7 @@ concurrency: catalog-watch
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,8 +39,20 @@ jobs:
         run: |
           uv run --locked llm-hub watch --markdown report.md --json report.json
           echo "findings=$(python3 -c "import json; print(str(json.load(open('report.json'))['has_findings']).lower())")" >> "$GITHUB_OUTPUT"
+      # The page check must never stop the watch: a blocked or slow site only shortens it.
+      - name: Read the official pages
+        id: collect
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          uv run --locked llm-hub collect --no-state --limit 8 --markdown collect.md --json collect.json > /dev/null
+          echo "findings=$(python3 -c "import json; print(str(json.load(open('collect.json'))['has_findings']).lower())")" >> "$GITHUB_OUTPUT"
+      - name: Add the page check to the report
+        if: steps.collect.outcome == 'success'
+        run: |
+          { echo; echo "# Official pages"; echo; cat collect.md; } >> report.md
       - name: Open or update the watch issue
-        if: steps.watch.outputs.findings == 'true'
+        if: steps.watch.outputs.findings == 'true' || steps.collect.outputs.findings == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -51,7 +64,7 @@ jobs:
             gh issue create --title "Catalog watch: models to add, re-verify or retire" --label catalog-watch --body-file report.md
           fi
       - name: Close the watch issue when nothing is pending
-        if: steps.watch.outputs.findings == 'false'
+        if: steps.watch.outputs.findings == 'false' && steps.collect.outputs.findings != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
