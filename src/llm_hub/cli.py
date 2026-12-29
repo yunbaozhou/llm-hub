@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import httpx
 from sqlalchemy import select
 
 from llm_hub import subscriptions
@@ -14,6 +15,7 @@ from llm_hub.database import SessionLocal, create_schema
 from llm_hub.mcp_server import build_mcp
 from llm_hub.models import ModelVersion, Source, Subscription
 from llm_hub.pipeline import arena
+from llm_hub.pipeline import collect as collector
 from llm_hub.pipeline.airelease_import import import_snapshot
 from llm_hub.pipeline.api_code_import import import_api_codes
 from llm_hub.pipeline.measurements import (
@@ -48,6 +50,40 @@ def sync_arena(models: list[dict[str, Any]], show: bool, check: bool) -> None:
         return
     changed = False if check else write_document(document, arena.OUTPUT)
     print(f"arena_changed={'true' if changed else 'false'}")
+
+
+def collect_pages(args: argparse.Namespace) -> None:
+    """Read the registered official pages and check the recorded numbers against them."""
+    try:
+        plans = collector.load_plans(providers=args.provider)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
+    state = None if args.no_state else collector.default_state()
+    if args.page:
+        supplied = {}
+        for item in args.page:
+            url, separator, path = item.rpartition("=")
+            if not separator or not url.startswith("https://"):
+                raise SystemExit(f"--page takes https://address=file, got {item!r}")
+            supplied[url] = Path(path).read_bytes()
+        report = collector.collect(plans, supplied=supplied, state=state)
+        if not report.providers:
+            raise SystemExit("None of the given addresses is on a host registered in a data file.")
+    else:
+        with httpx.Client(timeout=args.timeout) as client:
+            report = collector.collect(plans, collector.default_fetcher(client), state=state)
+    markdown = report.as_markdown(args.limit)
+    for target in (args.markdown, args.json):
+        if target:
+            target.parent.mkdir(parents=True, exist_ok=True)
+    if args.markdown:
+        args.markdown.write_text(markdown, encoding="utf-8")
+    if args.json:
+        args.json.write_text(
+            json.dumps(report.as_dict(), indent=1, ensure_ascii=False), encoding="utf-8"
+        )
+    print(markdown)
+    print(f"has_findings={'true' if report.has_findings else 'false'}")
 
 
 def manage_subscriptions(args: argparse.Namespace) -> None:
@@ -113,6 +149,31 @@ def main() -> None:
     watch_parser.add_argument("--offline", action="store_true", help="Skip the discovery index")
     watch_parser.add_argument("--markdown", type=Path, help="Write the report as Markdown")
     watch_parser.add_argument("--json", type=Path, help="Write the report as JSON")
+    collect_parser = subparsers.add_parser(
+        "collect",
+        help="Read the registered official pages and check the recorded numbers against them",
+    )
+    collect_parser.add_argument(
+        "--provider", action="append", help="Only this provider slug (repeatable)"
+    )
+    collect_parser.add_argument(
+        "--page",
+        action="append",
+        metavar="URL=FILE",
+        help="Check a page saved to a file instead of downloading (repeatable)",
+    )
+    collect_parser.add_argument("--markdown", type=Path, help="Write the report as Markdown")
+    collect_parser.add_argument("--json", type=Path, help="Write the report as JSON")
+    collect_parser.add_argument("--timeout", type=float, default=20.0, help="Seconds per request")
+    collect_parser.add_argument(
+        "--limit",
+        type=int,
+        default=collector.SECTION_LIMIT,
+        help="Rows per section of the Markdown report (the JSON report is always complete)",
+    )
+    collect_parser.add_argument(
+        "--no-state", action="store_true", help="Do not remember pages between runs"
+    )
     measure_parser = subparsers.add_parser(
         "sync-measurements",
         help="Refresh independent measurements from Epoch AI's and Arena's open data",
@@ -136,6 +197,10 @@ def main() -> None:
     ):
         actions.add_parser(action, help=text).add_argument("subscription", help="Id or email")
     args = parser.parse_args()
+    if args.command == "collect":
+        # Reads the data files and the web only; no database is involved.
+        collect_pages(args)
+        return
     create_schema()
     if args.command == "subscription":
         manage_subscriptions(args)
