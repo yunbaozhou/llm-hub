@@ -214,7 +214,7 @@
       "input_modalities": ["text", "image"],
       "pricing": {"currency": "USD", "tiers": [
         {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 0.2, "cached_input": 0.02, "output": 1.2},
-        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 0.4, "output": 1.8}
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 0.4, "cached_input": 0.04, "output": 1.8}
       ]},
       "strengths": [
         {"dimension": "cost_efficiency", "en": "Cost-sensitive workloads are the use OpenAI tuned it for.", "zh": "官方说明它针对成本敏感的任务做了优化。"},
@@ -234,7 +234,7 @@
       "input_modalities": ["text", "image"],
       "pricing": {"currency": "USD", "tiers": [
         {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 5, "cached_input": 0.5, "output": 30},
-        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 10, "output": 45}
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 10, "cached_input": 1, "output": 45}
       ]},
       "strengths": [
         {"dimension": "coding", "en": "Coding is one of the two uses OpenAI's tagline gives for it.", "zh": "官方标语给出的两个用途之一是编码。"},
@@ -274,7 +274,7 @@
       "input_modalities": ["text", "image"],
       "pricing": {"currency": "USD", "tiers": [
         {"name": "standard", "conditions": {"max_input_tokens": 272000}, "input": 2.5, "cached_input": 0.25, "output": 15},
-        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 5, "output": 22.5}
+        {"name": "long_context", "conditions": {"min_input_tokens": 272001}, "input": 5, "cached_input": 0.5, "output": 22.5}
       ]},
       "strengths": [
         {"dimension": "coding", "en": "OpenAI's tagline offers it as a cheaper option for coding.", "zh": "官方标语把它作为更便宜的编码选择。"},

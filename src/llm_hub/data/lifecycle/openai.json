@@ -1,6 +1,6 @@
 {
   "provider": "openai",
-  "verified_at": "2026-12-26",
+  "verified_at": "2026-12-29",
   "source": {"name": "OpenAI API deprecations", "url": "https://developers.openai.com/api/docs/deprecations"},
   "price_source": {"name": "OpenAI API pricing", "url": "https://developers.openai.com/api/docs/pricing", "verified_at": "2026-12-27"},
   "notices": [

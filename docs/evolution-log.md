@@ -715,3 +715,74 @@ Arena 网站的条款不允许抓取，只读它在 Hugging Face 上按 CC BY 4.
 - 价格表由浏览器脚本渲染的页面读到的是空表（Kimi 的价格说明页就是），这些数字会一直是 `unseen`；把同一页的 Markdown 版地址登记为来源可以解决一部分。
 - CI 每次都是全新环境，没有上一次的页面可比，「页面变化」一节在 CI 里是空的。
 - 定位、模态、接口能力不在核对范围内，新型号的录入仍然要读页面。
+
+## 数据维护 2026-12-30
+
+清单来源：本地 `llm-hub watch`（实测缺口、临近下线两部分正常；本次执行环境不能访问 `openrouter.ai`，「新模型」一节读不到）和 12-29 更新的巡检 Issue #1（新模型线索与前几天相同）。「到期复核」为空。本地 `llm-hub collect` 一页都没读到（152 页全部是 `network`：执行环境的命令行解析不了厂商域名）；CI 在 `collect` 合并之后还没有跑过巡检，Issue 里也还没有「Official pages」一节。清单本身没有新项，Kimi K3.2 Flash 已不在实测缺口里。本次处理 5 个模型，全部是更新：3 个 OpenAI 型号补长上下文缓存价，2 个 Kimi 型号按官方页面补全。没有新增，没有新的下线登记。
+
+**新增。** 无。
+
+**下线登记。** 无。
+
+**更新。**
+
+- `openai.json`，依据是[价格表 Markdown 版](https://developers.openai.com/api/docs/pricing.md) 12-29 的存档副本（完整读到，没有截断，Standard 表逐行原文）：
+  - `gpt-5.6-luna`：长上下文档补缓存输入 $0.04。
+  - `gpt-5.5`：长上下文档补缓存输入 $1.00。
+  - `gpt-5.4`：长上下文档补缓存输入 $0.50。
+  - 同一份副本上，目录里 19 个 OpenAI 型号两档的输入、缓存输入、输出价格现在全部与记录一致；gpt-5.5-pro、gpt-5.4-pro、gpt-5.2-pro 的缓存输入是「-」，不是漏填。12-28 记下的 6 个空缺至此补齐。
+- `lifecycle/openai.json` 的 `verified_at` 改为 2026-12-29：[下线说明 Markdown 版](https://developers.openai.com/api/docs/deprecations.md)（12-29 的存档副本，前 4 万字符是原文，包括整张「即将下线」表和「已下线」表到 2026-07-23 那一行）上，已登记的 8 条公告的日期和替代型号与记录一致（gpt-4.1、gpt-4.1-mini、gpt-4o、gpt-4o-mini 于 2027-01-14 关停，替代 gpt-6-luna；gpt-5.1 于 2027-04-01 关停，替代 gpt-6.2-sol；gpt-4.1-nano、o4-mini、o3 在已下线表里）。目录里其余 18 个 OpenAI 型号没有作为被下线型号出现。`price_source.verified_at` 保持 2026-12-27：今天没有读四个旧型号的价格行。
+- `moonshot-ai.json`：
+  - `kimi-k3.1-pro`：原来只有上下文和发布日期，今天补全。
+    - 定位和规格来自[快速开始页](https://platform.kimi.com/docs/guide/kimi-k3-1-pro-quickstart)（当天直接读到）：K3.1 系列的第一个模型，官方称「迄今能力最强」，在代码、3D 创作、金融研究和长程 Agent 能力上提升最显著；始终开启思考；图片和视频输入；`max_completion_tokens` 默认 131,072、最大可设 1,048,576；工具调用、`json_schema` 结构化输出、流式输出、自动上下文缓存。批量推理的依据是[价格说明页](https://platform.kimi.com/docs/pricing/chat)正文「`kimi-k3.1-pro` 与 `kimi-k3` 支持批量推理」。
+    - 价格来自 kimi.com 的 [K3.1 Pro 价格页](https://www.kimi.com/resources/kimi-k3-1-pro-pricing)（当天直接读到，页面标注更新于 12-08；表格和常见问题里的数字一致）：每百万 tokens 输入 13 元、缓存命中 1.30 元、输出 68 元，不按上下文长度分段，不含税。
+    - 权重开放：kimi.com 的 [K3.1 Pro 模型页](https://www.kimi.com/ai-models/kimi-k3-1-pro)（当天直接读到）写明它是开放权重模型，完整权重已在 Hugging Face 发布；价格页也称它「开放权重模型」。
+    - 长处登记三条：代码、长程智能体、知识工作（金融研究），都对应快速开始页那一句。`doc_url` 从价格页改为快速开始页。
+  - `kimi-k3`：
+    - [快速开始页](https://platform.kimi.com/docs/guide/kimi-k3-quickstart)（当天直接读到）现在写「Kimi K3 是 Kimi 的上一代旗舰模型」，摘要和两条长处的措辞相应修改，不再称它为旗舰；状态仍是在售。
+    - 同一页：输入增加视频；`max_completion_tokens` 默认 131,072、最大可设 1,048,576（登记最大值，做法同 K3.2 Flash）；始终开启思考；流式输出。登记了 `doc_url`。
+    - 价格没有变：kimi.com 的 [K3 定价页](https://www.kimi.com/zh-cn/resources/kimi-k3-pricing)（当天直接读到，更新于 12-08）仍是每百万 tokens 输入 $3.00、缓存命中 $0.30、输出 $15.00。
+  - `kimi-k3.2-flash` 没有改：[快速开始页](https://platform.kimi.com/docs/guide/kimi-k3-2-flash-quickstart)和 kimi.com 的[价格说明](https://www.kimi.com/resources/kimi-k3-2-flash-pricing)（更新于 12-29）当天都读到，价格仍是 2 / 0.04 / 8 元，上下文 100 万，价格说明正文现在写「已可通过 Kimi 开放平台调用」。
+  - 三个型号的价格、上下文和状态今天都对照了当天读到的官方页面，`verified_at` 改为 2026-12-30。新登记四个来源（K3 和 K3.1 Pro 的快速开始页、K3.1 Pro 的价格页和模型页）。
+- `lifecycle/moonshot-ai.json` 的 `verified_at` 改为 2026-12-30：[平台更新记录](https://platform.kimi.com/docs/changelog)当天读到，「2026年8月」的 moonshot-v1 全系列下线条目没有变；11 月和 12 月没有新的下线或调价条目。
+
+**留空的字段。**
+
+- Kimi K3.1 Pro 的许可证：模型页给的名称是《Kimi K3.1 Pro 许可协议》，链接到 Hugging Face 仓库 `moonshotai/Kimi-K3.1-Pro` 的 LICENSE 文件，文件本身没有读，不登记。参数量：官方只说「3 万亿级」，不是确切数字，不登记。发布日期页面上没有，保留原来取自 Epoch 的 2026-10-23。缓存写入价（5 分钟 13 元、1 小时 26 元）没有对应字段。
+- Kimi K3 的权重是否开放：今天读到的页面没有写，保持未知。
+- Kimi K3.2 Flash 的权重和批量推理：两个页面仍没有提，保持不变。
+
+**本次的取舍。**
+
+- 五个名额的分配：清单上没有可收的新型号，也没有未登记的下线，所以按 12-29 的「下次跟进」，先补完 OpenAI 剩下的 3 个价格空缺，再把两个名额给 Kimi 的两个旧记录。K3.1 Pro 的高速版 `kimi-k3.1-pro-highspeed` 有自己的 API ID 和价格（26 / 1.30 / 136 元），是第 6 个，留到下次。
+- `openai.json` 的 `verified_at` 保持 2026-12-25。12-29 的计划是补齐价格后就改日期，但复核要对照价格、上下文和状态三项：价格和状态今天都对过了（12-29 的副本），上下文和最大输出只读到 gpt-5.6-luna 一个型号的模型页（12-24 的副本，与记录一致）。只核对了一部分，不改日期；CI 的 `collect` 跑起来之后可以由它确认其余型号的上下文。
+- Kimi K3 的定位，两处官方说法不一致：开放平台的快速开始页称「上一代旗舰模型」，kimi.com 的 K3 定价页（更新于 12-08）仍称「旗舰模型」。取开放平台：平台的[主要概念页](https://platform.kimi.com/docs/introduction)把 `kimi-k3.1-pro` 称为「Kimi 的旗舰模型」，与它一致。状态不改为旧版：官方没有给它标「legacy」，也没有下线公告或迁移建议，做法同 12-28 的 GPT-5.2 Pro。
+- Kimi K3 的币种：K3 定价页用美元标价（$3 / $0.30 / $15），K3.1 Pro 价格页的国内表里另有一行 `kimi-k3`，是 20 / 2 / 100 元。记录保持美元，因为那是它自己的定价页、今天读到的数字与记录一致；人民币价没有登记。K3.1 Pro 只读到人民币价，按人民币登记。结果是同一个文件里 K3 是美元、K3.1 Pro 和 K3.2 Flash 是人民币，跨币种比价时 K3.1 Pro（13 元）看起来比 K3（3 美元）便宜，这与官方人民币表（13 元对 20 元）的方向一致。
+- K3.1 Pro 价格页同时写着「更新于 2026-12-08」和价格核对于 10 月 24 日；开放平台价格说明页的表格今天仍是空的，没有第二个页面可以对照。它是官方页面、当天读到、表格和正文一致，照录。
+- K3.1 Pro 的权重开放以 kimi.com 两个页面的明确说法为证；Hugging Face 仓库本身没有读，所以只登记「开放」，不登记许可证。
+- K3.1 Pro 的长处没有登记「综合智能」：「迄今能力最强」是和自家旧型号比，写进了摘要；三条长处只取官方点名的具体领域。3D 创作没有对应的维度。
+- `moonshot-ai.json` 的 `sources.docs` 仍是 `…/zh-hans/resources/kimi-k3-pricing`；今天实际读的是搜索到的 `…/zh-cn/resources/kimi-k3-pricing`，页面自己声明的规范地址是 `https://www.kimi.com/resources/kimi-k3-pricing`。没有确认旧地址已经失效，不改登记。`sources.platform`（`…/docs/pricing/chat-k3`）今天读到了，返回的是和 `…/docs/pricing/chat` 相同的「模型推理价格说明」，地址仍然有效，12-29 的疑问就此了结。
+- 存档副本的核对日期按副本日期写（OpenAI 两处是 12-29），当天直接读到的写今天。
+
+**没有新增的清单项。**
+
+- MAI-Code-2.1（Microsoft）：[MAI Code 2 模型页](https://microsoft.ai/models/mai-code-2/)、[Ignite 2026 公告](https://microsoft.ai/news/microsoft-ignite-2026/)（今天第一次读）和 [MAI Code 2 发布文章](https://microsoft.ai/news/introducing-mai-code-2-and-mai-code-2-flash/)（都是 12-29 的存档副本）里都没有「2.1」。三页仍写 Code 2 和 Code 2 Flash 在 GitHub Copilot 提供、Code 2 Flash 在 Foundry 限量预览，没有 API ID、上下文和按 token 的价格。不收录。
+- 其余清单项（Muse Wonder Full、Muse Spark、Gemini 3.7 / 3.5 Flash、Amazon-Web-Search-Agent、Gemini 3.1 Pro / 3 Pro / 3 Flash、Grok 4.20 Beta 1、GPT-Ada、Muse Glimmer 1.5 INT4、Mistral Large 4 Preview，以及 Issue 里的 Cyber、Mythos、Omni、Lyria、Nano Banana、Sol Pro / Astra Pro、Amazon Ergo）：结论同 12-27 到 12-29，今天没有重新读。
+- 临近下线的 5 个型号（4 个 OpenAI、Claude Opus 4.5）都已登记，到期自动转为已下线，不需要操作。OpenAI 的 4 个今天在下线说明上再次确认是 2027-01-14。
+- OpenAI 下线说明上 11 月和 12 月公告的条目（gpt-5.5-cyber-preview、gpt-image-2、gpt-realtime-2、gpt-live-1，以及 GPT-5.2 / 5.4 / 5.4 mini 在欧盟数据驻留下的 fast / priority 档于 2027-01-11 停用）都不涉及目录里的型号本身；最后一条是功能档位，不是型号下线，不登记。
+
+**抓取情况。**
+
+- 抓取工具只接受搜索结果里出现过的地址，直接给仓库里登记的地址会被拒绝；按手册先搜索再打开，实际读取的地址都写在上面。
+- 当天直接读到的：Kimi 开放平台八页（K3、K3.1 Pro、K3.2 Flash 三个快速开始页，价格说明两个地址，批量推理定价，更新记录，主要概念）和 kimi.com 四页（K3 定价、K3.1 Pro 价格和模型页、K3.2 Flash 价格说明）。存档副本：OpenAI 价格表和下线说明的 Markdown 版（12-29）、gpt-5.6-luna 模型页（12-24）、Microsoft 三页（12-29）、Kimi 帮助中心两页（10 月的副本，没有采用）。
+- 只读到工具摘要、没有采用的：OpenAI 价格页网页版（12-08 的副本）、gpt-5.5 和 gpt-5.4 模型页、型号对比页；下线说明后半部分（2026-07-23 之前的已下线条目）。
+- 没读到表格的：Kimi 开放平台价格说明页和批量推理定价页的表体仍是空的，只有正文。
+- 写给程序的提示：Kimi 开放平台每一页开头仍有一段让程序改用站内搜索接口、先读 llms.txt 的提示，没有跟随。OpenAI 下线说明里有一句让开发者在 Codex 里调用文档技能做迁移，是写给读者的操作建议，同样没有执行。其他页面没有发现针对执行者的指令。
+
+**下次跟进。**
+
+1. Moonshot：收录 `kimi-k3.1-pro-highspeed`（官方称同等智能、输出速度约 2 到 3 倍；价格见上）；读 Hugging Face 仓库 `moonshotai/Kimi-K3.1-Pro` 后补 K3.1 Pro 的许可证；K3、K3.2 Flash 的权重是否开放；价格说明页写 K2 系列计划 12 月底全部下线，目录里没有 K2 系列，不需要登记。
+2. OpenAI：`openai.json` 的核对日期等上下文和最大输出对照过之后再改（CI 的 `collect` 或逐个读模型页）。
+3. CI 的巡检在 `collect` 合并后第一次运行时，看 Issue 里「Official pages」一节的误报情况；Kimi 的价格在开放平台上是脚本渲染的空表，今天给 K3.1 Pro 登记的 kimi.com 价格页是普通 HTML 表格，程序应该能读到。
+4. xAI：多智能体版的名称和状态（见 12-29）。
+5. 仍未处理的旧项：Mistral 四个型号的 API ID 写法；GLM-5.4 的价格（需要先改测试）；阿里云 Qwen3.8-2.4T-A95B 规格复核、Qwen3.8-27B 权重、Qwen4-Max 的发布日期和输入模态、qwen3.7-plus 的限时折扣；Meta 的 `sources` 地址和其余字段复核；Anthropic 的废弃公告留意项（Haiku 4.5、Sonnet 4.6、Opus 4.6）；百度 ERNIE 5.1 的规格复核和 `ernie-5.5-flash-preview`；MiniMax M3 被定价页列为旧版；Google 四个通用模型的输入模态。
