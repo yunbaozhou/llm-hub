@@ -1,0 +1,56 @@
+{
+  "provider": {"slug": "xiaomi", "name": "Xiaomi", "headquarters": "China", "website": "https://mimo.mi.com"},
+  "verified_at": "2026-12-14",
+  "sources": {
+    "docs": {"name": "Xiaomi MiMo API model list", "url": "https://mimo.mi.com/docs/zh-CN/quick-start/summary/model", "kind": "official"},
+    "pricing": {"name": "Xiaomi MiMo pay-as-you-go pricing", "url": "https://mimo.mi.com/docs/zh-CN/price/pay-as-you-go", "kind": "official"},
+    "changelog": {"name": "Xiaomi MiMo model changelog", "url": "https://mimo.mi.com/docs/zh-CN/updates/model", "kind": "official"},
+    "v26_release": {"name": "Xiaomi MiMo-V2.6 release post", "url": "https://mimo.mi.com/docs/zh-CN/news/latest/v2-6", "kind": "official"},
+    "pro_card": {"name": "MiMo-V2.6-Pro-RL model card (XiaomiMiMo on Hugging Face)", "url": "https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Pro-RL", "kind": "official"},
+    "flash_card": {"name": "MiMo-V2.6-Flash-RL model card (XiaomiMiMo on Hugging Face)", "url": "https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Flash-RL", "kind": "official"}
+  },
+  "defaults": {},
+  "models": [
+    {
+      "id": "mimo-v2.6-pro", "name": "MiMo-V2.6-Pro", "family": "MiMo-V2.6",
+      "doc_url": "https://mimo.mi.com/docs/zh-CN/quick-start/summary/model",
+      "release_date": "2026-09-22", "release_source": "changelog",
+      "summary": {
+        "en": "Xiaomi's flagship MiMo reasoning model: open-weight and omni-modal (text, image, audio and video in), with a 1M-token context, thinking on by default, and aimed at complex projects and long-running tasks.",
+        "zh": "小米 MiMo 的旗舰推理模型：权重开放，全模态输入（文本、图片、音频、视频），上下文 100 万 token，默认开启深度思考，面向复杂项目和长程任务。"
+      },
+      "context_window": 1000000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image", "audio", "video"], "output_modalities": ["text"],
+      "weight_access": "open", "license_name": "MIT",
+      "total_parameters": 1020000000000, "active_parameters": 42000000000,
+      "evidence": {"input_modalities": "pro_card", "weight_access": "v26_release", "license_name": "pro_card", "total_parameters": "pro_card", "active_parameters": "pro_card"},
+      "capabilities": ["reasoning"],
+      "features": ["tool_calling", "structured_output", "streaming", "batch", "prompt_caching"],
+      "pricing": {"currency": "CNY", "source": "pricing", "tiers": [{"name": "standard", "conditions": {"region": "China"}, "input": 3, "cached_input": 0.025, "output": 6}]},
+      "strengths": [
+        {"dimension": "agentic", "source": "changelog", "en": "Long-running tasks are among the uses Xiaomi says this flagship is meant to cover, next to complex projects.", "zh": "官方说明这款旗舰面向的用途里包括长程任务，与复杂项目并列。"},
+        {"dimension": "multimodal", "source": "changelog", "en": "Xiaomi describes it as an omni-modal flagship reasoning model.", "zh": "官方把它称为全模态的旗舰推理模型。"}
+      ]
+    },
+    {
+      "id": "mimo-v2.6-flash", "name": "MiMo-V2.6-Flash", "family": "MiMo-V2.6",
+      "doc_url": "https://mimo.mi.com/docs/zh-CN/quick-start/summary/model",
+      "release_date": "2026-09-22", "release_source": "changelog",
+      "summary": {
+        "en": "The lower-priced model of Xiaomi's MiMo-V2.6 series: open-weight and omni-modal (text, image, audio and video in), with a 1M-token context and thinking on by default, positioned for frequent calls and work at scale.",
+        "zh": "小米 MiMo-V2.6 系列里价格更低的型号：权重开放，全模态输入（文本、图片、音频、视频），上下文 100 万 token，默认开启深度思考，定位于高频调用和规模化任务。"
+      },
+      "context_window": 1000000, "max_output_tokens": 128000,
+      "input_modalities": ["text", "image", "audio", "video"], "output_modalities": ["text"],
+      "weight_access": "open", "license_name": "MIT",
+      "evidence": {"input_modalities": "flash_card", "weight_access": "v26_release", "license_name": "flash_card"},
+      "capabilities": ["reasoning"],
+      "features": ["tool_calling", "structured_output", "streaming", "batch", "prompt_caching"],
+      "pricing": {"currency": "CNY", "source": "pricing", "tiers": [{"name": "standard", "conditions": {"region": "China"}, "input": 1, "cached_input": 0.02, "output": 2}]},
+      "strengths": [
+        {"dimension": "cost_efficiency", "source": "changelog", "en": "Xiaomi presents it as the low-cost, efficient model of the series.", "zh": "官方把它定位为该系列里低成本的高效型号。"},
+        {"dimension": "high_volume", "source": "changelog", "en": "Xiaomi recommends it for frequently repeated calls and tasks run at scale in professional office work.", "zh": "官方建议把它用于专业办公里的高频调用和规模化任务。"}
+      ]
+    }
+  ]
+}

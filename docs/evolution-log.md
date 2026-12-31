@@ -786,3 +786,97 @@ Arena 网站的条款不允许抓取，只读它在 Hugging Face 上按 CC BY 4.
 3. CI 的巡检在 `collect` 合并后第一次运行时，看 Issue 里「Official pages」一节的误报情况；Kimi 的价格在开放平台上是脚本渲染的空表，今天给 K3.1 Pro 登记的 kimi.com 价格页是普通 HTML 表格，程序应该能读到。
 4. xAI：多智能体版的名称和状态（见 12-29）。
 5. 仍未处理的旧项：Mistral 四个型号的 API ID 写法；GLM-5.4 的价格（需要先改测试）；阿里云 Qwen3.8-2.4T-A95B 规格复核、Qwen3.8-27B 权重、Qwen4-Max 的发布日期和输入模态、qwen3.7-plus 的限时折扣；Meta 的 `sources` 地址和其余字段复核；Anthropic 的废弃公告留意项（Haiku 4.5、Sonnet 4.6、Opus 4.6）；百度 ERNIE 5.1 的规格复核和 `ernie-5.5-flash-preview`；MiniMax M3 被定价页列为旧版；Google 四个通用模型的输入模态。
+
+## 数据维护 2026-12-31
+
+清单来源：本地 `llm-hub watch`（实测缺口、临近下线两部分正常；本次执行环境不能访问 `openrouter.ai`，「新模型」一节读不到）和 12-30 07:55 UTC 更新的巡检 Issue #1。Issue 里第一次有了 CI 运行 `collect` 的「Official pages」一节（156 页全部读到，405 个数字确认、8 个不一致、173 个没看到）；本地 `collect` 仍然一页都读不到（156 页全部是 `network`）。「到期复核」为空。清单上的新项是实测缺口里的 MiMo-V2.6 Pro（小米，Epoch 指数 158.2）。本次处理 3 个模型，全部是新增：小米 2 个（新厂商文件 `xiaomi.json`）、Kimi 1 个。没有新的下线登记；CI 报告的 8 个不一致逐个读了页面，都不需要改记录。
+
+**新增（3 个）。**
+
+| 模型 | API ID | 状态 | 官方来源 |
+| --- | --- | --- | --- |
+| MiMo-V2.6-Pro（小米，新厂商文件 `xiaomi.json`） | `mimo-v2.6-pro` | 在售 | [模型列表](https://mimo.mi.com/docs/zh-CN/quick-start/summary/model)、[按量付费价格](https://mimo.mi.com/docs/zh-CN/price/pay-as-you-go)、[模型更新日志](https://mimo.mi.com/docs/zh-CN/updates/model)、[V2.6 发布文章](https://mimo.mi.com/docs/zh-CN/news/latest/v2-6)、[Hugging Face 模型卡](https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Pro-RL) |
+| MiMo-V2.6-Flash（小米） | `mimo-v2.6-flash` | 在售 | 同上四个 mimo.mi.com 页面、[Hugging Face 模型卡](https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Flash-RL) |
+| Kimi K3.1 Pro Highspeed | `kimi-k3.1-pro-highspeed` | 在售 | kimi.com 的 [K3.1 Pro 价格页](https://www.kimi.com/resources/kimi-k3-1-pro-pricing)、[K3.1 Pro 快速开始页](https://platform.kimi.com/docs/guide/kimi-k3-1-pro-quickstart) |
+
+- MiMo-V2.6-Pro 和 MiMo-V2.6-Flash 共同的部分：
+  - 发布日期 2026-09-22：更新日志的标题是「2026-09-22 MiMo-V2.6 系列发布」；发布文章写明该系列已上线 Xiaomi MiMo 开放平台，调用时用全小写模型名。
+  - 规格：模型列表里两个 ID 在同一行，「上下文窗口：1M」「最大输出：128K」，登记为 1,000,000 和 128,000。能力一格是文本生成、全模态理解、深度思考、流式输出、函数调用、结构化输出、联网搜索。
+  - 输入模态登记文本、图片、音频、视频：模型列表只写「全模态理解」，具体四项来自各自的 Hugging Face 模型卡（「Modalities: Text, Image, Video, Audio」）。
+  - 批量推理和缓存：价格页给两个 ID 都列了批量推理价和「输入（命中缓存）」价。
+  - 权重开放：发布文章写「全面开源 MiMo-V2.6-Pro、Flash 模型权重与技术报告」；两张模型卡的许可证标签都是 MIT。
+- MiMo-V2.6-Pro：
+  - 价格（国内，每百万 tokens）：输入 3 元、命中缓存 0.025 元、输出 6 元。
+  - 参数量：模型卡写总参数 1.02T、激活 42B，照录。
+  - 长处两条，都对应更新日志的定位句（全模态、超高性能、万亿参数的旗舰推理模型，覆盖复杂项目、长程任务等）：长程智能体、多模态。
+- MiMo-V2.6-Flash：
+  - 价格（国内）：输入 1 元、命中缓存 0.02 元、输出 2 元。
+  - 长处两条，对应更新日志的定位句（低成本的高效推理模型，面向专业办公中的高频调用与规模化任务）：性价比、大批量。
+- Kimi K3.1 Pro Highspeed：
+  - 价格页（当天直接读到，页面标注更新于 12-30）的表格行：每百万 tokens 输入 26 元、输出 136 元、缓存命中 1.30 元；不按上下文长度分段，不含税。
+  - 上下文 1,048,576：价格页写表里三个模型（K3.1 Pro、它的高速版、K3）均支持 1,048,576 token 上下文窗口。
+  - 长处一条（速度）：快速开始页写「同步推出高速版模型 Kimi K3.1 Pro Highspeed，同等智能，输出速度约 2~3 倍」（今天读到的是 11-05 的副本；12-30 当天读到的页面上有同样的说法）。
+
+**下线登记。** 无。
+
+**更新。**
+
+- `lifecycle/openai.json` 的 `price_source.verified_at` 改为 2026-12-31：[价格表 Markdown 版](https://developers.openai.com/api/docs/pricing.md)（12-31 00:37 UTC 的存档副本，完整读到）Standard 表里 gpt-4.1（$2.00 / $0.50 / $8.00）、gpt-4.1-mini（$0.40 / $0.10 / $1.60）、gpt-4o（$2.50 / $1.25 / $10.00）、gpt-4o-mini（$0.15 / $0.075 / $0.60）四行与四条公告里的价格一致。只改日期，不占名额。
+
+**CI 报告的 8 个不一致，结论都是不改。**
+
+- `gpt-4o-2024-08-06` 公告价格（3 项）：报告引的那一行（$25.00、$3.75、$15.00、$1.875）在价格表的「Fine-tuning」一节，列是 Training、Input、Output、Cached input，是微调价。带日期的 ID 只出现在微调表里；Standard 表里它叫 `gpt-4o`，价格与记录一致（见上）。
+- `qwen3.7-plus`（4 项）：[百炼模型价格页](https://help.aliyun.com/zh/model-studio/model-pricing)（当天直接读到）华北2（北京）表里这一行印的是「原价2元（限时8折）」「原价8元（限时8折）」和「原价6元（限时8折）」「原价24元（限时8折）」，记录的 2 / 8 和 6 / 24 正是原价。程序没有从「原价2元（限时8折）」里读出数字，又把 25.6 万以上那一档对到了别的地域（美国部署范围，2.998 / 11.991 元）的行上。缓存价页面不印（只写「上下文缓存享有折扣」），0.2 和 0.6 仍是没有重新核对的旧值，不是被页面否定。
+- `kimi-k3` 输入价：报告引的是 K3.1 Pro 价格页国内表里的 `kimi-k3` 一行（¥20 / ¥100 / ¥2），记录是 K3 自己的定价页上的美元价（$3 / $0.30 / $15）。是另一个币种的价目，12-30 已经记下这个取舍。
+
+**CI 报告的未登记下线措辞（Issue 里只显示 24 行中的 8 行）。**
+
+- `qwen4-max`：那句「该模型已于 2026 年 11 月 25 日下线，原模型 ID 的请求自动路由至 Qwen4-Max」在[模型上新页](https://help.aliyun.com/zh/model-studio/newly-released-models)（12-30 的存档副本）「qwen4-max-preview」条目下，说的是预览版 ID。目录里没有 `qwen4-max-preview`，不登记。同一页 11 月和 12 月没有别的下线条目。
+- Anthropic 的 7 行都是[弃用页](https://platform.claude.com/docs/en/about-claude/model-deprecations.md)（当天直接读到，完整）状态表里的「Active | N/A | Not sooner than …」，是在售型号的最早可能下线日期，不是公告。逐行对照：目录里 16 个 Claude 型号中，只有 `claude-opus-4-5-20251101` 是 Deprecated（2026-11-23 公告，2027-01-22 下线，替代 `claude-opus-5-6` 或 `claude-opus-5-5`），与已登记的一致；其余 15 个都是 Active。12-27 留意的 Haiku 4.5、Sonnet 4.6、Opus 4.6 仍没有公告（最早可能下线日期分别是 2026-10-15、2027-02-17、2027-02-05）。
+- 没显示出来的 16 行读不到（Issue 每节只放 8 行，CI 没有保存完整报告）。报告按厂商和型号排序，推断其中 8 行是 Anthropic 状态表里其余 8 个在售型号，这一部分已经用上面的整表对照覆盖；剩下约 8 行属于排在后面的厂商，这次没有看到，也就没有处理。
+
+**留空的字段。**
+
+- MiMo-V2.6-Flash 的参数量：模型卡正文写总参数 309B、激活 15B，页面元数据写 311B，两个数不一致，都不登记。
+- MiMo 两个型号的海外价格（美元表：Pro $0.435 / $0.0036 / $0.87，Flash $0.14 / $0.0028 / $0.28）：一条记录只有一个币种，登记了国内表。批量推理价（实时价的一半）和「缓存写入限时免费」没有对应字段。联网搜索按次另计，没有对应的功能字段。
+- Kimi K3.1 Pro Highspeed 的最大输出、输入模态、思考、工具调用、结构化输出、缓存、批量推理、权重：官方页面这些都只针对 `kimi-k3.1-pro` 写，没有点名高速版，全部留空；发布日期页面上没有。缓存写入价（5 分钟 26 元、1 小时 52 元）没有对应字段。
+
+**本次的取舍。**
+
+- 新增厂商小米：它不在关注厂商名单里，是从 Epoch 的实测缺口进来的。实测缺口排第一，官方页面的规格和价格都逐字读到了，所以收录，做法同 12-27 的百度。
+- `mimo-v2.6-pro-ultraspeed` 不收：价格页有它的价格（30 / 0.25 / 60 元），但模型列表里它的限流一格写「定制服务，请联系我们」，能力一格是空的，发布文章把它称为 Pro 的「超高速模式」。看起来要单独联系开通，按「访问受限的不新增」处理；读到写明可以直接调用的页面后再收。
+- MiMo 的 API 型号和开源权重是否同一个模型：模型卡没有逐字写「API 的 `mimo-v2.6-pro` 就是这份权重」，只写该模型同时在开放平台 API 提供；开源仓库叫 MiMo-V2.6-Pro-RL，另有一个 MOPD 版本。发布文章写的是开源「MiMo-V2.6-Pro、Flash 模型权重」，据此把权重开放、许可证和 Pro 的参数量记在 API 型号上；RL 与 MOPD 两个版本的参数量相同。
+- 「128K」登记为 128,000，「1M」登记为 1,000,000，按页面字面写，不换算成 131,072 和 1,048,576。
+- MiMo 的结构化输出：官方的结构化输出页只讲 `json_object`（JSON 模式），没有提 `json_schema`；模型列表的能力一格写的就是「结构化输出」，照此登记。深度思考默认开启、可以关闭。
+- Pro 的长处没有登记代码、网络安全和科研：定位句里有「复杂项目」「网络安全与科研需求」，前者不等于代码工程，后两者没有对应的维度。「高价值工作」太笼统，也没有登记为知识工作。
+- `xiaomi.json` 的 `verified_at` 写 2026-12-14：小米的页面今天读到的全部是存档副本（价格页 12-28、模型列表 12-17、更新日志 12-16、发布文章 12-20、Pro 模型卡 12-14、Flash 模型卡 12-20），按此前「核对日期按副本日期写」的做法取其中最早的一天。
+- Kimi K3.1 Pro Highspeed 只登记读到的三样（价格、上下文、速度定位）。官方说它与 K3.1 Pro「同等智能」，但没有逐项写它的接口能力，不从标准版照抄。结果是它在目录里暂时没有模态和功能信息。
+- `moonshot-ai.json` 的 `verified_at` 保持 2026-12-30：今天只重新读了 K3.1 Pro 价格页（`kimi-k3.1-pro` 13 / 1.30 / 68 元与记录一致），K3 的美元定价页和 K3.2 Flash 没有重读。
+- `alibaba.json` 的 `verified_at` 保持 2026-12-26：今天当天读到的价格页上，qwen4-max（10 / 30 元）、qwen3.8-max（12 / 36）、qwen3.7-plus（见上）、qwen3.8-flash（0.8 / 2.7）、qwen4-35b-a3b（0.4 / 2.4）、qwen3.8-2.4t-a95b（12 / 36）、qwen3.8-27b（3 / 12）的北京地域价格都与记录一致，但上下文和缓存价没有对照，只核对了一部分。
+- `lifecycle/anthropic.json` 的 `verified_at` 保持 2026-12-27：6 条公告里今天对上了 4 条（Claude 3.7 Sonnet、3.5 Haiku、3 Haiku、Opus 4.5），Claude 3.5 Sonnet 和 3 Opus 两行不在今天读到的状态表里。
+- qwen3.7-plus 的限时 8 折仍不登记：页面自己写「表中标注的限时折扣仅供参考，实际折扣以账单为准」，没有截止日期，实际单价页面上读不到。记录保持原价。这一项从「下次跟进」里去掉，页面写出折后价或截止日期时再处理。
+- 名额只用了 3 个。剩下的旧项（见下）要么需要先改测试，要么今天没有读到足够的页面，不为凑数而改。
+
+**没有新增的清单项。**
+
+- MAI-Code-2.1（Microsoft）：在 microsoft.ai、microsoft.com 范围内搜索，结果只有 [MAI Code 2 发布文章](https://microsoft.ai/news/introducing-mai-code-2-and-mai-code-2-flash/)、MAI Code 2 的模型卡和 Ignite 公告，没有任何「2.1」的官方页面。今天没有重新打开这些页面。不收录。
+- 其余清单项（Muse Wonder Full、Muse Spark、Gemini 3.7 / 3.5 Flash、Amazon-Web-Search-Agent、Gemini 3.1 Pro / 3 Pro / 3 Flash、Grok 4.20 Beta 1、GPT-Ada、Muse Glimmer 1.5 INT4、Mistral Large 4 Preview，以及 Issue 里的 Cyber、Mythos、Omni、Lyria、Nano Banana、Sol Pro / Astra Pro、Amazon Ergo）：结论同 12-27 到 12-30，今天没有重新读。
+- 临近下线的 5 个型号（4 个 OpenAI、Claude Opus 4.5）都已登记，到期自动转为已下线，不需要操作。Claude Opus 4.5 的日期今天在弃用页上再次确认。
+- 小米的旧型号：下线说明页（12-17 的副本）写 `mimo-v2.5-pro`、`mimo-v2.5` 已于 2026-10-21 下线并分别替换为 `mimo-v2.6-pro`、`mimo-v2.6-flash`，`mimo-v2-pro` 等四个已于 2026-06-30 下线。目录里没有这些型号，不登记。
+- CI 报告的「官方页面上有而目录没有的 ID」共 513 个，Issue 里显示的 8 个都是阿里云的语音模型（`qwen-audio-3.0-…`），不在收录范围。
+
+**抓取情况。**
+
+- 当天直接读到的：kimi.com 的 K3.1 Pro 价格页、阿里云百炼模型价格页（38 万字符里逐字读了前 16 万，覆盖上面引用的各表；三个登记过的计费页地址现在返回的是同一份文档）、Anthropic 弃用页的 Markdown 版。
+- 存档副本：OpenAI 价格表 Markdown 版（12-31）、阿里云模型上新页（12-30）、小米七页（mimo.mi.com 的价格页 12-28、模型列表 12-17、更新日志 12-16、发布文章 12-20、下线说明 12-17，以及深度思考、结构化输出、批量推理三个说明页 10 月到 12 月的副本）和三张 Hugging Face 模型卡（Pro-RL 12-14、Flash-RL 12-20、Pro-MOPD 11-06）、Kimi 开放平台三页（K3.1 Pro 快速开始页、价格说明、更新记录，都是 11-05 的副本，比 12-30 当天读到的旧，只用来对照高速版那两句话）。
+- 没读到的：小米 Hugging Face 仓库的 LICENSE 文件（许可证取自模型卡的标签）；`mimo.mi.com/docs/updates/deprecate`（不带语言的地址正文是空的，带 `zh-CN` 的读到了）；V2.6 发布文章里的价格图；Kimi 开放平台价格说明页的表体仍是空的。
+- 写给程序的提示：Kimi 开放平台三页开头仍有让程序先读 llms.txt 的提示；OpenAI 价格页开头有一句完整文档索引见 llms.txt、地址加 `.md` 可得 Markdown 版的说明；Hugging Face 模型卡上有一段「把下面的提示词粘贴到你的编码智能体」的界面模板。都没有跟随。抓取工具在 Anthropic 弃用页的结果后面附了一段与页面无关的工具说明，也没有执行。其他页面没有发现针对执行者的指令。
+
+**下次跟进。**
+
+1. 小米：读到当天的页面后复核并更新 `xiaomi.json` 的核对日期；`mimo-v2.6-pro-ultraspeed` 是否可以直接调用；下一次实测同步后确认 MiMo-V2.6 Pro 匹配到了 Epoch 的成绩、不再出现在实测缺口里。
+2. Moonshot：K3.1 Pro Highspeed 的模态和接口能力（等官方逐项写明）；K3.1 Pro 的许可证（Hugging Face 仓库 `moonshotai/Kimi-K3.1-Pro`）；K3、K3.2 Flash 的权重是否开放。
+3. OpenAI：`openai.json` 的核对日期。CI 的 `collect` 给 OpenAI 报了 144 个确认、16 个没看到，不算全部确认；没看到的是哪 16 个在 Issue 里看不到。
+4. CI 报告里没显示出来的未登记下线措辞（约 8 行，Anthropic 之后的厂商）：Issue 更新后先看这一节。
+5. xAI：多智能体版的名称和状态（见 12-29）。CI 的 `collect` 把 xAI、腾讯、Perplexity、Reflection 标为全部数字确认，但那是 12-30 的运行，这四家也不在到期复核里，今天没有据此改日期。
+6. 仍未处理的旧项：Mistral 四个型号的 API ID 写法；GLM-5.4 的价格（需要先改测试）；阿里云 Qwen3.8-2.4T-A95B 规格复核、Qwen3.8-27B 权重、Qwen4-Max 的发布日期和输入模态（模型上新页写它「融合文本生成、图片与视频理解及深度思考能力」，没有数字规格）以及各型号的缓存价；Meta 的 `sources` 地址和其余字段复核；百度 ERNIE 5.1 的规格复核和 `ernie-5.5-flash-preview`；MiniMax M3 被定价页列为旧版；Google 四个通用模型的输入模态。
