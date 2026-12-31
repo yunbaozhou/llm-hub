@@ -7,13 +7,13 @@
   "citation": "Arena (lmarena-ai), 'leaderboard-dataset'. Published on Hugging Face."
  },
  "external_sources": {},
- "retrieved_at": "2026-12-30",
+ "retrieved_at": "2026-12-31",
  "coverage": {
   "arena-agent-index": {
    "rows": 82,
-   "matched_rows": 67,
+   "matched_rows": 69,
    "published": "2026-12-28",
-   "models": 59
+   "models": 61
   },
   "arena-search": {
    "rows": 45,
@@ -23,15 +23,15 @@
   },
   "arena-vision": {
    "rows": 181,
-   "matched_rows": 86,
+   "matched_rows": 88,
    "published": "2026-12-28",
-   "models": 75
+   "models": 77
   },
   "arena-webdev": {
    "rows": 180,
-   "matched_rows": 94,
+   "matched_rows": 96,
    "published": "2026-12-29",
-   "models": 77
+   "models": 79
   }
  },
  "results": [
@@ -308,6 +308,14 @@
    "published": "2026-12-28"
   },
   {
+   "model": "xiaomi-mimo-v2-6-pro",
+   "benchmark": "arena-agent-index",
+   "score": 1104.5,
+   "setting": "",
+   "arena_model": "MiMo-V2.6-Pro",
+   "published": "2026-12-28"
+  },
+  {
    "model": "xai-grok-4-7",
    "benchmark": "arena-agent-index",
    "score": 1104.1,
@@ -385,6 +393,14 @@
    "score": 1089.5,
    "setting": "",
    "arena_model": "Qwen4-35B-A3B",
+   "published": "2026-12-28"
+  },
+  {
+   "model": "xiaomi-mimo-v2-6-flash",
+   "benchmark": "arena-agent-index",
+   "score": 1088.4,
+   "setting": "",
+   "arena_model": "MiMo-V2.6-Flash",
    "published": "2026-12-28"
   },
   {
@@ -1036,6 +1052,14 @@
    "published": "2026-12-28"
   },
   {
+   "model": "xiaomi-mimo-v2-6-pro",
+   "benchmark": "arena-vision",
+   "score": 1266.4,
+   "setting": "",
+   "arena_model": "MiMo-V2.6-Pro",
+   "published": "2026-12-28"
+  },
+  {
    "model": "minimax-minimax-m4",
    "benchmark": "arena-vision",
    "score": 1266.4,
@@ -1081,6 +1105,14 @@
    "score": 1255.9,
    "setting": "max",
    "arena_model": "GPT-6.1 Terra (Max)",
+   "published": "2026-12-28"
+  },
+  {
+   "model": "xiaomi-mimo-v2-6-flash",
+   "benchmark": "arena-vision",
+   "score": 1255.6,
+   "setting": "",
+   "arena_model": "MiMo-V2.6-Flash",
    "published": "2026-12-28"
   },
   {
@@ -1604,11 +1636,27 @@
    "published": "2026-12-29"
   },
   {
+   "model": "xiaomi-mimo-v2-6-flash",
+   "benchmark": "arena-webdev",
+   "score": 1635.5,
+   "setting": "",
+   "arena_model": "MiMo-V2.6-Flash",
+   "published": "2026-12-29"
+  },
+  {
    "model": "tencent-hy4-flash",
    "benchmark": "arena-webdev",
    "score": 1632.3,
    "setting": "high",
    "arena_model": "Hy4.1 Flash (High)",
+   "published": "2026-12-29"
+  },
+  {
+   "model": "xiaomi-mimo-v2-6-pro",
+   "benchmark": "arena-webdev",
+   "score": 1626.9,
+   "setting": "",
+   "arena_model": "MiMo-V2.6-Pro",
    "published": "2026-12-29"
   },
   {
