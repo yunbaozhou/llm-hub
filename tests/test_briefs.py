@@ -102,12 +102,16 @@ def lines(name: str, lang: str = "en", basis: str = "official") -> dict[str, dic
 def test_a_dearer_narrower_replacement_is_spelled_out_as_warnings() -> None:
     found = lines("dearer and narrower")
     assert found["price"]["tone"] == "warn"
-    assert "$2 to $4 (x2)" in found["price"]["text"] and "$8 to $12 (x1.5)" in found["price"]["text"]
+    assert (
+        "$2 to $4 (x2)" in found["price"]["text"] and "$8 to $12 (x1.5)" in found["price"]["text"]
+    )
     assert found["cost"]["tone"] == "warn"
     assert "200,000 to 128,000" in found["context_smaller"]["text"]
     assert "32,000 to 16,000" in found["output_smaller"]["text"]
     assert found["inputs_lost"]["text"] == "No longer accepted as input: image."
-    assert found["strengths_lost"]["text"].endswith("on: software engineering, visual understanding.")
+    assert found["strengths_lost"]["text"].endswith(
+        "on: software engineering, visual understanding."
+    )
     assert "batch" in found["features_lost"]["text"]
     assert {found[code]["tone"] for code in ("inputs_lost", "features_lost", "strengths_lost")} == {
         "warn"
@@ -208,3 +212,81 @@ def test_a_replacement_that_is_itself_leaving_is_called_out() -> None:
     assert list(found)[:2] == ["target_official", "target_aging"]
     assert found["target_aging"]["tone"] == "warn" and "旧版" in found["target_aging"]["text"]
     assert "target_aging" not in lines("same price")
+
+
+def test_route_and_review_wording_matches_in_the_browser(
+    client: TestClient, tmp_path: Path
+) -> None:
+    """Every sentence about a route or a review reads the same from Python and the browser."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    catalog = client.get("/v1/catalog").json()
+    models, today = catalog["models"], catalog["today"]
+    in_service = [model["id"] for model in models if model["status"] in engine.SUGGESTABLE]
+    leaving = [model["id"] for model in models if model["status"] in ("deprecated", "retired")]
+    pool = [*in_service[:14], *leaving[:3], "not-a-model"]
+    changes = [
+        {
+            "id": f"e{place}",
+            "date": "2026-12-20",
+            "type": kind,
+            "model": {"slug": model["slug"]},
+            "summary": {"en": f"{kind} en", "zh": f"{kind} 中文"},
+        }
+        for place, (kind, model) in enumerate(
+            zip(("price_changed", "model_added", "retirement_set"), models, strict=False)
+        )
+    ]
+    routes = [
+        engine.route(models, pool, ["coding"], today, "balanced", {"min_context": 300000}),
+        engine.route(
+            models,
+            pool,
+            ["coding", "vision"],
+            today,
+            "quality",
+            endpoints={name: "gateway" for name in pool},
+            observed={pool[0]: {"ok": False, "error": "HTTP 503"}, pool[1]: {"ok": False}},
+        ),
+    ]
+    reviews = [
+        engine.review(models, [model["id"] for model in models], today, changes, "2026-12-01"),
+        engine.review(models, pool, today),
+    ]
+    found = []
+    for lang in ("en", "zh"):
+        found += [{"kind": "route", "result": result, "lang": lang} for result in routes]
+        found += [{"kind": "review", "result": result, "lang": lang} for result in reviews]
+
+    def ours(case: dict[str, Any]) -> Any:
+        result, lang = case["result"], case["lang"]
+        if case["kind"] == "review":
+            return briefs.review_lines(result, TEXTS, lang)
+        steps = [result["primary"], *result["fallbacks"]]
+        return {
+            "why": [briefs.route_why(step, TEXTS, lang) for step in steps],
+            "warnings": [briefs.route_warning(item, TEXTS, lang) for item in result["warnings"]],
+            "excluded": [briefs.route_excluded(item, TEXTS, lang) for item in result["excluded"]],
+        }
+
+    shared = tmp_path / "cases.json"
+    payload = {"texts": TEXTS, "dimensions": DIMENSION_LABELS, "cases": found}
+    shared.write_text(json.dumps(payload), encoding="utf-8")
+    script = Path(__file__).with_name("briefs_parity.js")
+    done = subprocess.run(
+        [node, str(script), str(shared)], capture_output=True, text=True, check=True
+    )
+    theirs = json.loads(done.stdout)
+    codes = set()
+    for case, browser in zip(found, theirs, strict=True):
+        mine = ours(case)
+        assert mine == browser, case["kind"]
+        # No placeholder is left unfilled, and no empty value leaks into a sentence.
+        text = json.dumps(mine, ensure_ascii=False)
+        assert "{" not in text.replace('{"', "").replace("[{", "").replace(", {", "")
+        assert "None" not in text and "null" not in text and "undefined" not in text
+        if case["kind"] == "review":
+            codes |= {line["code"] for item in mine["items"] for line in item["lines"]}
+    # The whole catalog exercises every kind of finding the review can make.
+    assert {"deprecated", "retired", "changed", "successor", "cheaper_peer"} <= codes

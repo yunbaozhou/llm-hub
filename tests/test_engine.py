@@ -16,6 +16,48 @@ WORKLOAD = {
     "requests": 50_000,
     "cached_fraction": 0.4,
 }
+REVIEW_IDS = [
+    "gpt-4.1",
+    "o3",
+    "claude-sonnet-5-6",
+    "gpt-6.2-sol",
+    "GPT-6.2 Sol",
+    "deepseek-v4-pro",
+    "mistral-large-4-0",
+    "not-a-model",
+]
+
+
+def event(kind: str, slug: str, date: str, identity: str) -> dict[str, Any]:
+    return {
+        "id": identity,
+        "date": date,
+        "type": kind,
+        "model": {"id": slug, "slug": slug, "name": slug, "provider": "", "provider_name": ""},
+        "before": None,
+        "after": None,
+        "summary": {"en": f"{kind} on {date}", "zh": f"{date} {kind}"},
+    }
+
+
+REVIEW_EVENTS = [
+    event("price_changed", "openai-gpt-6-2-sol", "2026-12-20", "a1"),
+    event("retirement_set", "openai-gpt-4-1", "2026-12-20", "a2"),
+    event("price_changed", "openai-gpt-6-2-sol", "2026-11-02", "a3"),
+    event("model_added", "openai-gpt-6-3-astra", "2026-12-22", "a4"),
+    event("model_added", "google-gemini-4-neon", "2026-12-22", "a5"),
+    event("model_added", "openai-gpt-6-2-sol", "2026-12-21", "a6"),
+    event("context_changed", "xai-grok-4-7", "2026-12-23", "a7"),
+]
+
+ROUTE_POOL = [
+    "claude-fable-5-2",
+    "claude-sonnet-5-6",
+    "gpt-6.2-sol",
+    "gemini-4-neon",
+    "deepseek-v4-pro",
+    "mistral-large-4-0",
+]
 CASES: list[dict[str, Any]] = [
     {
         "kind": "decide",
@@ -155,6 +197,35 @@ CASES: list[dict[str, Any]] = [
         "workload": None,
         "diversify": True,
     },
+    # Everything behind one gateway; then two endpoints and one model that did not answer.
+    {
+        "kind": "route",
+        "models": ROUTE_POOL,
+        "wanted": ["coding"],
+        "priority": "balanced",
+        "constraints": {},
+        "workload": None,
+        "diversify": True,
+        "endpoints": {name: "gateway" for name in ROUTE_POOL},
+    },
+    {
+        "kind": "route",
+        "models": ROUTE_POOL,
+        "wanted": ["coding", "agentic"],
+        "priority": "quality",
+        "constraints": {},
+        "workload": WORKLOAD,
+        "diversify": True,
+        "endpoints": {
+            "claude-fable-5-2": "direct",
+            "Claude-Sonnet-5-6": "direct",
+            "gpt-6.2-sol": "gw",
+        },
+        "observed": {
+            "gemini-4-neon": {"ok": False, "error": "HTTP 503"},
+            "gpt-6.2-sol": {"ok": True},
+        },
+    },
     {"kind": "task", "text": "Refactor a large codebase with an autonomous agent"},
     {"kind": "task", "text": "从扫描的发票图片里抽取字段，量很大，要便宜"},
     {"kind": "task", "text": "nothing recognisable"},
@@ -189,6 +260,9 @@ CASES: list[dict[str, Any]] = [
     {"kind": "check", "model": "anthropic/claude-opus-5.6"},
     {"kind": "check", "model": "not-a-model"},
     {"kind": "lifecycle"},
+    {"kind": "review", "models": REVIEW_IDS, "changes": REVIEW_EVENTS, "since": "2026-12-01"},
+    {"kind": "review", "models": REVIEW_IDS, "changes": REVIEW_EVENTS, "since": None},
+    {"kind": "review", "models": ["gpt-6.2-sol"], "changes": None, "since": None},
 ]
 
 
@@ -221,11 +295,15 @@ def run_python(catalog: dict[str, Any], case: dict[str, Any]) -> Any:
             case["constraints"],
             case["workload"],
             case["diversify"],
+            case.get("endpoints"),
+            case.get("observed"),
         )
     if kind == "team":
         return engine.plan_team(
             models, catalog["roles"], today, case["constraints"], None, case["priority"]
         )
+    if kind == "review":
+        return engine.review(models, case["models"], today, case["changes"], case["since"])
     if kind == "check":
         return engine.check(models, case["model"], today)
     return engine.lifecycle_calendar(models, today)
@@ -636,3 +714,184 @@ def test_task_keywords_match_words_not_fragments() -> None:
     assert "web_research" in read("research the web for sources")
     # Chinese keywords match anywhere in the sentence.
     assert {"coding", "long_context"} <= read("重构一个大型代码库")
+
+
+def chain_of(result: dict[str, Any]) -> list[dict[str, Any]]:
+    return [result["primary"], *result["fallbacks"]]
+
+
+def test_every_step_of_a_route_says_where_the_rule_put_it_and_what_moved_it(
+    catalog: dict[str, Any],
+) -> None:
+    models, today = catalog["models"], catalog["today"]
+    plain = engine.route(models, ROUTE_POOL, ["coding"], today, "quality", {}, None, False)
+    spread = engine.route(models, ROUTE_POOL, ["coding"], today, "quality", {}, None, True)
+
+    # Without spreading, the chain is the rule's own order and says so.
+    assert [step["rank"] for step in chain_of(plain)] == list(range(1, len(ROUTE_POOL) + 1))
+    codes = [step["why"][-1]["code"] for step in chain_of(plain)]
+    assert codes[0] == "rule_first" and set(codes[1:]) == {"rule_order"}
+
+    # Spreading keeps the same models and ranks, in another order.
+    steps = chain_of(spread)
+    assert sorted(step["rank"] for step in steps) == sorted(
+        step["rank"] for step in chain_of(plain)
+    )
+    by_id = {step["query"]: step for step in steps}
+    for position, step in enumerate(steps, start=1):
+        reason = step["why"][-1]
+        assert reason["rank"] == step["rank"]
+        if step["rank"] > position:
+            # Moved forward: over models the rule ranks higher, which now come later.
+            assert reason["code"] == "moved_up" and reason["for"] == "provider" and reason["past"]
+            assert all(by_id[name]["rank"] < step["rank"] for name in reason["past"])
+            assert step["provider"] != steps[position - 2]["provider"]
+        elif step["rank"] < position:
+            assert reason["code"] == "moved_back"
+        else:
+            assert reason["code"] in ("rule_first", "rule_order")
+    assert any(step["why"][-1]["code"] == "moved_up" for step in steps)
+
+
+def test_a_route_gives_the_order_under_every_priority(catalog: dict[str, Any]) -> None:
+    models, today = catalog["models"], catalog["today"]
+    for priority in engine.PRIORITIES:
+        result = engine.route(models, [*ROUTE_POOL, "gpt-4.1", "nope"], ["coding"], today, priority)
+        assert set(result["orders"]) == set(engine.PRIORITIES)
+        assert result["orders"][priority] == [step["query"] for step in chain_of(result)]
+        # Each order holds the same usable models; a model on its way out stays last.
+        assert all(
+            sorted(order) == sorted(result["orders"][priority])
+            for order in result["orders"].values()
+        )
+        assert all(order[-1] == "gpt-4.1" for order in result["orders"].values())
+    assert engine.route(models, ["nope"], [], today)["orders"] == {}
+
+
+def test_models_behind_one_endpoint_are_not_a_fallback_for_that_endpoint(
+    catalog: dict[str, Any],
+) -> None:
+    models, today = catalog["models"], catalog["today"]
+    one = engine.route(
+        models, ROUTE_POOL, ["coding"], today, endpoints={name: "gateway" for name in ROUTE_POOL}
+    )
+    assert {"code": "single_endpoint", "endpoint": "gateway"} in one["warnings"]
+    assert all("same_endpoint" in step["flags"] for step in one["fallbacks"])
+    # Behind one gateway the steps still change provider: an upstream outage is still covered.
+    untold = engine.route(models, ROUTE_POOL, ["coding"], today)
+    assert [step["query"] for step in chain_of(one)] == [step["query"] for step in chain_of(untold)]
+    assert not [item for item in untold["warnings"] if item["code"] == "single_endpoint"]
+    assert all(step["endpoint"] is None for step in chain_of(untold))
+
+    # With two endpoints, the first fallback leaves the primary's endpoint.
+    two = engine.route(
+        models,
+        ROUTE_POOL,
+        ["coding"],
+        today,
+        "quality",
+        endpoints={name: ("a" if place < 4 else "b") for place, name in enumerate(ROUTE_POOL)},
+    )
+    assert two["primary"]["endpoint"] != two["fallbacks"][0]["endpoint"]
+    assert not [item for item in two["warnings"] if item["code"] == "single_endpoint"]
+    moved = [step for step in two["fallbacks"] if step["why"][-1]["code"] == "moved_up"]
+    assert moved and moved[0]["why"][-1]["for"] == "endpoint"
+
+
+def test_a_model_that_did_not_answer_is_left_out_of_the_route(catalog: dict[str, Any]) -> None:
+    models, today = catalog["models"], catalog["today"]
+    seen = {
+        "GPT-6.2-SOL": {"ok": False, "error": "HTTP 401"},
+        "gemini-4-neon": {"ok": True, "first_token_ms": 420},
+    }
+    result = engine.route(models, ROUTE_POOL, ["coding"], today, observed=seen)
+    out = [item for item in result["excluded"] if item["reason"] == "unreachable"]
+    assert [item["query"] for item in out] == ["gpt-6.2-sol"] and out[0]["detail"] == "HTTP 401"
+    steps = {step["query"]: step for step in chain_of(result)}
+    assert "gpt-6.2-sol" not in steps
+    assert steps["gemini-4-neon"]["observed"] == {"ok": True, "first_token_ms": 420}
+    assert steps["claude-fable-5-2"]["observed"] is None
+
+
+def test_every_route_code_has_a_sentence_in_both_languages(catalog: dict[str, Any]) -> None:
+    texts = catalog["texts"]["route"]
+    assert {"rule_first", "rule_order", "moved_up", "moved_back", "less_coverage"} <= set(
+        texts["why"]
+    )
+    assert {"endpoint", "provider"} <= set(texts["spread"])
+    assert "single_endpoint" in texts["warnings"] and "same_endpoint" in texts["flags"]
+    assert "unreachable" in texts["excluded"]
+    for table in ("why", "spread", "warnings", "flags", "excluded"):
+        assert all(item["en"] and item["zh"] for item in texts[table].values()), table
+
+
+def test_a_review_reports_only_the_callers_models(catalog: dict[str, Any]) -> None:
+    models, today = catalog["models"], catalog["today"]
+    result = engine.review(models, REVIEW_IDS, today, REVIEW_EVENTS, "2026-12-01")
+    items = {item["query"]: item for item in result["items"]}
+    # One entry per model: the second spelling of the same model is not repeated.
+    assert "GPT-6.2 Sol" not in items and len(items) == len(REVIEW_IDS) - 1
+
+    def codes(query: str) -> list[str]:
+        return [finding["code"] for finding in items[query]["findings"]]
+
+    assert codes("not-a-model") == ["unknown"] and not items["not-a-model"]["found"]
+    leaving = items["gpt-4.1"]["findings"]
+    assert leaving[0]["code"] == "deprecated" and leaving[0]["tone"] == "warn"
+    assert leaving[0]["days_left"] == items["gpt-4.1"]["days_left"] and leaving[0]["replacement"]
+    assert {"code": "changed", "type": "retirement_set"}.items() <= leaving[1].items()
+    assert leaving[1]["tone"] == "warn"
+
+    # Events before `since`, on other models, and the model's own arrival are left out.
+    changed = [
+        finding for finding in items["gpt-6.2-sol"]["findings"] if finding["code"] == "changed"
+    ]
+    assert [finding["date"] for finding in changed] == ["2026-12-20"]
+    assert changed[0]["tone"] == "info" and changed[0]["summary"]["zh"]
+    everything = engine.review(models, REVIEW_IDS, today, REVIEW_EVENTS)
+    sol = next(item for item in everything["items"] if item["query"] == "gpt-6.2-sol")
+    dates = [finding["date"] for finding in sol["findings"] if finding["code"] == "changed"]
+    assert dates == ["2026-12-20", "2026-11-02"] and everything["since"] is None
+
+    # New models: only from providers in use, and not the ones already on the list.
+    assert [entry["model"]["slug"] for entry in result["new_models"]] == ["openai-gpt-6-3-astra"]
+    assert result["attention"] and result["summary"]["unknown"] == 1
+    assert result["summary"]["need_attention"] == sum(
+        1 for item in result["items"] if any(f["tone"] == "warn" for f in item["findings"])
+    )
+    quiet = engine.review(models, ["gpt-6.2-sol"], today)
+    assert not quiet["attention"] and quiet["new_models"] == []
+
+
+def test_a_review_names_a_better_option_only_when_the_numbers_say_so(
+    catalog: dict[str, Any],
+) -> None:
+    models, today = catalog["models"], catalog["today"]
+    by_slug = {model["slug"]: model for model in models}
+    in_service = [model["id"] for model in models if model["status"] in engine.SUGGESTABLE]
+    result = engine.review(models, in_service, today)
+    seen = set()
+    for item in result["items"]:
+        own = by_slug[item["model"]["slug"]]
+        bill = engine.estimate_cost(own, engine.REFERENCE_WORKLOAD, today)
+        for finding in item["findings"]:
+            if finding["code"] not in ("successor", "cheaper_peer"):
+                continue
+            seen.add(finding["code"])
+            other = by_slug[finding["model"]["slug"]]
+            cost = engine.estimate_cost(other, engine.REFERENCE_WORKLOAD, today)["monthly_usd"]
+            assert other["status"] in engine.SUGGESTABLE and finding["tone"] == "info"
+            assert set(own["inputs"]) <= set(other["inputs"])
+            assert finding["index"] == {"from": own["index"], "to": other["index"]}
+            if finding["code"] == "successor":
+                assert other["provider"] == own["provider"] and other["released"] > own["released"]
+                assert other["index"] > own["index"]
+                assert cost <= bill["monthly_usd"] * engine.SUCCESSOR_PRICE
+            else:
+                assert other["index"] >= own["index"]
+                assert cost <= bill["monthly_usd"] * engine.CHEAPER_SHARE
+                assert finding["saving_percent"] >= 20
+        # A model without an index or a price is never compared.
+        if own["index"] is None or bill is None:
+            assert not {f["code"] for f in item["findings"]} & {"successor", "cheaper_peer"}
+    assert seen == {"successor", "cheaper_peer"}

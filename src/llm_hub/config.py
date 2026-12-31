@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     # Shown on /pricing: what a year costs and where to buy it (an address or a link).
     subscription_price: str = ""
     subscription_contact: str = ""
+    # Mail for watchlist briefings: smtp://user:password@host:587 (STARTTLS) or
+    # smtps://user:password@host:465, and the address the mail comes from. Unset: no mail.
+    smtp_url: str = ""
+    mail_from: str = ""
     snapshot_directory: Path = PROJECT_ROOT / "var" / "snapshots"
     seed_on_startup: bool = True
     public_base_url: str = "http://127.0.0.1:8000"

@@ -3,12 +3,16 @@
 import { parseArgs } from "node:util";
 
 import { asOf, CatalogError, catalogSource, currentDate, DEFAULT_CATALOG, loadCatalog } from "./catalog.mjs";
+import fs from "node:fs";
+
+import { DoctorError, examine, plan, readEndpoints, renderPlan, renderReport } from "./doctor.mjs";
 import { engine, exporters, VERSION } from "./engine.mjs";
 import { vocabulary } from "./localize.mjs";
 import { LANGUAGES } from "./messages.mjs";
-import { renderCheck, renderDecision, renderRoute } from "./render.mjs";
+import { renderChanges, renderCheck, renderDecision, renderReview, renderRoute } from "./render.mjs";
+import { aggregate, readUsage, renderSavings, savings, SavingsError } from "./savings.mjs";
 import { failing, githubAnnotations, scanPaths, summarize, textReport } from "./scan.mjs";
-import { checkModel, decideModel, routeModels, ToolError } from "./tools.mjs";
+import { checkModel, decideModel, listChanges, reviewModels, routeModels, ToolError } from "./tools.mjs";
 
 const USAGE = `llm-hub ${VERSION}: pick, route and check large language models, with evidence
 
@@ -28,6 +32,29 @@ Commands
     --budget <usd>           leave out models whose monthly cost exceeds this (decide, route)
     --export <target>        also print the order as configuration (route): litellm, openrouter,
                              vercel, portkey, langchain or pydantic-ai
+    --endpoint <label=a,b>   which address models are called through (route; repeat per endpoint)
+    --same-endpoint          every listed model goes through one endpoint, such as a gateway (route)
+    --health <file>          use a report from \`doctor --out\`: leaves out models that did not
+                             answer and takes each model's endpoint from it (route)
+  brief <id> <id> ...    What needs action among the models you use, and what changed for them
+    --since <YYYY-MM-DD>     only changes on or after this date (brief, changes)
+    --fail-on-attention      exit 1 when something needs action (brief)
+  changes [id ...]       Recent recorded changes: prices, statuses, retirements, new models
+  doctor [file] [id ...] Test the models you can call, from this machine, with your own keys.
+                         Prints what it would send and the estimated cost; sends only with --run
+    --base-url <url>         an OpenAI-compatible endpoint, such as https://gateway.example/v1
+    --key-env <NAME>         the environment variable that holds its key (never printed)
+    --run                    send the requests
+    --max-usd <n>            refuse when the estimate is higher (default 0.10)
+    --no-tools, --vision     skip the tool-call probe; add an image probe
+    --allow-http             allow plain http to an address on your own network
+    --out <file>             save the report as JSON, for \`route --health\`
+                         A file lists several endpoints:
+                         {"endpoints": [{"name", "base_url", "api_key_env", "models": [...]}]}
+  savings <usage-file>   From a usage export (CSV or JSON with model, input and output tokens):
+                         what the same work would cost on a model that is no weaker on record
+    --days <n>               days the file covers (default 30)
+    --model-column, --input-column, --output-column <name>   when the columns are not found
   mcp                    Serve the same answers to an agent: an MCP server over stdio
 
 Options
@@ -43,7 +70,9 @@ Environment
   -h, --help             show this help
   -v, --version          show the version
 
-Exit codes: 0 fine, 1 scan found what --fail-on or --fail-within-days names, 2 the command could not run.
+Exit codes: 0 fine; 1 scan found what --fail-on or --fail-within-days names, brief found something
+that needs action (with --fail-on-attention), or doctor found a model that did not answer;
+2 the command could not run.
 `;
 
 const OPTIONS = {
@@ -58,6 +87,24 @@ const OPTIONS = {
   task: { type: "string" },
   budget: { type: "string" },
   export: { type: "string" },
+  endpoint: { type: "string", multiple: true },
+  "same-endpoint": { type: "boolean" },
+  health: { type: "string" },
+  since: { type: "string" },
+  "fail-on-attention": { type: "boolean" },
+  "base-url": { type: "string" },
+  "key-env": { type: "string" },
+  name: { type: "string" },
+  run: { type: "boolean" },
+  "max-usd": { type: "string" },
+  "no-tools": { type: "boolean" },
+  vision: { type: "boolean" },
+  "allow-http": { type: "boolean" },
+  out: { type: "string" },
+  days: { type: "string" },
+  "model-column": { type: "string" },
+  "input-column": { type: "string" },
+  "output-column": { type: "string" },
   help: { type: "boolean", short: "h" },
   version: { type: "boolean", short: "v" },
 };
@@ -137,6 +184,72 @@ function selection(values) {
   };
 }
 
+const SHARED_ENDPOINT = "one endpoint";
+
+/** --endpoint label=a,b (repeatable) and --same-endpoint, as a map from label to ids. */
+function endpointsFrom(values, models) {
+  const found = {};
+  for (const item of values.endpoint || []) {
+    const cut = item.indexOf("=");
+    const ids = cut > 0 ? item.slice(cut + 1).split(",").map((id) => id.trim()).filter(Boolean) : [];
+    if (!ids.length) throw new UsageError("--endpoint is written as label=id,id, for example --endpoint gateway=gpt-6.2-sol,glm-5.3");
+    found[item.slice(0, cut).trim()] = ids;
+  }
+  if (values["same-endpoint"]) found[SHARED_ENDPOINT] = models;
+  return Object.keys(found).length ? found : undefined;
+}
+
+function readJson(path, what) {
+  try {
+    return JSON.parse(fs.readFileSync(path, "utf8"));
+  } catch (error) {
+    throw new UsageError(`${what} ${path} could not be read: ${error.message}`);
+  }
+}
+
+async function doctor(rest, values, lang) {
+  // A first argument ending in .json is the list of endpoints; anything else is a model id.
+  const file = rest[0] && /\.json$/i.test(rest[0]) ? rest[0] : null;
+  const endpoints = readEndpoints({
+    file,
+    baseUrl: values["base-url"],
+    keyEnv: values["key-env"],
+    name: values.name,
+    models: file ? [] : rest,
+  });
+  const limit = values["max-usd"] == null ? 0.1 : Number(values["max-usd"]);
+  if (!(limit >= 0)) throw new UsageError("--max-usd must be a number of US dollars.");
+  const options = { tools: !values["no-tools"], vision: Boolean(values.vision), allowHttp: Boolean(values["allow-http"]), maxUsd: limit };
+  const { catalog } = await loadContext(values);
+  if (!values.run) {
+    const outline = plan(catalog, endpoints, options);
+    print(values.json ? JSON.stringify(outline, null, 2) : renderPlan(outline, lang));
+    return 0;
+  }
+  const report = await examine(catalog, endpoints, options);
+  if (values.out) fs.writeFileSync(values.out, `${JSON.stringify(report, null, 2)}\n`);
+  print(values.json ? JSON.stringify(report, null, 2) : renderReport(report, lang, values.out));
+  return report.results.every((item) => item.ok) ? 0 : 1;
+}
+
+async function saving(rest, values, lang) {
+  if (rest.length !== 1) throw new UsageError("savings needs one usage file, for example: llm-hub savings usage.csv");
+  let text;
+  try {
+    text = fs.readFileSync(rest[0], "utf8");
+  } catch (error) {
+    throw new UsageError(`${rest[0]} could not be read: ${error.message}`);
+  }
+  const days = values.days == null ? 30 : Number(values.days);
+  const columns = { model: values["model-column"], input: values["input-column"], output: values["output-column"] };
+  const { usage } = aggregate(readUsage(text), columns);
+  const { catalog } = await loadContext(values);
+  const strengths = (values.strength || []).flatMap((item) => item.split(",")).map((item) => item.trim()).filter(Boolean);
+  const result = savings(catalog, usage, { days, strengths });
+  print(values.json ? JSON.stringify(result, null, 2) : renderSavings(result, lang));
+  return 0;
+}
+
 async function mcp(values, lang) {
   let server;
   try {
@@ -187,10 +300,25 @@ async function main(argv) {
           ...selection(values),
           models: rest,
           export: oneOf("--export", values.export, Object.keys(exporters.TARGETS)),
+          endpoints: endpointsFrom(values, rest),
+          health: values.health ? readJson(values.health, "The health report") : undefined,
         },
         values,
         lang
       );
+    case "brief": {
+      if (!rest.length) throw new UsageError("brief needs the ids of the models you use, for example: llm-hub brief gpt-4.1 claude-sonnet-5-6");
+      const context = await loadContext(values);
+      const result = reviewModels(context, { models: rest, since: values.since, lang });
+      print(values.json ? JSON.stringify(result, null, 2) : renderReview(result, vocabulary(context.catalog, lang)));
+      return values["fail-on-attention"] && result.attention ? 1 : 0;
+    }
+    case "changes":
+      return answer(listChanges, renderChanges, { models: rest, since: values.since, limit: 50 }, values, lang);
+    case "doctor":
+      return doctor(rest, values, lang);
+    case "savings":
+      return saving(rest, values, lang);
     case "mcp":
       return mcp(values, lang);
     default:
@@ -207,7 +335,7 @@ try {
   process.exitCode = await main(process.argv.slice(2));
 } catch (error) {
   // Exit code 1 is reserved for scan findings, so anything that stops a run exits 2.
-  const expected = error instanceof UsageError || error instanceof CatalogError || error instanceof ToolError;
+  const expected = [UsageError, CatalogError, ToolError, DoctorError, SavingsError].some((kind) => error instanceof kind);
   process.stderr.write(`llm-hub: ${expected ? error.message : error.stack}\n`);
   if (error instanceof UsageError) process.stderr.write("Run `llm-hub --help` for usage.\n");
   process.exitCode = 2;

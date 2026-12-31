@@ -49,11 +49,14 @@ export function vocabulary(catalog, lang = "en") {
         : [],
     verdict: (code) => say(texts.verdicts, code),
     flag: (code) => say(route.flags, code),
-    warning: (code) => say(route.warnings, code),
-    excluded: (item) =>
-      fill(say(route.excluded, item.reason), {
-        unmet: (item.unmet || []).map((name) => say(route.constraints, name)).join(lang === "zh" ? "、" : ", "),
-      }),
+    // A catalog saved before these sentences existed answers with the bare code.
+    warning: (item) => (route.warnings?.[item.code] ? briefs.routeWarning(item, texts, lang) : item.code),
+    excluded: (item) => (route.excluded?.[item.reason] ? briefs.routeExcluded(item, texts, lang) : item.reason),
+    // Why a step stands where it does: its place by the rule alone and what moved it.
+    placement: (step) => (route.why && step.why ? briefs.routeWhy(step, texts, lang) : []),
+    priority: (id) => text(priorities[id]?.label) ?? id,
+    // What needs action among the caller's own models; null when the catalog has no texts for it.
+    review: (result) => (texts.review ? briefs.reviewLines(result, texts, lang) : null),
   };
 }
 
@@ -145,6 +148,11 @@ export function localizeRoute(route, words) {
     flags: item.flags,
     notes: item.flags.map(words.flag),
     retires: item.retires,
+    endpoint: item.endpoint ?? null,
+    observed: item.observed ?? null,
+    // The place the rule alone gives it, and why it stands where it does.
+    rank: item.rank,
+    placement: words.placement(item),
   });
   const { primary, suggestion } = route;
   return {
@@ -157,7 +165,9 @@ export function localizeRoute(route, words) {
     explanation: words.reasons(route.reasons),
     reasons: route.reasons,
     excluded: route.excluded.map((item) => ({ ...item, message: words.excluded(item) })),
-    warnings: route.warnings.map((item) => ({ ...item, message: words.warning(item.code) })),
+    warnings: route.warnings.map((item) => ({ ...item, message: words.warning(item) })),
+    // The same models under each priority, as the caller's own ids.
+    orders: route.orders,
     suggestion: suggestion ? identity(suggestion) : null,
     // The caller's own spelling of each id, ready to paste into a gateway or router.
     routing: primary
@@ -249,6 +259,21 @@ export function card(model, words) {
 }
 
 /** Gateway or SDK configuration for a route, with its notes in one language; null when nothing is usable. */
+/** engine.review with a sentence for every finding. */
+export function localizeReview(review, words) {
+  const brief = words.review(review);
+  if (!brief) return review;
+  return {
+    ...review,
+    headline: brief.headline,
+    items: review.items.map((item, place) => ({
+      ...item,
+      findings: item.findings.map((finding, index) => ({ ...finding, message: brief.items[place].lines[index].text })),
+    })),
+    new_models: review.new_models.map((entry, place) => ({ ...entry, message: brief.new_models[place] })),
+  };
+}
+
 export function exportRoute(route, target, words) {
   const steps = [route.primary, ...route.fallbacks].filter(Boolean);
   if (!steps.length) return null;

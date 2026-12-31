@@ -12,7 +12,7 @@ import json
 import math
 import re
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 from itertools import groupby
 from typing import Any
 from urllib.parse import quote
@@ -103,6 +103,35 @@ def diff_catalogs(old: dict[str, Any], new: dict[str, Any]) -> list[dict[str, An
             if was != now:
                 events.append(_event(kind, entry, was, now, date))
     return events
+
+
+# What a catalog document carries along as ``changes``: recent events only.
+RECENT_DAYS = 120
+RECENT_LIMIT = 300
+_SNAPSHOT_KEYS = (*_MODEL_KEYS, "status", "retires", "replaced_by", "price", "context")
+
+
+def recent(
+    events: list[dict[str, Any]], today: str, days: int = RECENT_DAYS
+) -> list[dict[str, Any]]:
+    """The newest events, for a catalog document: at most ``RECENT_LIMIT`` of the last ``days``."""
+    try:
+        start = (datetime.fromisoformat(today[:10]) - timedelta(days=days)).date().isoformat()
+    except ValueError:
+        start = ""
+    kept = [event for event in events if str(event.get("date", "")) >= start]
+    kept.sort(key=lambda event: (event["date"], event["id"]), reverse=True)
+    return kept[:RECENT_LIMIT]
+
+
+def snapshot(document: dict[str, Any]) -> dict[str, Any]:
+    """The part of a catalog document that ``diff_catalogs`` reads, to compare against later."""
+    return {
+        "today": document.get("today"),
+        "models": [
+            {key: model.get(key) for key in _SNAPSHOT_KEYS} for model in document.get("models", [])
+        ],
+    }
 
 
 def merge_history(

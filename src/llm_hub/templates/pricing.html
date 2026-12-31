@@ -18,6 +18,7 @@
       <tr><th scope="row">{{ t("谁来用") }}</th><td>{{ t("人，在浏览器里") }}</td><td>{{ t("程序和智能体") }}</td></tr>
       <tr><th scope="row">{{ t("能做什么") }}</th><td>{{ t("选型、算成本、配编队、排主备、查下线、对比，以及每个模型的画像") }}</td><td>{{ t("同样的答案，以 JSON 返回；另有整份目录、变更记录和模型画像接口") }}</td></tr>
       <tr><th scope="row">{{ t("怎么接") }}</th><td>{{ t("打开网页") }}</td><td>{{ t("REST 接口 {v1}、MCP 端点 {mcp}、命令行", v1=code("/v1"), mcp=code("/mcp")) }}</td></tr>
+      <tr><th scope="row">{{ t("有变化时主动通知") }}</th><td>{{ t("自己打开「我的模型」页面查看") }}</td><td>{{ t("保存清单，有新情况时推送到 Webhook 或邮箱") }}</td></tr>
       <tr><th scope="row">{{ t("调用频率") }}</th><td>{{ t("按正常浏览的节奏") }}</td><td>{{ t("每个密钥每分钟 {limit} 次", limit=rate_limit) }}</td></tr>
       <tr><th scope="row">{{ t("期限") }}</th><td>{{ t("不限") }}</td><td>{{ t("一年，到期前续费顺延一年") }}</td></tr>
     </tbody>

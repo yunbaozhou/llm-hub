@@ -169,7 +169,7 @@ h1 { font: 600 clamp(2.125rem, 6.4vw, 5.25rem)/1.12 var(--serif); letter-spacing
 .constraints select { margin-left: 8px; }
 .finder-note { margin-top: 16px; color: var(--ink-3); font-size: 0.9375rem; }
 
-select, input[type="search"], input[type="text"], input[type="password"] { padding: 9px 12px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); }
+select, input[type="search"], input[type="text"], input[type="password"], input[type="date"] { padding: 9px 12px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); }
 select:hover, input:hover { border-color: var(--ink-3); }
 .check { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 0.9375rem; }
 .check input { width: 16px; height: 16px; accent-color: var(--lapis); }
@@ -486,4 +486,19 @@ small.cliff { color: var(--amber); }
   .plans th[scope="col"] { width: auto; }
 }
 }
+
+/* Route: why a step stands where it does, and the three orders side by side */
+.team small.placed { display: block; margin-top: 4px; color: var(--ink-3); }
+.orders code { white-space: nowrap; }
+.orders .order-current { font-weight: 600; color: var(--ink); }
+
+/* My models */
+.review { display: grid; gap: 0; max-width: 60em; border-top: 1px solid var(--line); }
+.review-item { padding: 16px 0 16px 14px; border-bottom: 1px solid var(--line); border-left: 3px solid transparent; }
+.review-warn { border-left-color: var(--amber); }
+.review-item h3 { margin: 0; font: 600 1.0625rem/1.35 var(--sans); }
+.review-item h3 a { text-decoration: none; }
+.review-item h3 small { display: block; margin-top: 2px; font-weight: 400; font-size: 0.8125rem; color: var(--ink-3); }
+.review-item .brief { margin-top: 8px; }
+.review-clear { margin: 6px 0 0; color: var(--ink-3); font-size: 0.9375rem; }
 

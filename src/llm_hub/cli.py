@@ -7,7 +7,7 @@ from typing import Any
 import httpx
 from sqlalchemy import select
 
-from llm_hub import subscriptions
+from llm_hub import subscriptions, watchlists
 from llm_hub.catalog.intel import IntelService
 from llm_hub.catalog.lifecycle import apply_lifecycle_notices, apply_lifecycle_policy
 from llm_hub.catalog.strength_rules import refresh_derived_strengths
@@ -196,6 +196,12 @@ def main() -> None:
         ("new-key", "Replace the key (the old one stops working)"),
     ):
         actions.add_parser(action, help=text).add_argument("subscription", help="Id or email")
+    notify_parser = subparsers.add_parser(
+        "notify", help="Send watchlist briefings that have news (run once a day)"
+    )
+    notify_parser.add_argument(
+        "--dry-run", action="store_true", help="Report what would be sent without sending"
+    )
     args = parser.parse_args()
     if args.command == "collect":
         # Reads the data files and the web only; no database is involved.
@@ -204,6 +210,15 @@ def main() -> None:
     create_schema()
     if args.command == "subscription":
         manage_subscriptions(args)
+        return
+    if args.command == "notify":
+        with SessionLocal() as session:
+            reports = watchlists.notify(session, dry_run=args.dry_run)
+        for report in reports:
+            how = ", ".join(report["sent"]) or ("dry run" if args.dry_run else "not sent")
+            problems = f" ({'; '.join(report['problems'])})" if report["problems"] else ""
+            print(f"{report['email']}: {report['new']} new item(s), {how}{problems}")
+        print(f"{len(reports)} watchlist(s) had news.")
         return
     if args.command == "sync-measurements":
         data = args.archive.read_bytes() if args.archive else fetch_archive()

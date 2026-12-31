@@ -13,6 +13,8 @@ from llm_hub.api.admin import router as admin_router
 from llm_hub.api.intel_routes import router as intel_router
 from llm_hub.api.pagination import InvalidCursor
 from llm_hub.api.routes import router
+from llm_hub.catalog import recorded
+from llm_hub.catalog.intel import IntelService
 from llm_hub.catalog.provider_metadata import PROVIDER_LOGO_CSP_SOURCES
 from llm_hub.config import PACKAGE_ROOT, get_settings
 from llm_hub.database import SessionLocal, create_schema
@@ -37,6 +39,10 @@ async def lifespan(_: FastAPI):
     if settings.seed_on_startup:
         with SessionLocal() as session:
             seed_catalog(session)
+    if not settings.static_site:
+        # A restart is how new data arrives: note what changed since the last one.
+        with SessionLocal() as session:
+            recorded.record(session, IntelService(session).catalog())
     server = build_mcp()
     previous, mcp_mount.app = mcp_mount.app, server.streamable_http_app()
     try:

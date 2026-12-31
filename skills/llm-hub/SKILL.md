@@ -30,9 +30,27 @@ npx -y github:yunbaozhou/llm-hub route claude-sonnet-5-6 gpt-6.2-sol gemini-heli
 
 # Find deprecated or retired model ids in a codebase (exit code 1 when a retired id is found).
 npx -y github:yunbaozhou/llm-hub scan .
+
+# For the models already in use: what needs action and what changed since the last look.
+npx -y github:yunbaozhou/llm-hub brief gpt-4.1 claude-sonnet-5-6 --since 2026-12-01
+
+# Models that share one gateway or base URL are not a fallback for that gateway.
+npx -y github:yunbaozhou/llm-hub route gpt-6.2-sol glm-5.3 --same-endpoint
+
+# What a live test of the user's endpoint would send and cost. Sends nothing without --run.
+npx -y github:yunbaozhou/llm-hub doctor --base-url https://gateway.example/v1 --key-env GATEWAY_KEY gpt-6.2-sol glm-5.3
+
+# From a usage export: the cost of the same work on a model that is no weaker on record.
+npx -y github:yunbaozhou/llm-hub savings usage.csv
 ```
 
-If an MCP client is available, add the server once and call its tools instead (`decide_model`, `route_models`, `plan_agent_team`, `estimate_cost`, `check_model`, `list_lifecycle`, `get_model`, `search_models`, `list_strengths`):
+`doctor --run` spends the user's tokens and uses the user's key: show the plan it prints first
+and run it only when the user says to. The key is read from the environment variable named by
+`--key-env`; never ask the user to paste a key into the conversation, and never print one.
+`savings` states what evidence and list prices say, not that a cheaper model does the user's
+work as well: say so when you pass its result on.
+
+If an MCP client is available, add the server once and call its tools instead (`decide_model`, `route_models`, `plan_agent_team`, `estimate_cost`, `check_model`, `review_models`, `list_changes`, `estimate_savings`, `list_lifecycle`, `get_model`, `search_models`, `list_strengths`):
 
 ```bash
 claude mcp add --transport stdio llm-hub -- npx -y github:yunbaozhou/llm-hub mcp

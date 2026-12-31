@@ -133,6 +133,12 @@ npx -y github:yunbaozhou/llm-hub check gpt-4.1     # still safe to call? what do
 npx -y github:yunbaozhou/llm-hub decide --task "refactor a large codebase" --budget 50
 npx -y github:yunbaozhou/llm-hub route claude-sonnet-5-6 gpt-6.2-sol gemini-helium --strength coding --export litellm
 npx -y github:yunbaozhou/llm-hub scan .            # deprecated or retired model ids in your code
+
+# Looking after the models you already use
+npx -y github:yunbaozhou/llm-hub brief gpt-4.1 claude-sonnet-5-6 --since 2026-12-01   # what needs action, what changed
+npx -y github:yunbaozhou/llm-hub doctor --base-url https://gateway.example/v1 --key-env GATEWAY_KEY gpt-6.2-sol glm-5.3
+npx -y github:yunbaozhou/llm-hub route gpt-6.2-sol glm-5.3 --same-endpoint            # one gateway is one point of failure
+npx -y github:yunbaozhou/llm-hub savings usage.csv                                    # from real usage
 ```
 
 Every command takes `--json` and `--lang zh`. The scanner is also a GitHub Action that fails a
@@ -220,9 +226,11 @@ Or run it over stdio without the web service. The first start loads the bundled 
 | `search_models` | Find models by name, API id, provider or strength |
 | `list_strengths` | Strength dimensions, evidence bases and benchmarks |
 | `list_changes` | Recent catalog changes |
+| `review_models` | For the model ids you rely on: what needs action, what changed since a date, and whether a later or cheaper model that is no weaker exists |
+| `estimate_savings` | From real usage per model: the cost after moving to a model that is no weaker on record (npx server only) |
 
-Every tool is read-only and accepts `lang` (`en` or `zh`). The npx server offers nine of the
-twelve (not `recommend_models`, `compare_models`, `list_changes`). The server also exposes the
+Every tool is read-only and accepts `lang` (`en` or `zh`). The npx server lacks
+`recommend_models` and `compare_models`. The server also exposes the
 resources `llmhub://strengths` and `llmhub://models/{model}` and the prompt `choose_model`.
 
 ## REST API
@@ -311,6 +319,26 @@ To run PostgreSQL, Redis, the API, Celery workers and the scheduler, copy
 
 In production, set `LLM_HUB_ENVIRONMENT=production`, use a random cursor secret and replace
 development credentials. Never commit secrets.
+
+### Looking after a model setup
+
+- **`brief`** (page: `/watch`, API: `GET /v1/briefing`, MCP: `review_models`) takes the ids you
+  use and reports only what concerns them: deprecations and retirements with dates and
+  replacements, recorded changes to price and status since a date, a later model from the
+  same provider that scores higher at about the same price, a model that scores at least as
+  high for a fifth less, and new models from the providers you use.
+- **`doctor`** tests the models from your machine with your own key: reachable, time to first
+  token, tool calls. It prints the requests and the estimated cost and sends nothing without
+  `--run`; the key is read from an environment variable and never printed or saved. Models
+  that share one address are flagged, and `route --health` uses the report.
+- **`route`** says where the rule alone would put each model and what moved it (a fallback
+  changes provider, and endpoint when you say which models share one), and shows the order
+  under each priority.
+- **`savings`** reads a usage export and prices the same work on a model that is no weaker on
+  record. It compares evidence and list prices; whether the candidate does your work as well
+  is for you to test.
+
+`doctor` and `savings` run entirely on your machine.
 
 ### Pages free, API and MCP by annual subscription
 

@@ -12,7 +12,7 @@ from typing import Any
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from llm_hub.catalog import briefs, engine, exporters
+from llm_hub.catalog import briefs, engine, exporters, history, recorded
 from llm_hub.catalog.lifecycle import load_lifecycle_files
 from llm_hub.catalog.measurements import load_measurement_files
 from llm_hub.catalog.provider_metadata import provider_logo_url
@@ -32,6 +32,7 @@ from llm_hub.domain.strengths import (
     MIGRATION_TEXT,
     PRIORITY_TEXT,
     REASON_TEXT,
+    REVIEW_TEXT,
     ROUTE_TEXT,
     TASK_KEYWORDS,
     VERDICT_TEXT,
@@ -287,6 +288,9 @@ class IntelService:
             **catalog_vocabulary(),
             # Each provider's own page of deprecations and migration advice.
             "lifecycle_sources": lifecycle_sources(),
+            # Recent recorded changes (price, status, retirement, replacement, context,
+            # arrivals), newest first: what ``review`` reads to say what changed for a model.
+            "changes": history.recent(recorded.events(self.session), now.date().isoformat()),
             "models": [catalog_entry(version) for version in versions],
         }
 
@@ -689,6 +693,7 @@ TEXTS: dict[str, Any] = {
     "cost_notes": COST_NOTE_TEXT,
     "verdicts": VERDICT_TEXT,
     "route": ROUTE_TEXT,
+    "review": REVIEW_TEXT,
     "cliffs": CLIFF_TEXT,
     "migration": MIGRATION_TEXT,
     "matched": MATCH_TEXT,
@@ -882,12 +887,12 @@ def localize_route(route: dict[str, Any], lang: str) -> dict[str, Any]:
             ],
             "cost": localize_cost(cost, lang),
             "notes": [text["flags"][flag][lang] for flag in item["flags"]],
+            # Why it stands at this place: its rank by the rule alone and what moved it.
+            "placement": briefs.route_why(item, TEXTS, lang),
         }
 
     def excluded(item: dict[str, Any]) -> dict[str, Any]:
-        unmet = "、" if lang == "zh" else ", "
-        names = unmet.join(text["constraints"][name][lang] for name in item.get("unmet", []))
-        return {**item, "message": text["excluded"][item["reason"]][lang].format(unmet=names)}
+        return {**item, "message": briefs.route_excluded(item, TEXTS, lang)}
 
     primary = route["primary"]
     suggestion = route["suggestion"]
@@ -899,7 +904,8 @@ def localize_route(route: dict[str, Any], lang: str) -> dict[str, Any]:
         "fallbacks": [step(item) for item in route["fallbacks"]],
         "excluded": [excluded(item) for item in route["excluded"]],
         "warnings": [
-            {**item, "message": text["warnings"][item["code"]][lang]} for item in route["warnings"]
+            {**item, "message": briefs.route_warning(item, TEXTS, lang)}
+            for item in route["warnings"]
         ],
         "suggestion": {
             key: suggestion[key] for key in ("id", "slug", "name", "provider", "provider_name")
@@ -915,6 +921,23 @@ def localize_route(route: dict[str, Any], lang: str) -> dict[str, Any]:
         if primary
         else None,
     }
+
+
+def localize_review(review: dict[str, Any], lang: str) -> dict[str, Any]:
+    """``engine.review`` with a sentence for every finding, in ``lang``."""
+    brief = briefs.review_lines(review, TEXTS, lang)
+    items = []
+    for item, worded in zip(review["items"], brief["items"], strict=True):
+        findings = [
+            {**finding, "message": line["text"]}
+            for finding, line in zip(item["findings"], worded["lines"], strict=True)
+        ]
+        items.append({**item, "findings": findings})
+    news = [
+        {**entry, "message": message}
+        for entry, message in zip(review["new_models"], brief["new_models"], strict=True)
+    ]
+    return {**review, "headline": brief["headline"], "items": items, "new_models": news}
 
 
 def exported(result: dict[str, Any], lang: str) -> dict[str, Any]:

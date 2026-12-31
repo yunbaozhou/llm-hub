@@ -25,6 +25,7 @@ from llm_hub.config import get_settings
 from llm_hub.database import get_session
 
 MAX_LIST = 50
+MAX_REVIEW = 100
 MAX_TEXT = 240
 SHOWN_CANDIDATES = 8
 INPUTS = ("text", "image", "audio", "video", "file")
@@ -79,15 +80,17 @@ router = APIRouter(prefix="/web", include_in_schema=False, dependencies=[Depends
 
 
 class PageQuery(BaseModel):
-    kind: Literal["decide", "cost", "team", "route", "check", "compare"]
+    kind: Literal["decide", "cost", "team", "route", "check", "compare", "review"]
     params: dict[str, Any] = Field(default_factory=dict)
 
 
 @router.get("/meta")
 def meta(session: Session = Depends(get_session)) -> dict[str, Any]:
-    """The vocabulary a page needs to word an answer: labels, rule texts, roles. No models."""
+    """The vocabulary a page needs to word an answer: labels, rule texts, roles. No models,
+    and no change history (a review returns the changes that concern its own models)."""
     document = IntelService(session).catalog()
     document.pop("models")
+    document.pop("changes")
     return document
 
 
@@ -241,17 +244,33 @@ def team(document: dict[str, Any], params: dict[str, Any]) -> dict[str, Any]:
 
 def route(document: dict[str, Any], params: dict[str, Any]) -> dict[str, Any]:
     limits = _constraints(params.get("constraints"))
+    ids = _texts(params.get("ids"))
+    # One label for every model: the page asks only whether they share an endpoint.
+    shared = str(params.get("shared_endpoint") or "")[:60]
     result = engine.route(
         document["models"],
-        _texts(params.get("ids")),
+        ids,
         _wanted(document, params.get("wanted")),
         document["today"],
         _priority(params.get("priority")),
         {"min_context": limits["min_context"], "inputs": limits["inputs"]},
         None,
         params.get("diversify") is not False,
+        {name: shared for name in ids} if shared else None,
     )
     return {"result": _brief(result)}
+
+
+def review(document: dict[str, Any], params: dict[str, Any]) -> dict[str, Any]:
+    since = str(params.get("since") or "")[:10] or None
+    result = engine.review(
+        document["models"],
+        _texts(params.get("ids"), MAX_REVIEW),
+        document["today"],
+        document["changes"],
+        since,
+    )
+    return {"result": result}
 
 
 def check(document: dict[str, Any], params: dict[str, Any]) -> dict[str, Any]:
@@ -293,4 +312,5 @@ HANDLERS = {
     "route": route,
     "check": check,
     "compare": compare,
+    "review": review,
 }

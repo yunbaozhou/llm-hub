@@ -104,7 +104,6 @@ ENGLISH: dict[str, str | tuple[str, str]] = {
         "what moving to the replacement changes in price, limits and abilities. {cost} "
         "returns {warnings} when a workload sits on a price step."
     ),
-    "npx 版提供其中 9 个工具，没有 {names}。": "The npx server offers nine of these tools; it lacks {names}.",
     "{routes} 和 {teams} 加上 {export} 时，同时返回可以直接粘贴的配置；{decisions} 和 {routes} 接受 {budget}；{check} 返回 {migration}。": (
         "With {export}, {routes} and {teams} also return configuration ready to paste. "
         "{decisions} and {routes} take {budget}. {check} returns {migration}."
@@ -787,6 +786,27 @@ ENGLISH: dict[str, str | tuple[str, str]] = {
     ),
     "{name} 官方模型目录与版本元数据。": "Official model catalog and version metadata for {name}.",
     # --- Subscription ----------------------------------------------------------
+    "这个服务每次启动和每天检查时，会把目录和上一次比较：发现模型新增、移除、状态变化、公布下线日期或替代、调价、调整上下文窗口，就在这里留下一条。要从已有的记录开始，把一份 {file} 的本地路径写进环境变量 {variable}。": "Every time this service starts, and once a day, it compares the catalog with the last time: a model added or removed, a status change, a shutdown date or replacement announced, a price change or a different context window leaves an entry here. To start from an existing record, put the local path of a {file} in the environment variable {variable}.",
+    "我的模型": "My models",
+    "订阅|verb": "Subscribe",
+    "这些模型都走同一个接口地址（网关）": "All of these go through one endpoint (a gateway)",
+    "把你正在用的模型 ID 全部贴进来，这里只说和它们有关的事：哪些要下线、什么时候、换成什么；价格和状态最近变了什么；有没有更新或更便宜又不更弱的型号。把这个页面的地址存下来，下次打开就是最新的结果。": "Paste the ID of every model you use. This page reports only what concerns them: which are shutting down, when, and what to move to; what changed lately in price and status; and whether a later model, or a cheaper one that is no weaker, exists. Bookmark the address of this page and it opens on the latest result.",
+    "我在用的模型（每行一个，或用逗号分隔。API ID、网关写法、模型名都可以）": "Models I use (one per line or comma-separated; an API ID, a gateway's spelling or a name all work)",
+    "只看这一天之后的变化（可选）": "Only changes after this day (optional)",
+    "有变化时主动告诉我": "Tell me when something changes",
+    "{pricing}后可以把这份清单保存在服务端。每天检查一次，只在有新情况时发一份简报到你的 Webhook 或邮箱：新的下线公告、下线前 30 天和 7 天的提醒、调价、出现更合适的型号。": "{pricing} to keep this list on the server. It is checked once a day, and a briefing goes to your webhook or mailbox only when there is news: a new shutdown notice, a reminder 30 and 7 days before a shutdown, a price change, a better option appearing.",
+    "让智能体或定时任务自己来查：每次带上上一次查看的日期，就只会得到新的变化。": "Let an agent or a scheduled job ask for itself: pass the date of the last look each time and only newer changes come back.",
+    "我在用的这些模型，有什么需要处理、最近变了什么": "For the models I use: what needs action and what changed lately",
+    "在本机用自己的密钥实测：能不能通、首字多快、能否调用工具（先只列出请求和估算费用）": "Test them from this machine with your own key: reachable, time to first token, tool calls (first it only lists the requests and the estimated cost)",
+    "按导出的真实用量，算换到有同等依据的模型能省多少": "From an export of real usage: what moving to a model that is no weaker on record would save",
+    "把在用的模型 ID 全部传进来：哪些要处理、从某天起变了什么、有没有更新或更便宜又不更弱的型号": "Pass every model ID in use: which need action, what changed since a date, and whether a later model or a cheaper one that is no weaker exists",
+    "按各模型的真实用量，算换到有同等依据的模型后的月成本（只在 npx 版里）": "From real usage per model, the monthly cost after moving to a model that is no weaker on record (npx server only)",
+    "npx 版没有 {names}。{route} 还接受 {endpoints}（哪些模型走同一个接口地址）和 {unreachable}（实测不通的模型）。": "The npx server lacks {names}. {route} also takes {endpoints} (which models share an endpoint) and {unreachable} (models that did not answer when tested).",
+    "只看你在用的模型：{models} 传逗号分隔的 ID，{since} 传上次查看的日期。返回每个模型需要处理的事和记录到的变化，{attention} 为真表示有事要处理": "Only the models you use: {models} takes comma-separated IDs, {since} the date of your last look. Returns what needs action and the recorded changes for each model; {attention} is true when something needs action",
+    "保存在用的模型清单和通知方式（{webhook} 或 {email}）。每天检查一次，有新情况时推送一份简报；需要订阅密钥": "Saves the list of models in use and how to be told ({webhook} or {email}). Checked once a day; a briefing is pushed when there is news. Needs a subscription key",
+    "有变化时主动通知": "Told when something changes",
+    "自己打开「我的模型」页面查看": "Open the My models page yourself",
+    "保存清单，有新情况时推送到 Webhook 或邮箱": "Save the list; news is pushed to a webhook or mailbox",
     "订阅": "Subscription",
     "订阅|nav": "Pricing",
     "年度订阅": "Annual subscription",

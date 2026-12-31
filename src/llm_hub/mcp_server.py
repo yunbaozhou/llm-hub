@@ -29,6 +29,7 @@ from llm_hub.catalog.intel import (
     export_for_team,
     localize_check,
     localize_decision,
+    localize_review,
     localize_route,
     routing_table,
 )
@@ -335,6 +336,19 @@ def build_mcp() -> FastMCP:
             bool,
             Field(description="Make each fallback step change provider while one is left."),
         ] = True,
+        endpoints: Annotated[
+            dict[str, list[str]] | None,
+            Field(
+                description="Which address the models are called through: a label mapped to "
+                "the ids behind it, e.g. {\"gateway\": [\"gpt-6.2-sol\", \"glm-5.3\"]}. Give "
+                "it when several models share one gateway or base URL: a fallback behind the "
+                "same endpoint does not survive that endpoint failing."
+            ),
+        ] = None,
+        unreachable: Annotated[
+            list[str] | None,
+            Field(description="Ids that did not answer when you tested them: left out."),
+        ] = None,
         export: Annotated[
             Literal["litellm", "openrouter", "vercel", "portkey", "langchain", "pydantic-ai"]
             | None,
@@ -345,9 +359,11 @@ def build_mcp() -> FastMCP:
         """Use this when the set of models is already fixed (the keys you hold, what your
         gateway exposes, what your organisation approved) and you need to know which to call
         first and which to fall back to. Returns `primary`, ordered `fallbacks` with the
-        reason for each position, `excluded` (unknown ids, retired models, models failing a
-        hard requirement), warnings such as a single-provider chain, and a `routing` block
-        that echoes your own ids. It never picks a model outside the list; use decide_model
+        reason for each position (`rank` is the place by the rule alone; `placement` says
+        what moved a step), `orders` (the same models under quality, balanced and budget),
+        `excluded` (unknown ids, retired models, models failing a hard requirement), warnings
+        such as a single provider or a single endpoint, and a `routing` block that echoes
+        your own ids. It never picks a model outside the list; use decide_model
         to choose from the whole catalog."""
         try:
             wanted = validate_dimensions(strengths or [])
@@ -378,11 +394,43 @@ def build_mcp() -> FastMCP:
             },
             workload,
             diversify,
+            {name: label for label, names in (endpoints or {}).items() for name in names},
+            {name: {"ok": False} for name in unreachable or []},
         )
         response = {"interpreted_from_task": interpreted, **localize_route(route, lang)}
         if export:
             response["export"] = export_for_route(route, export, lang)
         return _json(response)
+
+    @server.tool(title="Review the models you use", annotations=READ_ONLY)
+    def review_models(
+        models: Annotated[
+            list[str],
+            Field(
+                min_length=1,
+                max_length=100,
+                description="Ids of the models in use, in any spelling.",
+            ),
+        ],
+        since: Annotated[
+            str | None,
+            Field(description="Only changes on or after this date (YYYY-MM-DD)."),
+        ] = None,
+        lang: Lang = "en",
+    ) -> dict[str, Any]:
+        """Use this to keep a model configuration healthy: pass every model id the user or
+        agent relies on and get, for those models only, which are deprecated or retired and
+        when, what changed on their records since `since` (price, status, retirement date,
+        replacement), whether the same provider has a later, stronger model at about the same
+        price, whether an equally strong model costs a fifth less, and what the providers in
+        use released. `attention` is true when something needs action. Run it periodically,
+        passing the date of the previous run as `since`."""
+        with SessionLocal() as session:
+            document = IntelService(session).catalog()
+        result = engine.review(
+            document["models"], models, document["today"], document["changes"], since
+        )
+        return _json(localize_review(result, lang))
 
     @server.tool(title="Price a workload", annotations=READ_ONLY)
     def estimate_cost(

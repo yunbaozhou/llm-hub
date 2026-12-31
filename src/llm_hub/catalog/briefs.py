@@ -151,3 +151,96 @@ def migration_lines(
 
     add("not_covered", "info")
     return lines
+
+
+def _separator(lang: str) -> str:
+    return "、" if lang == "zh" else ", "
+
+
+def route_why(step: dict[str, Any], texts: dict[str, Any], lang: str) -> list[str]:
+    """Why a step of ``engine.route`` stands where it does, one sentence per reason."""
+    table = texts["route"]
+    lines = []
+    for reason in step.get("why") or []:
+        values = {
+            **reason,
+            "spread": table["spread"][reason["for"]][lang] if "for" in reason else "",
+            "past": _separator(lang).join(reason.get("past") or []),
+        }
+        lines.append(fill(table["why"][reason["code"]][lang], values))
+    return lines
+
+
+def route_warning(warning: dict[str, Any], texts: dict[str, Any], lang: str) -> str:
+    return fill(texts["route"]["warnings"][warning["code"]][lang], warning)
+
+
+def route_excluded(item: dict[str, Any], texts: dict[str, Any], lang: str) -> str:
+    """Why a model was left out of a route."""
+    table = texts["route"]
+    detail = item.get("detail")
+    values = {
+        "unmet": _separator(lang).join(
+            table["constraints"][name][lang] for name in item.get("unmet") or []
+        ),
+        "detail": ("（" + str(detail) + "）" if lang == "zh" else f" ({detail})") if detail else "",
+    }
+    return fill(table["excluded"][item["reason"]][lang], values)
+
+
+def review_lines(result: dict[str, Any], texts: dict[str, Any], lang: str) -> dict[str, Any]:
+    """Render ``engine.review`` as a headline, lines per model and a list of new models."""
+    table = texts["review"]
+
+    def sentence(finding: dict[str, Any]) -> str:
+        code = finding["code"]
+        values: dict[str, Any] = {}
+        if code in ("retired", "deprecated", "legacy"):
+            target = finding.get("replacement")
+            values["target"] = (
+                fill(table["targets"][finding["basis"]][lang], target) if target else ""
+            )
+            values["retires"] = finding.get("retires")
+            values["days_left"] = finding.get("days_left")
+            if code == "deprecated" and not finding.get("retires"):
+                code = "deprecated_undated"
+        elif code == "changed":
+            values = {"date": finding["date"], "summary": finding["summary"][lang]}
+        elif code in ("successor", "cheaper_peer"):
+            values = {
+                **finding["model"],
+                "from": number(finding["index"]["from"]),
+                "to": number(finding["index"]["to"]),
+                "saving": finding["saving_percent"],
+            }
+            if code == "successor" and finding["saving_percent"] > 0:
+                code = "successor_cheaper"
+        else:
+            values = {"verified": finding.get("verified") or ""}
+        return fill(table["findings"][code][lang], values)
+
+    summary = result["summary"]
+    return {
+        "headline": fill(
+            table["summary"]["attention" if result["attention"] else "clear"][lang], summary
+        ),
+        "items": [
+            {
+                "query": item["query"],
+                "name": item["model"]["name"] if item["model"] else item["query"],
+                "lines": [
+                    {"code": finding["code"], "tone": finding["tone"], "text": sentence(finding)}
+                    for finding in item["findings"]
+                ],
+            }
+            for item in result["items"]
+        ],
+        "new_models": [
+            fill(
+                table["summary"]["new_model"][lang],
+                {"date": entry["date"], "summary": entry["summary"][lang]},
+            )
+            for entry in result["new_models"]
+        ],
+    }
+

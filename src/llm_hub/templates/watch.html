@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import code with context %}
+{% block title %}{{ t("我的模型") }} · {{ app_name }}{% endblock %}
+{% block main %}
+<header class="page-head">
+  <h1>{{ t("我的模型") }}</h1>
+  <p class="lede">{{ t("把你正在用的模型 ID 全部贴进来，这里只说和它们有关的事：哪些要下线、什么时候、换成什么；价格和状态最近变了什么；有没有更新或更便宜又不更弱的型号。把这个页面的地址存下来，下次打开就是最新的结果。") }}</p>
+</header>
+<form class="desk" id="watch-form">
+  <label class="field field-wide">
+    <span>{{ t("我在用的模型（每行一个，或用逗号分隔。API ID、网关写法、模型名都可以）") }}</span>
+    <textarea name="models" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off">gpt-4.1
+claude-sonnet-5-6
+gpt-6.2-sol
+gemini-helium</textarea>
+  </label>
+  <div class="constraints">
+    <label>{{ t("只看这一天之后的变化（可选）") }}
+      <input type="date" name="since">
+    </label>
+  </div>
+</form>
+<section id="watch-output" aria-live="polite">
+  <div class="empty"><h3>{{ t("需要 JavaScript 来计算") }}</h3><p>{% set call %}<code>GET /v1/briefing?models=gpt-4.1,claude-sonnet-5-6</code>{% endset %}{% set tool %}<code>review_models</code>{% endset %}{{ t("也可以调用接口：{call}，或 MCP 工具 {tool}。", call=call, tool=tool) }}</p></div>
+</section>
+<section aria-labelledby="watch-push-title">
+  <header class="section-head section-head-gap">
+    <h2 id="watch-push-title">{{ t("有变化时主动告诉我") }}</h2>
+    <p>{% if subscription %}{% set pricing %}<a href="{{ prefix }}/pricing">{{ t("订阅", context="verb") }}</a>{% endset %}{{ t("{pricing}后可以把这份清单保存在服务端。每天检查一次，只在有新情况时发一份简报到你的 Webhook 或邮箱：新的下线公告、下线前 30 天和 7 天的提醒、调价、出现更合适的型号。", pricing=pricing) }}{% else %}{{ t("让智能体或定时任务自己来查：每次带上上一次查看的日期，就只会得到新的变化。") }}{% endif %}</p>
+  </header>
+  <figure class="snippet-wide">
+    <pre><code>{% if subscription %}curl -X PUT -H "X-API-Key: $LLM_HUB_API_KEY" -H "Content-Type: application/json" \
+  -d '{"models": ["gpt-4.1", "claude-sonnet-5-6"], "webhook_url": "https://example.com/hooks/llm-hub", "lang": "{{ lang }}"}' \
+  "{{ public_base_url }}/v1/watchlist"{% else %}npx -y github:yunbaozhou/llm-hub brief gpt-4.1 claude-sonnet-5-6 --since 2026-12-01{% endif %}</code></pre>
+  </figure>
+</section>
+{% endblock %}

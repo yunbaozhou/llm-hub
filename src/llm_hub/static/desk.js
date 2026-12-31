@@ -69,7 +69,8 @@
         only_count: only ? only.length : null,
       };
     },
-    route: (q) => E.route(doc.models, q.ids, q.wanted, doc.today, q.priority, q.constraints, null, q.diversify),
+    route: (q) => E.route(doc.models, q.ids, q.wanted, doc.today, q.priority, q.constraints, null, q.diversify, q.shared_endpoint ? Object.fromEntries(q.ids.map((id) => [id, q.shared_endpoint])) : null),
+    review: (q) => E.review(doc.models, q.ids, doc.today, doc.changes, q.since),
     check: (q) => E.check(doc.models, q.query, doc.today),
     compare: (q) => ({
       slugs: q.slugs.map((slug) => E.resolve(doc.models, slug)).filter(Boolean).map((model) => model.slug),
@@ -362,6 +363,34 @@
     }
   });
 
+  // My models: what needs action among the ids the visitor uses, and what changed for them.
+  async function renderReview(form, output) {
+    const ids = listOf(form.elements.models.value);
+    if (!ids.length) {
+      show(output, `<div class="empty"><h3>${T("先贴入你在用的模型")}</h3><p>${T("每行一个模型 ID。")}</p></div>`);
+      return;
+    }
+    const result = await answerFor(output, "review", { ids, since: form.elements.since.value || null });
+    if (!result) return;
+    const brief = B.reviewLines(result, doc.texts, lang);
+    const cards = result.items
+      .map((item, place) => {
+        const lines = brief.items[place].lines;
+        const title = item.model ? `<a href="${href(`/models/${item.model.slug}`)}">${esc(item.model.name)}</a>` : `<code>${esc(item.query)}</code>`;
+        const state = item.found ? STATUS[item.verdict] || loc(doc.texts.verdicts[item.verdict] || {}) || item.verdict : T("未收录");
+        const body = lines.length ? `<ul class="brief">${lines.map((line) => `<li class="brief-${esc(line.tone)}">${esc(line.text)}</li>`).join("")}</ul>` : `<p class="review-clear">${T("在售，没有需要处理的事。")}</p>`;
+        const warn = lines.some((line) => line.tone === "warn");
+        return `<article class="review-item${warn ? " review-warn" : ""}"><h3>${title}<small>${item.model ? `${esc(item.model.provider_name)} · <code>${esc(item.query)}</code> · ` : ""}${esc(state)}</small></h3>${body}</article>`;
+      })
+      .join("");
+    const news = brief.new_models.length
+      ? `<header class="section-head section-head-gap"><h2>${T("你在用的厂商新发布的模型")}</h2></header><ul class="brief">${brief.new_models.map((line, place) => `<li><a href="${href(`/models/${result.new_models[place].model.slug}`)}">${esc(line)}</a></li>`).join("")}</ul>`
+      : "";
+    const range = result.since ? T("变化从 {date} 算起。", { date: esc(result.since) }) : T("变化取最近 {days} 天的记录。", { days: 120 });
+    output.innerHTML = `<header class="section-head"><h2>${esc(brief.headline)}</h2><p>${range}${GAP}${T("今天是 {date}。", { date: esc(result.today) })}</p></header>
+      <div class="review">${cards}</div>${news}`;
+  }
+
   function bind(form, render) {
     restore(form);
     const update = () => { render(); syncUrl(form); };
@@ -452,12 +481,14 @@
     };
     const diversify = form.elements.diversify.checked;
     const exportTarget = form.elements.export.value;
-    const result = await answerFor(output, "route", { ids, wanted, priority: priority.id, constraints, diversify });
+    // The page asks one thing about endpoints: whether every model goes through the same one.
+    const shared = form.elements.shared.checked ? T("同一个网关") : null;
+    const result = await answerFor(output, "route", { ids, wanted, priority: priority.id, constraints, diversify, shared_endpoint: shared });
     if (!result) return;
     const excluded = result.excluded.length
       ? `<header class="section-head section-head-gap"><h2>${T("没有排进来的")}</h2><p>${T("这些不会出现在路由里。")}</p></header><ul class="side-list excluded">${result.excluded
           .map((item) => {
-            const why = loc(text.excluded[item.reason]).replace("{unmet}", (item.unmet || []).map((name) => loc(text.constraints[name])).join(LIST));
+            const why = B.routeExcluded(item, doc.texts, lang);
             const next = item.reason === "retired" && item.replaced_by ? ` ${T("官方建议改用 {model}。", { model: `<code>${esc(item.replaced_by)}</code>` })}` : "";
             return `<li><span class="side-label"><code>${esc(item.query)}</code></span><span>${item.model ? `<a href="${href(`/models/${item.model.slug}`)}">${esc(item.model.name)}</a>${T("：")}` : ""}${esc(why)}${next}</span></li>`;
           })
@@ -470,23 +501,29 @@
     const steps = [result.primary, ...result.fallbacks];
     const warnings = result.warnings
       .map((item) => {
-        const add = result.suggestion ? ` ${T("可以加一个其他厂商的，例如 {model}（{id}）。", { model: `<a href="${href(`/models/${result.suggestion.slug}`)}">${esc(result.suggestion.name)}</a>`, id: `<code>${esc(result.suggestion.id)}</code>` })}` : "";
-        return `<p class="notice">${esc(loc(text.warnings[item.code]))}${add}</p>`;
+        const add = result.suggestion && item.code !== "single_endpoint" ? ` ${T("可以加一个其他厂商的，例如 {model}（{id}）。", { model: `<a href="${href(`/models/${result.suggestion.slug}`)}">${esc(result.suggestion.name)}</a>`, id: `<code>${esc(result.suggestion.id)}</code>` })}` : "";
+        return `<p class="notice">${esc(B.routeWarning(item, doc.texts, lang))}${add}</p>`;
       })
       .join("");
     const rows = steps
       .map((step, order) => {
         const flags = step.flags.map((flag) => `<small>${esc(loc(text.flags[flag]))}${flag === "deprecated" && step.retires ? ` ${T("{date} 下线。", { date: esc(step.retires) })}` : ""}</small>`).join("");
         return `<tr><th scope="row">${order ? T("备用 {order}", { order }) : `<b>${PRIMARY}</b>`}</th>
-          <td><a class="team-pick" href="${href(`/models/${step.slug}`)}">${esc(step.name)}</a><small>${esc(step.provider_name)} · <code>${esc(step.query)}</code></small>${claims(step.matched, false)}${flags}</td>
+          <td><a class="team-pick" href="${href(`/models/${step.slug}`)}">${esc(step.name)}</a><small>${esc(step.provider_name)} · <code>${esc(step.query)}</code></small>${claims(step.matched, false)}${flags}<small class="placed">${esc(B.routeWhy(step, doc.texts, lang).join(GAP))}</small></td>
           <td class="num">${step.index == null ? `<span class="muted">${T("未实测")}</span>` : fixed(step.index)}</td>
           <td class="num">${step.cost ? T("{amount} / 月", { amount: money(step.cost.monthly_usd) }) : `<span class="muted">${T("价格未收录")}</span>`}</td></tr>`;
       })
+      .join("");
+    // The same models under each priority: what choosing another one would change.
+    const orders = doc.priorities
+      .map((item) => `<li${item.id === priority.id ? ' class="order-current"' : ""}><span class="side-label">${esc(loc(item.label))}</span><span>${(result.orders[item.id] || []).map((id) => `<code>${esc(id)}</code>`).join(" → ")}</span></li>`)
       .join("");
     const routing = { source: "LLM Hub", generated: doc.today, primary: result.primary.query, fallbacks: result.fallbacks.map((step) => step.query) };
     const json = JSON.stringify(routing, null, 2);
     output.innerHTML = `${warnings}<header class="section-head"><h2>${T("先用 {model}", { model: esc(result.primary.name) })}</h2><p>${esc(loc(priority.label))}${T("：")}${esc(reasons(result.reasons).join(GAP))}${GAP}${diversify ? T("每一步回退尽量换一家厂商，已废弃的排在最后。") : T("已废弃的排在最后。")}</p></header>
       <div class="table-scroll"><table class="reference team"><thead><tr><th scope="col">${T("顺序")}</th><th scope="col">${T("模型", null, "column")}</th><th scope="col">${T("能力指数")}</th><th scope="col">${T("参考用量")}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <header class="section-head section-head-gap"><h2>${T("三种排法对照")}</h2><p>${T("同一组模型，换一个「看重什么」会怎么排。当前用的是加粗的那一行。")}</p></header>
+      <ul class="side-list orders">${orders}</ul>
       ${excluded}
       <header class="section-head section-head-gap"><h2>${T("路由配置")}</h2><p>${exportTarget ? T("按所选工具的写法生成，首选在前。粘贴前看一下下面的说明。") : T("沿用你自己的写法，可以直接放进网关或路由器的主备配置。")}</p></header>
       ${configHtml(exportTarget, json, (target) => X.exportRoute(steps, target))}`;
@@ -584,6 +621,7 @@
     cost: () => bind($("#cost-form"), async () => { await renderCost($("#cost-form"), $("#cost-output")); invite($("#cost-output")); }),
     team: () => bind($("#team-form"), async () => { await renderTeam($("#team-form"), $("#team-output")); invite($("#team-output")); }),
     route: () => bind($("#route-form"), async () => { await renderRoute($("#route-form"), $("#route-output")); invite($("#route-output")); }),
+    watch: () => bind($("#watch-form"), async () => { await renderReview($("#watch-form"), $("#watch-output")); invite($("#watch-output")); }),
     lifecycle: () => {
       const form = $("#check-form");
       restore(form);

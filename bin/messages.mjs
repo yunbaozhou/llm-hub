@@ -40,6 +40,9 @@ export const MESSAGES = {
       moving: "What the move changes",
       notice: "Provider's notices",
       config: "Configuration",
+      orders: "The same models under each priority (* is the one in use)",
+      newModels: "New from the providers you use",
+      unknownModel: "not in the catalog",
       page: "Page",
       primary: "primary",
       perMonth: "/ month",
@@ -51,6 +54,11 @@ export const MESSAGES = {
       `${load.requests.toLocaleString("en-US")} requests a month of ${load.input_tokens.toLocaleString("en-US")} input ` +
       `and ${load.output_tokens.toLocaleString("en-US")} output tokens`,
     suggestion: (name, id) => `Consider adding a model from another provider, for example ${name} (${id}).`,
+    nothingToDo: "In service; nothing to do.",
+    noChanges: "No recorded changes in that range.",
+    noHistory:
+      "This copy of the catalog carries no change history, so only the current state is reported. Refresh it to see what changed.",
+    badDate: (value) => `--since takes a date as YYYY-MM-DD, not "${value}".`,
   },
   zh: {
     colon: "：",
@@ -86,6 +94,9 @@ export const MESSAGES = {
       moving: "换过去会变的",
       notice: "厂商公告",
       config: "配置",
+      orders: "同一组模型在三种取向下的顺序（* 是当前用的）",
+      newModels: "你在用的厂商新发布的模型",
+      unknownModel: "目录里没有",
       page: "页面",
       primary: "首选",
       perMonth: "/ 月",
@@ -97,6 +108,10 @@ export const MESSAGES = {
       `每月 ${load.requests.toLocaleString("en-US")} 次请求，每次输入 ${load.input_tokens.toLocaleString("en-US")}、` +
       `输出 ${load.output_tokens.toLocaleString("en-US")} tokens`,
     suggestion: (name, id) => `可以加入其他厂商的模型，例如 ${name}（${id}）。`,
+    nothingToDo: "在售，没有需要处理的事。",
+    noChanges: "这个范围内没有记录到变更。",
+    noHistory: "这份目录副本不带变更记录，所以只能报告当前状态。刷新后可以看到变化。",
+    badDate: (value) => `--since 需要 YYYY-MM-DD 格式的日期，不是「${value}」。`,
   },
 };
 

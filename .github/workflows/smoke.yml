@@ -58,6 +58,12 @@ jobs:
           first=$(npx -y "$PACKAGE" decide --strength coding --priority quality --json | jq -r '.pick.id')
           second=$(npx -y "$PACKAGE" decide --strength coding --priority budget --json | jq -r '.pick.id')
           npx -y "$PACKAGE" route "$first" "$second" "$leaving" --strength coding --export litellm --json | jq -e '.primary.id != null and (.export.content | contains("model_list"))'
+          npx -y "$PACKAGE" route "$first" "$second" --same-endpoint --json | jq -e '.orders.quality != null and (.warnings | map(.code) | index("single_endpoint")) != null'
+          npx -y "$PACKAGE" brief "$first" "$leaving" not-a-model --json | jq -e '.attention == true and (.items | length) == 3 and (.items[0].findings != null)'
+          npx -y "$PACKAGE" changes --json | jq -e '.data != null'
+          npx -y "$PACKAGE" doctor --base-url https://gateway.example/v1 "$first" "$second" | grep -q "Nothing was sent"
+          printf 'model,input_tokens,output_tokens,requests\n%s,3000000,1000000,1000\n' "$first" > usage.csv
+          npx -y "$PACKAGE" savings usage.csv --json | jq -e '.totals.monthly_usd > 0'
           mkdir sample && printf 'MODEL = "%s"\n' "$leaving" > sample/config.py
           if npx -y "$PACKAGE" scan sample --fail-on deprecated; then echo "scan should have failed" && exit 1; fi
       - name: Start the MCP server and list its tools

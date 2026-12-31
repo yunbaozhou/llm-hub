@@ -470,6 +470,8 @@ def route(
     constraints: dict[str, Any] | None = None,
     workload: dict[str, Any] | None = None,
     diversify: bool = True,
+    endpoints: dict[str, str] | None = None,
+    observed: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Order the caller's own models: which to use first, which to fall back to.
 
@@ -480,6 +482,14 @@ def route(
     left, so one provider's outage does not take out two steps in a row. Deprecated
     models go last. Unknown ids, retired models and models that fail a hard
     constraint are returned in ``excluded`` with the reason.
+
+    ``endpoints`` says which address each model is called through (the caller's id to a
+    label, such as the name of a gateway). A step then prefers to change endpoint as
+    well as provider, and models that all share one endpoint get a warning: a fallback
+    behind the same gateway does not survive that gateway failing. ``observed`` carries
+    what the caller measured (``{"ok": false}`` for a model that did not answer): such a
+    model is left out. Every step says where the rule alone would put it (``rank``) and
+    why it stands where it does (``why``); ``orders`` gives the order under each priority.
     """
     priority = priority if priority in PRIORITIES else "balanced"
     constraints = constraints or {}
@@ -497,6 +507,9 @@ def route(
         "warnings": [],
         "suggestion": None,
     }
+    result["orders"] = {}
+    places = {str(key).lower(): value for key, value in (endpoints or {}).items()}
+    measured = {str(key).lower(): value for key, value in (observed or {}).items()}
     current: list[dict[str, Any]] = []
     leaving: list[dict[str, Any]] = []
     seen: set[str] = set()
@@ -508,6 +521,17 @@ def route(
         if model["slug"] in seen:
             continue
         seen.add(model["slug"])
+        seen_live = measured.get(identifier.lower())
+        if seen_live is not None and seen_live.get("ok") is False:
+            result["excluded"].append(
+                {
+                    "query": identifier,
+                    "reason": "unreachable",
+                    "model": brief(model),
+                    "detail": seen_live.get("error"),
+                }
+            )
+            continue
         if model["status"] not in CALLABLE:
             result["excluded"].append(
                 {
@@ -536,6 +560,8 @@ def route(
             "weight": weight_of(matched),
             "cost": estimate_cost(model, load, today),
             "query": identifier,
+            "endpoint": places.get(identifier.lower()),
+            "observed": seen_live,
         }
         cap = constraints.get("max_monthly_usd")
         if cap is not None and (_usd(entry) is None or _usd(entry) > cap):
@@ -550,22 +576,26 @@ def route(
             continue
         (current if model["status"] in SUGGESTABLE else leaving).append(entry)
 
-    chain: list[dict[str, Any]] = []
-    if current:
-        ordered, lower = _order(current, wanted, priority, result)
-        chain = ordered + lower
-        if diversify:
-            chain = _alternate_providers(chain)
-    elif leaving:
-        result["reasons"].append({"code": "only_deprecated"})
-    chain += sorted(leaving, key=_by_quality)
+    chain, ruled, lower, spread = _chain(current, leaving, wanted, priority, diversify, result)
     if not chain:
         result["reasons"] = [{"code": "no_candidates"}]
         return result
+    # The same models under each priority, so a caller can see what the choice changes.
+    for other in PRIORITIES:
+        scratch: dict[str, Any] = {"reasons": []}
+        order = (
+            chain
+            if other == priority
+            else _chain(current, leaving, wanted, other, diversify, scratch)[0]
+        )
+        result["orders"][other] = [entry["query"] for entry in order]
 
+    rank = {id(entry): place for place, entry in enumerate(ruled, start=1)}
+    best = max((len(entry["matched"]) for entry in current), default=0)
     steps = []
     for position, entry in enumerate(chain):
         model = entry["model"]
+        before = chain[position - 1] if position else None
         flags = []
         if wanted and not entry["matched"]:
             flags.append("no_evidence")
@@ -573,24 +603,56 @@ def route(
             flags.append("deprecated")
         elif model["fresh"] == "stale":
             flags.append("unverified")
-        if position and chain[position - 1]["model"]["provider"] == model["provider"]:
+        if before and before["model"]["provider"] == model["provider"]:
             flags.append("same_provider")
+        if before and entry["endpoint"] and before["endpoint"] == entry["endpoint"]:
+            flags.append("same_endpoint")
+
+        # Where the rule alone puts it, and what moved it from there.
+        place = rank[id(entry)]
+        why: list[dict[str, Any]] = []
+        # The flags already say "no evidence" and "deprecated, so last": only partial
+        # coverage needs its own sentence.
+        if entry["matched"] and any(entry is item for item in lower):
+            why.append({"code": "less_coverage", "matched": len(entry["matched"]), "best": best})
+        if place == position + 1:
+            why.append({"code": "rule_first" if position == 0 else "rule_order", "rank": place})
+        elif place > position + 1:
+            passed = [item["query"] for item in chain[position + 1 :] if rank[id(item)] < place]
+            why.append(
+                {
+                    "code": "moved_up",
+                    "rank": place,
+                    "for": spread.get(id(entry), "provider"),
+                    "past": passed,
+                }
+            )
+        else:
+            why.append({"code": "moved_back", "rank": place})
         steps.append(
             {
                 **_entry(entry),
                 "query": entry["query"],
                 "flags": flags,
                 "retires": model.get("retires"),
+                "endpoint": entry["endpoint"],
+                "observed": entry["observed"],
+                "rank": place,
+                "why": why,
             }
         )
     result["primary"] = steps[0]
     result["fallbacks"] = steps[1:]
 
     providers = {entry["model"]["provider"] for entry in chain}
+    shared = {entry["endpoint"] for entry in chain}
     if len(chain) == 1:
         result["warnings"].append({"code": "no_fallback"})
     elif len(providers) == 1:
         result["warnings"].append({"code": "single_provider"})
+    if len(chain) > 1 and len(shared) == 1 and None not in shared:
+        # Changing provider behind one gateway does not survive the gateway failing.
+        result["warnings"].append({"code": "single_endpoint", "endpoint": chain[0]["endpoint"]})
     if len(providers) == 1:
         # Name the best model from another provider, so the gap is actionable.
         others = [item["slug"] for item in models if item["provider"] in providers]
@@ -606,16 +668,64 @@ def route(
     return result
 
 
-def _alternate_providers(chain: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Keep the order, but make each step change provider while another one is left."""
+def _chain(
+    current: list[dict[str, Any]],
+    leaving: list[dict[str, Any]],
+    wanted: list[str],
+    priority: str,
+    diversify: bool,
+    result: dict[str, Any],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], dict[int, str]]:
+    """The fallback chain, the same models in rule order, those with less coverage, and
+    for each model that was moved forward what it was moved for."""
+    ruled: list[dict[str, Any]] = []
+    lower: list[dict[str, Any]] = []
+    chain: list[dict[str, Any]] = []
+    spread: dict[int, str] = {}
+    if current:
+        ordered, lower = _order(current, wanted, priority, result)
+        chain = ruled = ordered + lower
+        if diversify:
+            chain, spread = _alternate_providers(ruled)
+    elif leaving:
+        result["reasons"].append({"code": "only_deprecated"})
+    last = sorted(leaving, key=_by_quality)
+    return chain + last, ruled + last, lower, spread
+
+
+def _alternate_providers(
+    chain: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], dict[int, str]]:
+    """Keep the order, but make each step change its failure domain while one is left:
+    another endpoint and provider if possible, else another endpoint, else another
+    provider. Without endpoints this is a change of provider."""
     result = chain[:1]
     rest = chain[1:]
+    moved: dict[int, str] = {}
     while rest:
-        last = result[-1]["model"]["provider"]
-        following = next((entry for entry in rest if entry["model"]["provider"] != last), rest[0])
+        last = result[-1]
+
+        def elsewhere(entry: dict[str, Any], last: dict[str, Any] = last) -> bool:
+            return entry["endpoint"] != last["endpoint"]
+
+        def another(entry: dict[str, Any], last: dict[str, Any] = last) -> bool:
+            return entry["model"]["provider"] != last["model"]["provider"]
+
+        following, spread = rest[0], None
+        for test, name in (
+            (lambda entry: elsewhere(entry) and another(entry), "endpoint"),
+            (elsewhere, "endpoint"),
+            (another, "provider"),
+        ):
+            found = next((entry for entry in rest if test(entry)), None)
+            if found is not None:
+                following, spread = found, name
+                break
+        if following is not rest[0] and spread:
+            moved[id(following)] = spread
         result.append(following)
         rest = _without(rest, [following])
-    return result
+    return result, moved
 
 
 def resolve_slugs(models: list[dict[str, Any]], identifiers: list[str]) -> list[str]:
@@ -737,6 +847,188 @@ def check(models: list[dict[str, Any]], identifier: str, today: str) -> dict[str
         if verdict != "current" and target is not None
         else None,
     }
+
+
+# A cheaper model is worth naming when it saves at least this share of the bill.
+CHEAPER_SHARE = 0.8
+# A successor may cost this much more than the model it follows and still be named.
+SUCCESSOR_PRICE = 1.1
+REVIEW_WARNINGS = ("status_changed", "retirement_set", "model_removed")
+
+
+def review(
+    models: list[dict[str, Any]],
+    identifiers: list[str],
+    today: str,
+    changes: list[dict[str, Any]] | None = None,
+    since: str | None = None,
+) -> dict[str, Any]:
+    """What a caller should know about the models it uses, and nothing about the others.
+
+    For each id: whether it still works and until when (the verdict of ``check``); what
+    changed on its record since ``since`` (events from the change history: price, status,
+    retirement date, replacement, context); and, for a model in service that has an
+    independent index, whether the same provider has a later model that scores higher at
+    about the same price, or another model scores at least as high for a fifth less.
+    ``new_models`` lists what the providers in use released since ``since``. A finding
+    with tone ``warn`` needs action; ``attention`` says whether any does.
+    """
+    start = str(since or "")[:10]
+    recent = [event for event in changes or [] if not start or str(event["date"]) >= start]
+    recent.sort(key=lambda event: (event["date"], event["id"]), reverse=True)
+    items: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    providers: set[str] = set()
+    for identifier in identifiers:
+        result = check(models, identifier, today)
+        if not result["found"]:
+            items.append(
+                {
+                    "query": identifier,
+                    "found": False,
+                    "verdict": "unknown",
+                    "model": None,
+                    "findings": [{"code": "unknown", "tone": "warn"}],
+                }
+            )
+            continue
+        model = resolve(models, identifier)
+        assert model is not None
+        if model["slug"] in seen:
+            continue
+        seen.add(model["slug"])
+        providers.add(model["provider"])
+        verdict = result["verdict"]
+        move = result["migration"]
+        target = {"replacement": move["to"], "basis": move["basis"]} if move else {}
+        findings: list[dict[str, Any]] = []
+        if verdict == "retired":
+            findings.append({"code": "retired", "tone": "warn", **target})
+        elif verdict == "deprecated":
+            findings.append(
+                {
+                    "code": "deprecated",
+                    "tone": "warn",
+                    "retires": result["retires"],
+                    "days_left": result["days_left"],
+                    **target,
+                }
+            )
+        elif verdict == "legacy":
+            findings.append({"code": "legacy", "tone": "info", **target})
+        elif verdict != "current":
+            findings.append({"code": verdict, "tone": "info", "verified": model.get("verified")})
+        if result["matched_by"] == "alias":
+            findings.append({"code": "alias", "tone": "info"})
+        for event in recent:
+            if event["model"]["slug"] == model["slug"] and event["type"] != "model_added":
+                findings.append(
+                    {
+                        "code": "changed",
+                        "tone": "warn" if event["type"] in REVIEW_WARNINGS else "info",
+                        "date": event["date"],
+                        "type": event["type"],
+                        "summary": event["summary"],
+                    }
+                )
+        if model["status"] in SUGGESTABLE:
+            findings += _better_options(models, model, today)
+        items.append(
+            {
+                "query": identifier,
+                "found": True,
+                "verdict": verdict,
+                "model": brief(model),
+                "retires": result["retires"],
+                "days_left": result["days_left"],
+                "findings": findings,
+            }
+        )
+
+    by_slug = {model["slug"]: model for model in models}
+    new_models = []
+    for event in recent:
+        added = by_slug.get(event["model"]["slug"])
+        if event["type"] == "model_added" and added and added["provider"] in providers:
+            if added["slug"] not in seen:
+                new_models.append(
+                    {"date": event["date"], "model": brief(added), "summary": event["summary"]}
+                )
+    warned = [
+        item for item in items if any(finding["tone"] == "warn" for finding in item["findings"])
+    ]
+    return {
+        "today": today,
+        "since": start or None,
+        "items": items,
+        "new_models": new_models,
+        "summary": {
+            "models": len(items),
+            "need_attention": len(warned),
+            "unknown": sum(1 for item in items if not item["found"]),
+        },
+        "attention": bool(warned),
+    }
+
+
+def _better_options(
+    models: list[dict[str, Any]], model: dict[str, Any], today: str
+) -> list[dict[str, Any]]:
+    """A later, stronger model from the same provider, and a clearly cheaper equal.
+    Both take every kind of input the model takes."""
+    own_cost = estimate_cost(model, REFERENCE_WORKLOAD, today)
+    if model.get("index") is None or own_cost is None or not own_cost["monthly_usd"]:
+        return []
+    bill = own_cost["monthly_usd"]
+    priced = []
+    for other in models:
+        if other["slug"] == model["slug"] or other["status"] not in SUGGESTABLE:
+            continue
+        # Never a model that cannot take a kind of input this one takes.
+        if not all(kind in (other.get("inputs") or []) for kind in model.get("inputs") or []):
+            continue
+        cost = estimate_cost(other, REFERENCE_WORKLOAD, today)
+        if other.get("index") is not None and cost is not None:
+            priced.append((other, cost["monthly_usd"]))
+
+    def finding(code: str, other: dict[str, Any], cost: float) -> dict[str, Any]:
+        return {
+            "code": code,
+            "tone": "info",
+            "model": brief(other),
+            "index": {"from": model["index"], "to": other["index"]},
+            "saving_percent": int((1 - cost / bill) * 100) if cost < bill else 0,
+        }
+
+    found = []
+    later = [
+        (other, cost)
+        for other, cost in priced
+        if other["provider"] == model["provider"]
+        and other.get("released")
+        and model.get("released")
+        and other["released"] > model["released"]
+        and other["index"] > model["index"]
+        and cost <= bill * SUCCESSOR_PRICE
+    ]
+    successor = min(
+        later, key=lambda pair: (-pair[0]["index"], pair[1], pair[0]["slug"]), default=None
+    )
+    if successor:
+        found.append(finding("successor", *successor))
+    cheaper = [
+        (other, cost)
+        for other, cost in priced
+        if other["index"] >= model["index"]
+        and cost <= bill * CHEAPER_SHARE
+        and not (successor and other["slug"] == successor[0]["slug"])
+    ]
+    peer = min(
+        cheaper, key=lambda pair: (pair[1], -pair[0]["index"], pair[0]["slug"]), default=None
+    )
+    if peer:
+        found.append(finding("cheaper_peer", *peer))
+    return found
 
 
 def migration(

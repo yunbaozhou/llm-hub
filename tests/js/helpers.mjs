@@ -129,8 +129,15 @@ export function fakeCatalog(today = TODAY, extra = []) {
       cost_notes: table(["tiered", "peak_pricing", "starting_price", "converted"]),
       verdicts: table(["current", "unverified", "deprecated", "retired", "unknown"]),
       route: {
-        flags: table(["no_evidence", "deprecated", "unverified", "same_provider"]),
-        excluded: table(["unknown", "retired", "constraint"], { constraint: " {unmet}" }),
+        flags: table(["no_evidence", "deprecated", "unverified", "same_provider", "same_endpoint"]),
+        excluded: table(["unknown", "retired", "constraint", "unreachable"], { constraint: " {unmet}", unreachable: "{detail}" }),
+        why: table(["rule_first", "rule_order", "moved_up", "moved_back", "less_coverage"], {
+          rule_order: " {rank}",
+          moved_up: " {rank} {spread} [{past}]",
+          moved_back: " {rank}",
+          less_coverage: " {matched}/{best}",
+        }),
+        spread: table(["provider", "endpoint"]),
         constraints: table([
           "min_context",
           "inputs",
@@ -142,7 +149,24 @@ export function fakeCatalog(today = TODAY, extra = []) {
           "only",
           "max_monthly_usd",
         ]),
-        warnings: table(["no_fallback", "single_provider"]),
+        warnings: table(["no_fallback", "single_provider", "single_endpoint"], { single_endpoint: " {endpoint}" }),
+      },
+      review: {
+        findings: table(
+          ["unknown", "retired", "deprecated", "deprecated_undated", "legacy", "announced", "unverified", "alias", "changed", "successor", "successor_cheaper", "cheaper_peer"],
+          {
+            retired: "{target}",
+            deprecated: " {retires} {days_left}{target}",
+            deprecated_undated: "{target}",
+            legacy: "{target}",
+            changed: " {date} {summary}",
+            successor: " {id} {to}>{from}",
+            successor_cheaper: " {id} {to}>{from} -{saving}%",
+            cheaper_peer: " {id} {to}>={from} -{saving}%",
+          }
+        ),
+        targets: table(["official", "same_provider", "catalog"], { official: " {id}", same_provider: " {id}", catalog: " {id}" }),
+        summary: table(["attention", "clear", "new_model"], { attention: " {need_attention}/{models}", clear: " {models}", new_model: " {date} {summary}" }),
       },
       cliffs: table(["size_above", "size_near", "date", "peak"], {
         size_above: " {at} x{input_factor}",
@@ -184,6 +208,7 @@ export function fakeCatalog(today = TODAY, extra = []) {
       inputs: table(["text", "image"]),
       features: table(["tool_calling"]),
     },
+    changes: [],
     reference_workload: { input_tokens: 3000, output_tokens: 1000, requests: 1000, cached_fraction: 0 },
     reference_rates: { USD: 1, CNY: 7 },
     models: [

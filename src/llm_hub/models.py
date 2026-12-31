@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from typing import Any
 from uuid import uuid4
 
 from sqlalchemy import (
@@ -478,4 +479,43 @@ class ApiUsage(Base):
     )
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     requests: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class CatalogSnapshot(Base):
+    """The catalog as last compared, so the service can tell what changed since."""
+
+    __tablename__ = "catalog_snapshots"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    document: Mapped[dict[str, Any]] = mapped_column(JSON)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class CatalogEvent(Base):
+    """One recorded change to a model: price, status, retirement date, replacement, context."""
+
+    __tablename__ = "catalog_events"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    date: Mapped[str] = mapped_column(String(10), index=True)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSON)
+
+
+class Watchlist(TimestampMixin, Base):
+    """The models a subscriber uses, and where to send word when something changes for them."""
+
+    __tablename__ = "watchlists"
+
+    subscription_id: Mapped[str] = mapped_column(
+        ForeignKey("subscriptions.id", ondelete="CASCADE"), primary_key=True
+    )
+    models: Mapped[list[str]] = mapped_column(JSON, default=list)
+    webhook_url: Mapped[str | None] = mapped_column(String(500))
+    webhook_secret: Mapped[str | None] = mapped_column(String(64))
+    email: Mapped[bool] = mapped_column(Boolean, default=False)
+    lang: Mapped[str] = mapped_column(String(2), default="en")
+    # What has been told already, so the same news is not sent twice.
+    told: Mapped[list[str]] = mapped_column(JSON, default=list)
+    last_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(Text)
 

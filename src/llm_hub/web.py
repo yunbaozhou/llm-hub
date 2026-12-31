@@ -17,7 +17,7 @@ from jinja2.runtime import Context
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from llm_hub.catalog import engine, exporters, history
+from llm_hub.catalog import engine, exporters, history, recorded
 from llm_hub.catalog.intel import MAX_COMPARE, IntelService
 from llm_hub.catalog.service import CatalogService
 from llm_hub.config import PACKAGE_ROOT, get_settings
@@ -304,6 +304,11 @@ def route_page(request: Request) -> HTMLResponse:
     )
 
 
+@router.get("/watch", response_class=HTMLResponse)
+def watch_page(request: Request) -> HTMLResponse:
+    return render(request, "watch.html")
+
+
 @router.get("/lifecycle", response_class=HTMLResponse)
 def lifecycle_page(request: Request, service: IntelService = Depends(intel)) -> HTMLResponse:
     document = service.catalog()
@@ -317,8 +322,13 @@ def lifecycle_page(request: Request, service: IntelService = Depends(intel)) -> 
     )
 
 
-def recorded_changes() -> tuple[list[dict[str, Any]], str]:
-    """Events from the file named by ``history_path``, and when that file was written."""
+def recorded_changes(session: Session | None = None) -> tuple[list[dict[str, Any]], str]:
+    """The change history and when it was written: on the service what it recorded itself,
+    on the static site the events in the file named by ``history_path``."""
+    if session is not None and not get_settings().static_site:
+        events = recorded.events(session)
+        if events:
+            return events, datetime.now(UTC).isoformat(timespec="seconds")
     path = get_settings().history_path
     try:
         text = Path(path).read_text(encoding="utf-8") if path else ""
@@ -330,7 +340,7 @@ def recorded_changes() -> tuple[list[dict[str, Any]], str]:
 
 @router.get("/changes", response_class=HTMLResponse)
 def changes_page(request: Request, session: Session = Depends(get_session)) -> HTMLResponse:
-    events, _ = recorded_changes()
+    events, _ = recorded_changes(session)
     profiles = select(ModelVersion.slug).where(ModelVersion.is_active.is_(True))
     return render(
         request,
@@ -346,8 +356,8 @@ def changes_page(request: Request, session: Session = Depends(get_session)) -> H
 
 
 @router.get("/feed.xml")
-def changes_feed() -> Response:
-    events, generated_at = recorded_changes()
+def changes_feed(session: Session = Depends(get_session)) -> Response:
+    events, generated_at = recorded_changes(session)
     site = get_settings().public_base_url.rstrip("/")
     return Response(history.atom_feed(events, site, generated_at), media_type=history.ATOM_TYPE)
 
@@ -567,6 +577,17 @@ def llms_txt(service: IntelService = Depends(intel)) -> str:
   and what moving to it changes (price, monthly cost, limits, inputs and features)
 - `npx -y github:yunbaozhou/llm-hub decide --task "<job>" --budget <usd per month>`
 - `npx -y github:yunbaozhou/llm-hub route <id> <id> ... --strength coding --export litellm`
+- `npx -y github:yunbaozhou/llm-hub brief <id> <id> ... --since <date>`: for the models you
+  use and nothing else, what needs action and what changed (price, status, retirement)
+- `npx -y github:yunbaozhou/llm-hub changes`: recent recorded changes to the catalog
+- `npx -y github:yunbaozhou/llm-hub doctor --base-url <url> --key-env <NAME> <id> ...`: test
+  the models you can call from your machine with your own key (availability, time to first
+  token, tool calls). Prints the requests and estimated cost first; sends only with `--run`.
+  `--out health.json` then `route --health health.json` orders them by what was measured.
+- `npx -y github:yunbaozhou/llm-hub savings usage.csv`: from a usage export, what the same
+  work would cost on a model that is no weaker on record
+- `route` takes `--same-endpoint` or `--endpoint label=id,id`: models behind one gateway are
+  not a fallback for that gateway
 - `npx -y github:yunbaozhou/llm-hub scan .`: deprecated and retired model ids in a codebase;
   also a GitHub Action (`uses: yunbaozhou/llm-hub@main`)
 - Every command takes `--json` and `--lang en|zh`.
@@ -579,8 +600,10 @@ def llms_txt(service: IntelService = Depends(intel)) -> str:
 - Remote (Streamable HTTP) when you run the service: {base}/mcp
 - Tools: decide_model, route_models, plan_agent_team, estimate_cost, check_model,
   list_lifecycle, recommend_models, get_model, compare_models, search_models,
-  list_strengths, list_changes (the npx server has all but recommend_models,
-  compare_models and list_changes)
+  list_strengths, list_changes, review_models (the npx server has all but
+  recommend_models and compare_models, and adds estimate_savings)
+- review_models: pass every model id you rely on; returns what needs action and what changed
+  for them since a date. Run it periodically.
 - route_models is for a fixed set of models (your keys, your gateway): it returns which to
   call first and the order to fall back in, and never picks outside the list. Pass `export`
   to get the order as gateway configuration.
@@ -671,6 +694,12 @@ def _service_index(base: str, dimensions: str, roles: str, keyed: bool) -> str:
 - `GET {base}/v1/lifecycle`: deprecated and retired models
 - `GET {base}/v1/models/<id>/profile`, `GET {base}/v1/comparisons?models=a,b`,
   `GET {base}/v1/models?strength=coding`, `GET {base}/v1/strengths`, `GET {base}/v1/changes`
+- `GET {base}/v1/briefing?models=id,id,...&since=YYYY-MM-DD`: for the models you use and
+  nothing else, what needs action and what changed (price, status, retirement, replacement,
+  a later or cheaper model that is no weaker)
+- `PUT {base}/v1/watchlist` with `{{"models": [...], "webhook_url": "https://..."}}`: save
+  that list; a briefing is sent to the webhook (signed) or by email when there is news
+- `GET {base}/v1/routes` also takes `endpoint=label=id,id` and `unreachable=id,id`
 - `GET {base}/v1/catalog`: the whole catalog as one document
 - OpenAPI: {base}/v1/openapi.json
 
@@ -678,8 +707,8 @@ def _service_index(base: str, dimensions: str, roles: str, keyed: bool) -> str:
 
 - Streamable HTTP: {base}/mcp{" (send the same `X-API-Key` header)" if keyed else ""}
 - Tools: decide_model, route_models, plan_agent_team, estimate_cost, check_model,
-  list_lifecycle, recommend_models, get_model, compare_models, search_models,
-  list_strengths, list_changes
+  review_models, list_lifecycle, recommend_models, get_model, compare_models,
+  search_models, list_strengths, list_changes
 
 ## Command line (Node 20 or later)
 
@@ -687,7 +716,12 @@ def _service_index(base: str, dimensions: str, roles: str, keyed: bool) -> str:
     npx -y github:yunbaozhou/llm-hub check <model-id>
     npx -y github:yunbaozhou/llm-hub decide --task "<job>" --budget <usd per month>
     npx -y github:yunbaozhou/llm-hub route <id> <id> ... --strength coding --export litellm
+    npx -y github:yunbaozhou/llm-hub brief <id> <id> ... --since <YYYY-MM-DD>
+    npx -y github:yunbaozhou/llm-hub doctor --base-url <url> --key-env <NAME> <id> ...
+    npx -y github:yunbaozhou/llm-hub savings usage.csv
     npx -y github:yunbaozhou/llm-hub mcp
+
+`doctor` and `savings` run on your machine: the key and the usage file stay there.
 
 ## How answers are decided
 

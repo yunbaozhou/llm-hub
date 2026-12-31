@@ -608,7 +608,8 @@ def test_changes_page_and_feed_read_the_configured_file(
     empty = client.get("/changes")
     assert empty.status_code == 200
     assert "<h1>变更</h1>" in empty.text and "<title>变更 ·" in empty.text
-    assert "GET /v1/changes" in empty.text and "LLM_HUB_HISTORY_PATH" in empty.text
+    # Nothing recorded yet: the page says how the service records and how to start from a file.
+    assert "还没有记录到变更" in empty.text and "LLM_HUB_HISTORY_PATH" in empty.text
     assert "<table" not in empty.text
     feed = client.get("/feed.xml")
     assert feed.headers["content-type"] == "application/atom+xml"
@@ -624,7 +625,7 @@ def test_changes_page_and_feed_read_the_configured_file(
     monkeypatch.setattr(settings, "history_path", str(path))
 
     page = client.get("/changes").text
-    assert "GET /v1/changes" not in page
+    assert "还没有记录到变更" not in page
     assert page.count('<tr id="c-') == 3 and page.count('class="day"') == 2
     assert page.index("2026-12-20") < page.index("2026-12-01")
     assert f'href="/models/{known["slug"]}"' in page and known["name"] in page

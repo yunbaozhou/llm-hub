@@ -109,5 +109,64 @@
     return lines;
   }
 
-  return { number, money, rate, cliffMessages, migrationLines };
+  const separator = (lang) => (lang === "zh" ? "、" : ", ");
+
+  // Why a step of engine.route stands where it does, one sentence per reason.
+  function routeWhy(step, texts, lang) {
+    const table = texts.route;
+    return (step.why || []).map((reason) =>
+      fill(table.why[reason.code][lang], {
+        ...reason,
+        spread: "for" in reason ? table.spread[reason.for][lang] : "",
+        past: (reason.past || []).join(separator(lang)),
+      })
+    );
+  }
+
+  function routeWarning(warning, texts, lang) {
+    return fill(texts.route.warnings[warning.code][lang], warning);
+  }
+
+  // Why a model was left out of a route.
+  function routeExcluded(item, texts, lang) {
+    const table = texts.route;
+    const detail = item.detail;
+    return fill(table.excluded[item.reason][lang], {
+      unmet: (item.unmet || []).map((name) => table.constraints[name][lang]).join(separator(lang)),
+      detail: detail ? (lang === "zh" ? `（${detail}）` : ` (${detail})`) : "",
+    });
+  }
+
+  // Render engine.review as a headline, lines per model and a list of new models.
+  function reviewLines(result, texts, lang) {
+    const table = texts.review;
+    const sentence = (finding) => {
+      let code = finding.code;
+      let values = {};
+      if (["retired", "deprecated", "legacy"].includes(code)) {
+        const target = finding.replacement;
+        values = { target: target ? fill(table.targets[finding.basis][lang], target) : "", retires: finding.retires ?? null, days_left: finding.days_left ?? null };
+        if (code === "deprecated" && !finding.retires) code = "deprecated_undated";
+      } else if (code === "changed") {
+        values = { date: finding.date, summary: finding.summary[lang] };
+      } else if (code === "successor" || code === "cheaper_peer") {
+        values = { ...finding.model, from: number(finding.index.from), to: number(finding.index.to), saving: finding.saving_percent };
+        if (code === "successor" && finding.saving_percent > 0) code = "successor_cheaper";
+      } else {
+        values = { verified: finding.verified || "" };
+      }
+      return fill(table.findings[code][lang], values);
+    };
+    return {
+      headline: fill(table.summary[result.attention ? "attention" : "clear"][lang], result.summary),
+      items: result.items.map((item) => ({
+        query: item.query,
+        name: item.model ? item.model.name : item.query,
+        lines: item.findings.map((finding) => ({ code: finding.code, tone: finding.tone, text: sentence(finding) })),
+      })),
+      new_models: result.new_models.map((entry) => fill(table.summary.new_model[lang], { date: entry.date, summary: entry.summary[lang] })),
+    };
+  }
+
+  return { number, money, rate, cliffMessages, migrationLines, routeWhy, routeWarning, routeExcluded, reviewLines };
 });

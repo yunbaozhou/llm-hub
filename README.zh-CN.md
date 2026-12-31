@@ -115,6 +115,12 @@ npx -y github:yunbaozhou/llm-hub check gpt-4.1 --lang zh     # 这个 ID 还能�
 npx -y github:yunbaozhou/llm-hub decide --task "重构大型代码库" --budget 50 --lang zh
 npx -y github:yunbaozhou/llm-hub route claude-sonnet-5-6 gpt-6.2-sol gemini-helium --strength coding --export litellm
 npx -y github:yunbaozhou/llm-hub scan .                      # 找出代码里已废弃或已下线的模型 ID
+
+# 照看已经在用的模型
+npx -y github:yunbaozhou/llm-hub brief gpt-4.1 claude-sonnet-5-6 --since 2026-12-01   # 有什么要处理、变了什么
+npx -y github:yunbaozhou/llm-hub doctor --base-url https://gateway.example/v1 --key-env GATEWAY_KEY gpt-6.2-sol glm-5.3
+npx -y github:yunbaozhou/llm-hub route gpt-6.2-sol glm-5.3 --same-endpoint            # 同一个网关是同一个故障点
+npx -y github:yunbaozhou/llm-hub savings usage.csv                                    # 按真实用量算能省多少
 ```
 
 每个命令都支持 `--json` 和 `--lang zh`。扫描器也是一个 GitHub Action，发现已下线的 ID 就让检查失败（详见 [`bin/README.md`](bin/README.md)）：
@@ -200,8 +206,10 @@ https://yunbaozhou.github.io/llm-hub/static/engine.js          决策引擎，�
 | `search_models` | 按名称、API ID、厂商或长处查找 |
 | `list_strengths` | 长处维度、依据类型和基准的定义 |
 | `list_changes` | 最近的目录变更 |
+| `review_models` | 在用的模型：哪些要处理、某天之后变了什么、有没有更新或更便宜又不更弱的型号 |
+| `estimate_savings` | 按各模型的真实用量，算换到有同等依据的模型后的成本（只在 npx 版里） |
 
-所有工具只读，接受 `lang`（`en` 或 `zh`）。npx 版提供其中 9 个（没有 `recommend_models`、`compare_models`、`list_changes`）。另有资源 `llmhub://strengths`、`llmhub://models/{model}` 和提示模板 `choose_model`。
+所有工具只读，接受 `lang`（`en` 或 `zh`）。npx 版没有 `recommend_models` 和 `compare_models`。另有资源 `llmhub://strengths`、`llmhub://models/{model}` 和提示模板 `choose_model`。
 
 ## REST 接口
 
@@ -270,6 +278,15 @@ curl "http://127.0.0.1:8000/v1/comparisons?models=gpt-6.2-sol,grok-4.7&lang=zh"
 | `LLM_HUB_CURSOR_SECRET` | 签名分页游标 |
 
 生产环境需设置 `LLM_HUB_ENVIRONMENT=production`，使用随机游标密钥，替换开发凭据。请勿把密钥提交到仓库。
+
+### 照看已经在用的模型
+
+- **`brief`**（页面 `/watch`，接口 `GET /v1/briefing`，MCP 工具 `review_models`）：传入在用的模型 ID，只报告和它们有关的事——废弃和下线的日期与替代型号、某天之后记录到的价格和状态变化、同厂商分数更高且价格相近的新型号、分数不低且便宜两成以上的型号、在用厂商新发布的模型。
+- **`doctor`**：在你的机器上用你自己的密钥实测——能不能通、首字多快、能否调用工具。默认只列出将发送的请求和估算费用，加 `--run` 才发送；密钥从环境变量读取，不会打印或保存。共用一个接口地址的模型会被指出，`route --health` 可以直接使用这份报告。
+- **`route`**：说明每个模型按规则本来排第几、是什么让它换了位置（回退要换厂商；告诉它哪些模型共用接口地址时，也要换地址），并列出三种取向下的顺序。
+- **`savings`**：读取导出的用量，算同样的工作换到有同等依据的模型要花多少。比较的是依据和公开价格，候选模型在你的任务上是否一样好，需要你自己验证。
+
+`doctor` 和 `savings` 完全在本机运行。
 
 ### 网页免费，API 与 MCP 按年订阅
 

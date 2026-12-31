@@ -56,7 +56,7 @@
 </section>
 {% else %}
 <section aria-label="{{ t("变更记录") }}">
-  <div class="empty"><h3>{{ t("这个服务没有配置变更记录") }}</h3><p>{{ t("变更记录是静态站点构建时生成的文件。把一份 {file}（例如 {example}）的本地路径写进环境变量 {variable}，这里就会列出其中的记录。数据库里逐字段的增量变更，可以直接调用 {endpoint}。", file=code("changes.json"), example=code(public_site ~ "/api/changes.json"), variable=code("LLM_HUB_HISTORY_PATH"), endpoint=code("GET /v1/changes")) }}</p></div>
+  <div class="empty"><h3>{{ t("还没有记录到变更") }}</h3><p>{{ t("这个服务每次启动和每天检查时，会把目录和上一次比较：发现模型新增、移除、状态变化、公布下线日期或替代、调价、调整上下文窗口，就在这里留下一条。要从已有的记录开始，把一份 {file} 的本地路径写进环境变量 {variable}。", file=code("changes.json"), variable=code("LLM_HUB_HISTORY_PATH")) }}</p></div>
 </section>
 {% endif %}
 {% endblock %}

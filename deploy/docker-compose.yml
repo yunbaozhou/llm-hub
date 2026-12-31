@@ -35,6 +35,8 @@ services:
       LLM_HUB_ADMIN_API_KEY: ${LLM_HUB_ADMIN_API_KEY:-}
       LLM_HUB_SUBSCRIPTION_PRICE: ${LLM_HUB_SUBSCRIPTION_PRICE:-}
       LLM_HUB_SUBSCRIPTION_CONTACT: ${LLM_HUB_SUBSCRIPTION_CONTACT:-}
+      LLM_HUB_SMTP_URL: ${LLM_HUB_SMTP_URL:-}
+      LLM_HUB_MAIL_FROM: ${LLM_HUB_MAIL_FROM:-}
       LLM_HUB_RATE_LIMIT_PER_MINUTE: ${LLM_HUB_RATE_LIMIT_PER_MINUTE:-120}
       LLM_HUB_WEB_RATE_LIMIT_PER_MINUTE: ${LLM_HUB_WEB_RATE_LIMIT_PER_MINUTE:-120}
     expose:
@@ -42,6 +44,22 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+  # Once a day: record what changed in the catalog and send watchlist briefings that have news.
+  notifier:
+    build: ..
+    restart: unless-stopped
+    command: ["sh", "-c", "while true; do llm-hub notify; sleep 86400; done"]
+    environment:
+      LLM_HUB_ENVIRONMENT: production
+      LLM_HUB_DATABASE_URL: postgresql+psycopg://llm_hub:${POSTGRES_PASSWORD}@postgres:5432/llm_hub
+      LLM_HUB_PUBLIC_BASE_URL: https://${LLM_HUB_DOMAIN}
+      LLM_HUB_CURSOR_SECRET: ${LLM_HUB_CURSOR_SECRET}
+      LLM_HUB_SMTP_URL: ${LLM_HUB_SMTP_URL:-}
+      LLM_HUB_MAIL_FROM: ${LLM_HUB_MAIL_FROM:-}
+    depends_on:
+      api:
+        condition: service_started
 
   caddy:
     image: caddy:2-alpine

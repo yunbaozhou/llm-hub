@@ -19,6 +19,10 @@ const INSTRUCTIONS = `LLM Hub decides which large language model to use, with ev
   order to fall back in. Never picks outside your list.
 - plan_agent_team: a model per role of a multi-agent system (pass \`models\` to use only
   the ones you have).
+- review_models: every model id you rely on, at once: what needs action, what changed for
+  them since a date, and whether something clearly better exists. Run it periodically.
+- list_changes: what changed in the catalog lately (new models, prices, retirements).
+- estimate_savings: from real usage per model, what a model that is no weaker on record would cost.
 - check_model: before calling a model id you were given, is it still valid?
 - list_lifecycle: every deprecated and retired model, to audit a list of ids.
 - estimate_cost: what a workload costs on each model.
@@ -97,6 +101,9 @@ function definitions(defaultLang) {
         "organisation approved) and you need to know which to call first and which to fall back to. Returns `primary`, " +
         "ordered `fallbacks` with the reason for each position, `excluded` (unknown ids, retired models, models failing " +
         "a hard requirement), warnings such as a single-provider chain, and a `routing` block that echoes your own ids. " +
+        "Each step has `rank` (its place by the rule alone) and `placement` (what moved it, such as changing provider), " +
+        "and `orders` gives the same models under quality, balanced and budget. Pass `endpoints` when several models " +
+        "share one gateway or base URL: a fallback behind the same endpoint does not survive that endpoint failing. " +
         "It never picks a model outside the list; use decide_model to choose from the whole catalog.",
       shape: {
         models: z
@@ -116,6 +123,13 @@ function definitions(defaultLang) {
         output_tokens: p.output_tokens,
         requests_per_month: p.requests_per_month,
         diversify: flag("Make each fallback step change provider while another provider is left (default true)."),
+        endpoints: z
+          .record(z.string(), z.array(z.string()))
+          .nullish()
+          .describe(
+            "Which address the models are called through: a label mapped to the ids behind it, e.g. {\"gateway\": [\"gpt-6.2-sol\", \"glm-5.3\"]}."
+          ),
+        unreachable: list("Ids that did not answer when you tested them: left out of the order."),
         export: z
           .enum(Object.keys(exporters.TARGETS))
           .nullish()
@@ -177,6 +191,65 @@ function definitions(defaultLang) {
         "the move changes (`migration`: price, monthly cost, limits, inputs and features lost or gained).",
       shape: { model: p.model, lang: p.lang },
       run: tools.checkModel,
+    },
+    {
+      name: "review_models",
+      title: "Review the models you use",
+      description:
+        "Use to keep a model configuration healthy: pass every model id the user or agent relies on and get, for those " +
+        "models only, which are deprecated or retired and when, what changed on their records since `since` (price, " +
+        "status, retirement date, replacement), whether the same provider has a later, stronger model at about the same " +
+        "price, whether an equally strong model costs a fifth less, and what the providers in use released. `attention` " +
+        "is true when something needs action. Run it periodically, passing the date of the previous run as `since`.",
+      shape: {
+        models: z.array(z.string()).min(1).max(100).describe("Ids of the models in use, in any spelling."),
+        since: text("Only changes on or after this date (YYYY-MM-DD)."),
+        lang: p.lang,
+      },
+      run: tools.reviewModels,
+    },
+    {
+      name: "list_changes",
+      title: "List recent changes",
+      description:
+        "Use to answer what is new: recent recorded changes to the catalog, newest first (models added or removed, " +
+        "status changes, retirement dates and replacements announced, price and context changes). Pass `models` to see " +
+        "only changes to those models, and `since` for a starting date.",
+      shape: {
+        models: list("Only changes to these model ids."),
+        since: text("Only changes on or after this date (YYYY-MM-DD)."),
+        limit: z.number().int().min(1).max(100).nullish().default(20).describe("Maximum number of changes."),
+        lang: p.lang,
+      },
+      run: tools.listChanges,
+    },
+    {
+      name: "estimate_savings",
+      title: "Savings from real usage",
+      description:
+        "Use with real usage per model (totals over a period): returns what that usage costs a month at list price and, " +
+        "per model, the cheapest model that is no weaker on record (takes the same inputs, scores at least as high on " +
+        "the independent index and, when `strengths` are named, has evidence at least as strong for each) when it saves " +
+        "at least a tenth. This compares evidence and list prices; it does not show the candidate does the work as well.",
+      shape: {
+        usage: z
+          .array(
+            z.object({
+              model: z.string(),
+              input_tokens: z.number().min(0),
+              output_tokens: z.number().min(0),
+              cached_tokens: z.number().min(0).nullish(),
+              requests: z.number().min(0).nullish(),
+            })
+          )
+          .min(1)
+          .max(200)
+          .describe("Totals per model over the period: tokens in and out, and the number of requests."),
+        days: z.number().positive().nullish().default(30).describe("Days the totals cover."),
+        strengths: p.strengths,
+        lang: p.lang,
+      },
+      run: tools.estimateSavings,
     },
     {
       name: "list_lifecycle",

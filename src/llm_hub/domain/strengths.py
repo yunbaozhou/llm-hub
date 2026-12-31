@@ -1105,6 +1105,89 @@ AGENT_ROLES: dict[str, AgentRole] = {
 
 
 # Texts for ``engine.route``: ordering the caller's own list of models.
+# Sentences for ``engine.review``: what a caller should know about its own models.
+REVIEW_TEXT: dict[str, dict[str, dict[str, str]]] = {
+    "findings": {
+        "unknown": {
+            "en": "Not in the catalog: check the spelling, or it may not be recorded yet.",
+            "zh": "目录里没有这个模型：检查拼写，或者它还没被收录。",
+        },
+        "retired": {
+            "en": "Retired: calls to it fail.{target}",
+            "zh": "已下线，调用会失败。{target}",
+        },
+        "deprecated": {
+            "en": "Deprecated: it shuts down on {retires}, in {days_left} days.{target}",
+            "zh": "已被废弃：{retires} 下线，还有 {days_left} 天。{target}",
+        },
+        "deprecated_undated": {
+            "en": "Deprecated: no shutdown date has been published.{target}",
+            "zh": "已被废弃，下线日期还没有公布。{target}",
+        },
+        "legacy": {
+            "en": "Listed as legacy by its provider; it still answers.{target}",
+            "zh": "厂商已把它列为旧版，目前还能调用。{target}",
+        },
+        "announced": {
+            "en": "Announced, not yet available to call.",
+            "zh": "已公布，还不能调用。",
+        },
+        "unverified": {
+            "en": "Its record was last verified on {verified}, over a year ago.",
+            "zh": "记录最后核验于 {verified}，已超过一年。",
+        },
+        "alias": {
+            "en": "This id is an alias: its provider can point it at another version.",
+            "zh": "这个 ID 是别名，厂商可以把它改指向另一个版本。",
+        },
+        "changed": {"en": "{date}: {summary}", "zh": "{date}：{summary}"},
+        "successor": {
+            "en": "The same provider has the later {name} ({id}): index {to} against {from}, "
+            "at about the same price.",
+            "zh": "同厂商有更新的 {name}（{id}）：独立能力指数 {to}，这个是 {from}，价格相近。",
+        },
+        "successor_cheaper": {
+            "en": "The same provider has the later {name} ({id}): index {to} against {from}, "
+            "and {saving}% cheaper for the reference workload.",
+            "zh": "同厂商有更新的 {name}（{id}）：独立能力指数 {to}，这个是 {from}，"
+            "按参考用量便宜 {saving}%。",
+        },
+        "cheaper_peer": {
+            "en": "{name} ({id}) takes the same kinds of input, scores at least as high on the "
+            "independent index ({to} against {from}) and is {saving}% cheaper for the "
+            "reference workload.",
+            "zh": "{name}（{id}）支持同样的输入类型，独立能力指数不低于它（{to} 对 {from}），"
+            "按参考用量便宜 {saving}%。",
+        },
+    },
+    # Appended to a finding about a model that is leaving: where to move.
+    "targets": {
+        "official": {
+            "en": " Its provider names {name} ({id}) as the replacement.",
+            "zh": "官方指定的替代是 {name}（{id}）。",
+        },
+        "same_provider": {
+            "en": " The same provider's current model for this work is {name} ({id}).",
+            "zh": "同厂商在售的对应型号是 {name}（{id}）。",
+        },
+        "catalog": {
+            "en": " The closest model in the catalog is {name} ({id}).",
+            "zh": "目录里最接近的是 {name}（{id}）。",
+        },
+    },
+    "summary": {
+        "attention": {
+            "en": "{models} models checked: {need_attention} need action.",
+            "zh": "查了 {models} 个模型，{need_attention} 个需要处理。",
+        },
+        "clear": {
+            "en": "{models} models checked: none needs action.",
+            "zh": "查了 {models} 个模型，目前都不需要处理。",
+        },
+        "new_model": {"en": "{date}: {summary}", "zh": "{date}：{summary}"},
+    },
+}
+
 ROUTE_TEXT: dict[str, dict[str, dict[str, str]]] = {
     "flags": {
         "no_evidence": {
@@ -1123,6 +1206,46 @@ ROUTE_TEXT: dict[str, dict[str, dict[str, str]]] = {
             "en": "Same provider as the step before it: one outage takes out both.",
             "zh": "和上一步是同一家厂商，这家出故障时两步会一起失效。",
         },
+        "same_endpoint": {
+            "en": "Called through the same endpoint as the step before it.",
+            "zh": "和上一步走同一个接口地址。",
+        },
+    },
+    # Why a step stands where it does. {rank} is its place by the rule alone.
+    "why": {
+        "rule_first": {
+            "en": "First by the rule.",
+            "zh": "按规则排第一。",
+        },
+        "rule_order": {
+            "en": "Number {rank} by the rule.",
+            "zh": "按规则排第 {rank}。",
+        },
+        "moved_up": {
+            "en": "Number {rank} by the rule, placed here because {spread}. "
+            "Ranked higher but placed later: {past}.",
+            "zh": "按规则排第 {rank}，提前到这里是因为{spread}。规则上排在它前面、现在往后放的：{past}。",
+        },
+        "moved_back": {
+            "en": "Number {rank} by the rule, placed later so that the step before it "
+            "does not share its provider or endpoint.",
+            "zh": "按规则排第 {rank}，往后放是为了不让相邻两步同属一家厂商或同一个接口地址。",
+        },
+        "less_coverage": {
+            "en": "Has evidence for {matched} of the requested strengths; the best in "
+            "your list has {best}.",
+            "zh": "在你要的长处里它有 {matched} 项依据，清单里最好的有 {best} 项。",
+        },
+    },
+    "spread": {
+        "provider": {
+            "en": "a fallback should come from another provider",
+            "zh": "回退要换一家厂商",
+        },
+        "endpoint": {
+            "en": "a fallback should go through another endpoint",
+            "zh": "回退要换一个接口地址",
+        },
     },
     "excluded": {
         "unknown": {
@@ -1132,6 +1255,10 @@ ROUTE_TEXT: dict[str, dict[str, dict[str, str]]] = {
         "retired": {
             "en": "Retired: calls to it fail.",
             "zh": "已下线，调用会失败。",
+        },
+        "unreachable": {
+            "en": "Did not answer when you tested it{detail}.",
+            "zh": "你实测时它没有应答{detail}。",
         },
         "constraint": {
             "en": "Fails a hard requirement: {unmet}.",
@@ -1160,6 +1287,13 @@ ROUTE_TEXT: dict[str, dict[str, dict[str, str]]] = {
         "single_provider": {
             "en": "Every usable model is from one provider, so an outage there stops everything.",
             "zh": "可用模型都来自同一家厂商，这家出故障时会全部失效。",
+        },
+        "single_endpoint": {
+            "en": "Every model is called through one endpoint ({endpoint}). Changing provider "
+            "covers an outage at a provider, not a failure of that endpoint: add a second "
+            "endpoint for a real fallback.",
+            "zh": "所有模型都走同一个接口地址（{endpoint}）。换厂商只能防某一家出故障，"
+            "防不了这个地址本身失效：要真正容灾，需要再接一个接口地址。",
         },
     },
 }

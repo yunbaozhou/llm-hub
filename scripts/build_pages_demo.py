@@ -247,7 +247,7 @@ def main() -> None:
                 raise ValueError("Incomplete bootstrap catalog")
 
             page("index.html", "/")
-            for name in ("cost", "team", "route", "lifecycle"):
+            for name in ("cost", "team", "route", "watch", "lifecycle"):
                 page(f"{name}/index.html", f"/{name}")
             page("models/index.html", "/models")
             for version in versions:
@@ -263,6 +263,10 @@ def main() -> None:
             # A static, read-only data API: the whole catalog, one file per model id,
             # the lifecycle calendar and the strength taxonomy.
             catalog = client.get("/v1/catalog").json()
+            # The change history, worked out first so the catalog file can carry the recent
+            # part of it: that is what tells a reader what changed for the models it uses.
+            changes = history_document(catalog, PUBLIC_SITE)
+            catalog["changes"] = history.recent(changes["events"], catalog["today"])
             write("api/catalog.json", json.dumps(catalog, ensure_ascii=False))
             write("api/strengths.json", get("/v1/strengths"))
             write("api/lifecycle.json", get("/v1/lifecycle"))
@@ -277,7 +281,6 @@ def main() -> None:
                 write(f"api/{path}", json.dumps(payload, ensure_ascii=False))
 
             # The change history, as data, as a feed and as the page that reads the data file.
-            changes = history_document(catalog, PUBLIC_SITE)
             write("api/changes.json", json.dumps(changes, ensure_ascii=False, indent=1))
             write(
                 "feed.xml",

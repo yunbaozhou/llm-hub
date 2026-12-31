@@ -72,8 +72,10 @@ export function renderRoute(route, words) {
   steps.forEach((step, position) => {
     const cost = position ? step.monthly_usd : step.cost?.monthly_usd;
     const first = position ? "" : ` [${say.labels.primary}]`;
-    lines.push(`${position + 1}. ${step.query} → ${step.name} (${step.provider_name}), ${monthly(cost)}${first}`);
+    const through = step.endpoint ? ` @${step.endpoint}` : "";
+    lines.push(`${position + 1}. ${step.query} → ${step.name} (${step.provider_name}), ${monthly(cost)}${first}${through}`);
     lines.push(...step.notes.map((note) => `     ${note}`));
+    lines.push(...(step.placement || []).map((note) => `     ${note}`));
   });
   if (route.excluded.length) {
     lines.push(label("excluded", "").trimEnd());
@@ -85,12 +87,48 @@ export function renderRoute(route, words) {
   if (route.warnings.length) {
     lines.push(label("warnings", "").trimEnd(), ...bullets(route.warnings.map((item) => item.message)));
   }
-  if (route.suggestion) lines.push(say.suggestion(route.suggestion.name, route.suggestion.id));
+  if (route.suggestion && !route.warnings.some((item) => item.code === "single_endpoint")) {
+    lines.push(say.suggestion(route.suggestion.name, route.suggestion.id));
+  }
   lines.push(...(steps.length ? why(route) : route.explanation));
+  if (steps.length > 1 && route.orders) {
+    lines.push(label("orders", "").trimEnd());
+    for (const [priority, order] of Object.entries(route.orders)) {
+      const mark = priority === route.priority ? "*" : " ";
+      lines.push(`  ${mark} ${words.priority(priority)}${say.colon}${order.join(" → ")}`);
+    }
+  }
   if (route.export) {
     lines.push("", label("config", route.export.title), route.export.content.trimEnd(), ...bullets(route.export.notes));
     lines.push(`  ${route.export.doc}`);
   }
+  return lines.join("\n");
+}
+
+/** What needs action among the caller's own models. */
+export function renderReview(review, words) {
+  const say = MESSAGES[words.lang];
+  const lines = [review.headline ?? "", ...(review.note ? [review.note] : [])];
+  for (const item of review.items) {
+    const name = item.model ? `${item.model.name} (${item.model.provider_name})` : say.labels.unknownModel;
+    lines.push("", `${item.query} → ${name}`);
+    if (!item.findings.length) lines.push(`  ${say.nothingToDo}`);
+    for (const finding of item.findings) {
+      lines.push(`  ${finding.tone === "warn" ? "!" : "-"} ${finding.message ?? finding.code}`);
+    }
+  }
+  if (review.new_models.length) {
+    lines.push("", `${say.labels.newModels}${say.colon}`.trimEnd(), ...bullets(review.new_models.map((entry) => entry.message ?? entry.model.name)));
+  }
+  return lines.join("\n");
+}
+
+/** Recent changes, one line each. */
+export function renderChanges(result, words) {
+  const say = MESSAGES[words.lang];
+  const lines = result.note ? [result.note] : [];
+  if (!result.data.length) lines.push(say.noChanges);
+  for (const event of result.data) lines.push(`${event.date}  ${event.summary}`);
   return lines.join("\n");
 }
 

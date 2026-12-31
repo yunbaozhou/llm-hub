@@ -2,7 +2,8 @@
 
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from llm_hub.api.intel_schemas import (
@@ -23,10 +24,12 @@ from llm_hub.catalog.intel import (
     localize_check,
     localize_cost,
     localize_decision,
+    localize_review,
     localize_route,
     routing_table,
 )
 from llm_hub.catalog.service import validate_modalities, validate_offering_features
+from llm_hub import watchlists
 from llm_hub.database import get_session
 from llm_hub.domain.strengths import (
     AGENT_ROLES,
@@ -242,6 +245,61 @@ def decisions(
 MAX_ROUTE_MODELS = 50
 
 
+def _endpoints(values: list[str] | None) -> dict[str, str]:
+    """`label=id,id` pairs as a map from each id to its endpoint label."""
+    found: dict[str, str] = {}
+    for value in values or []:
+        label, separator, names = value.partition("=")
+        if not separator or not label.strip() or not names.strip():
+            raise HTTPException(
+                status_code=422,
+                detail="An endpoint is written as label=id,id (for example gateway=a,b).",
+            )
+        for name in _csv(names):
+            found[name] = label.strip()[:80]
+    return found
+
+
+@router.get("/briefing", summary="What changed for the models you use")
+def briefing(
+    request: Request,
+    models: str | None = Query(
+        default=None,
+        description="Comma-separated ids of the models you use. Leave out to use the "
+        "watchlist saved for your subscription.",
+    ),
+    since: str | None = Query(
+        default=None,
+        pattern=r"^\d{4}-\d{2}-\d{2}",
+        description="Only changes on or after this date (YYYY-MM-DD), for example the last "
+        "time you looked.",
+    ),
+    lang: Lang = "en",
+    service: IntelService = Depends(intel),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    """For your own models and nothing else: which are deprecated or retired and when, what
+    changed on their records (price, status, retirement date, replacement), whether the same
+    provider has a later model that scores higher at about the same price, whether another
+    model scores at least as high for a fifth less, and what the providers you use released.
+    `attention` is true when something needs action."""
+    names = _csv(models)
+    if not names:
+        saved = watchlists.for_key(session, getattr(request.state, "api_key_id", None))
+        names = list(saved.models) if saved else []
+    if not names:
+        raise HTTPException(
+            status_code=422, detail="Name the models to review, or save a watchlist first."
+        )
+    if len(names) > watchlists.MAX_MODELS:
+        raise HTTPException(
+            status_code=422, detail=f"At most {watchlists.MAX_MODELS} models per request."
+        )
+    document = service.catalog()
+    result = engine.review(document["models"], names, document["today"], document["changes"], since)
+    return localize_review(result, lang)
+
+
 @router.get("/routes", summary="Order your own models: primary and fallbacks")
 def routes(
     models: str = Query(
@@ -268,6 +326,16 @@ def routes(
     diversify: bool = Query(
         default=True,
         description="Make each fallback step change provider while another provider is left.",
+    ),
+    endpoint: list[str] | None = Query(
+        default=None,
+        description="Which address models are called through, as `label=id,id` (repeat for "
+        "each endpoint), for example `endpoint=gateway=gpt-6.2-sol,glm-5.3`. A fallback then "
+        "prefers another endpoint, and models that all share one are flagged.",
+    ),
+    unreachable: str | None = Query(
+        default=None,
+        description="Comma-separated ids that did not answer when you tested them: left out.",
     ),
     export: str | None = Query(
         default=None,
@@ -313,6 +381,8 @@ def routes(
         },
         _workload(input_tokens, output_tokens, requests, cached_fraction),
         diversify,
+        _endpoints(endpoint),
+        {name: {"ok": False} for name in _csv(unreachable)},
     )
     response = {"task": task, "interpreted_from_task": interpreted, **localize_route(route, lang)}
     if export:
@@ -441,3 +511,58 @@ def lifecycle(service: IntelService = Depends(intel)) -> dict[str, Any]:
         "today": document["today"],
         "data": engine.lifecycle_calendar(document["models"], document["today"]),
     }
+
+
+class WatchlistWrite(BaseModel):
+    models: list[str] = Field(min_length=1, max_length=watchlists.MAX_MODELS)
+    webhook_url: str | None = Field(default=None, max_length=500)
+    email: bool = False
+    lang: Lang = "en"
+
+
+def _subscriber(request: Request, session: Session) -> Any:
+    owner = watchlists.subscription_of(session, getattr(request.state, "api_key_id", None))
+    if owner is None:
+        raise HTTPException(
+            status_code=403, detail="A watchlist belongs to a subscription: call with its key."
+        )
+    return owner
+
+
+@router.get("/watchlist", summary="The models you asked to be told about")
+def read_watchlist(request: Request, session: Session = Depends(get_session)) -> dict[str, Any]:
+    saved = session.get(watchlists.Watchlist, _subscriber(request, session).id)
+    if saved is None:
+        raise HTTPException(status_code=404, detail="No watchlist has been saved yet.")
+    return watchlists.describe(saved)
+
+
+@router.put("/watchlist", summary="Save the models you use and where to send word")
+def write_watchlist(
+    payload: WatchlistWrite, request: Request, session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    """Save the ids of the models you call. Once a day the list is reviewed, and a briefing is
+    sent when there is news for it: to `webhook_url` (an https address; the body is signed in
+    the `X-LLM-Hub-Signature` header with the `webhook_secret` returned when the webhook is
+    first set), to the subscription's email address when `email` is true, or both. Without
+    either, read `/v1/briefing` yourself."""
+    owner = _subscriber(request, session)
+    try:
+        saved, secret = watchlists.save(
+            session, owner, payload.models, payload.webhook_url, payload.email, payload.lang
+        )
+    except watchlists.WatchlistError as problem:
+        raise HTTPException(status_code=422, detail=str(problem)) from problem
+    answer = watchlists.describe(saved)
+    if secret:
+        answer["webhook_secret"] = secret
+    if payload.email and not watchlists.mail_configured():
+        answer["note"] = (
+            "This service has no mail server configured: use a webhook or /v1/briefing."
+        )
+    return answer
+
+
+@router.delete("/watchlist", status_code=204, summary="Stop being told")
+def delete_watchlist(request: Request, session: Session = Depends(get_session)) -> None:
+    watchlists.remove(session, _subscriber(request, session))

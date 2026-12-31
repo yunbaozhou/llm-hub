@@ -36,6 +36,7 @@ def test_mcp_initializes_without_a_redirect_and_lists_read_only_tools(client: Te
     tools = rpc(client, "tools/list")["tools"]
     assert {tool["name"] for tool in tools} == {
         "list_strengths",
+        "review_models",
         "recommend_models",
         "get_model",
         "compare_models",

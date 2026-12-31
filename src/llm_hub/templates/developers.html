@@ -80,6 +80,12 @@ npx -y github:yunbaozhou/llm-hub check gpt-4.1
 npx -y github:yunbaozhou/llm-hub decide --task "{{ t("重构大型代码库") }}" --budget 50
 # {{ t("给自己手里的模型排主备，并写成网关配置") }}
 npx -y github:yunbaozhou/llm-hub route claude-sonnet-5-6 gpt-6.2-sol gemini-helium --strength coding --export litellm
+# {{ t("我在用的这些模型，有什么需要处理、最近变了什么") }}
+npx -y github:yunbaozhou/llm-hub brief gpt-4.1 claude-sonnet-5-6 gpt-6.2-sol --since 2026-12-01
+# {{ t("在本机用自己的密钥实测：能不能通、首字多快、能否调用工具（先只列出请求和估算费用）") }}
+npx -y github:yunbaozhou/llm-hub doctor --base-url https://gateway.example/v1 --key-env GATEWAY_KEY gpt-6.2-sol glm-5.3
+# {{ t("按导出的真实用量，算换到有同等依据的模型能省多少") }}
+npx -y github:yunbaozhou/llm-hub savings usage.csv
 # {{ t("找出代码里已废弃或已下线的模型 ID") }}
 npx -y github:yunbaozhou/llm-hub scan .</code></pre>
   </figure>
@@ -182,12 +188,14 @@ npx -y github:yunbaozhou/llm-hub scan .</code></pre>
       <tr><th scope="row"><code>compare_models</code></th><td>{{ t("并排比较 2 到 4 个模型，附长处矩阵") }}</td><td><code>models</code></td></tr>
       <tr><th scope="row"><code>search_models</code></th><td>{{ t("按名称、API ID、厂商或长处查找") }}</td><td>{{ codes(["query", "provider", "strength"]) }}</td></tr>
       <tr><th scope="row"><code>list_strengths</code></th><td>{{ t("列出全部长处维度、依据类型和基准") }}</td><td><code>lang</code></td></tr>
+      <tr><th scope="row"><code>review_models</code></th><td>{{ t("把在用的模型 ID 全部传进来：哪些要处理、从某天起变了什么、有没有更新或更便宜又不更弱的型号") }}</td><td>{{ codes(["models", "since"]) }}</td></tr>
+      <tr><th scope="row"><code>estimate_savings</code></th><td>{{ t("按各模型的真实用量，算换到有同等依据的模型后的月成本（只在 npx 版里）") }}</td><td>{{ codes(["usage", "days", "strengths"]) }}</td></tr>
       <tr><th scope="row"><code>list_changes</code></th><td>{{ t("最近的目录变更，用来增量同步") }}</td><td><code>since</code></td></tr>
     </tbody>
   </table>
   <p class="source-note">{{ t("另有资源 {strengths}、{model} 和提示模板 {prompt}。所有工具都接受 {lang}（{en} 或 {zh}）。", strengths=code("llmhub://strengths"), model=code("llmhub://models/{model}"), prompt=code("choose_model"), lang=code("lang"), en=code("en"), zh=code("zh")) }}</p>
   <p class="source-note">{{ t("{decide} 和 {route} 还接受月预算上限 {budget}；{route} 接受 {export}，把顺序写成网关配置；{check} 返回的 {migration} 说明换到替代型号后价格、上限和能力的变化；{cost} 返回的 {warnings} 提醒价格台阶。", decide=code("decide_model"), route=code("route_models"), budget=code("max_monthly_usd"), export=code("export"), check=code("check_model"), migration=code("migration"), cost=code("estimate_cost"), warnings=code("warnings")) }}</p>
-  <p class="source-note">{{ t("npx 版提供其中 9 个工具，没有 {names}。", names=codes(["recommend_models", "compare_models", "list_changes"])) }}</p>
+  <p class="source-note">{{ t("npx 版没有 {names}。{route} 还接受 {endpoints}（哪些模型走同一个接口地址）和 {unreachable}（实测不通的模型）。", names=codes(["recommend_models", "compare_models"]), route=code("route_models"), endpoints=code("endpoints"), unreachable=code("unreachable")) }}</p>
 </section>
 
 <section aria-labelledby="rest-title">
@@ -202,6 +210,8 @@ npx -y github:yunbaozhou/llm-hub scan .</code></pre>
       <tr><th scope="row"><code>GET /v1/routes</code></th><td>{{ t("给你自己的模型排主备。{models} 传逗号分隔的模型 ID（最多 50 个），加 {task} 或 {strength}、{priority}。返回 {primary}、{fallbacks}、{excluded}，以及沿用你写法的 {routing}", models=code("models"), task=code("task"), strength=code("strength"), priority=code("priority"), primary=code("primary"), fallbacks=code("fallbacks"), excluded=code("excluded"), routing=code("routing")) }}</td></tr>
       <tr><th scope="row"><code>GET /v1/teams</code></th><td>{{ t("按角色配模型，{roles} 传逗号分隔的角色 ID，返回 {routing} 路由表；加 {models} 时只从这些模型里配", roles=code("roles"), routing=code("routing"), models=code("models")) }}</td></tr>
       <tr><th scope="row"><code>GET /v1/costs</code></th><td>{{ t("用量在各模型上的月成本，从便宜到贵") }}</td></tr>
+      <tr><th scope="row"><code>GET /v1/briefing</code></th><td>{{ t("只看你在用的模型：{models} 传逗号分隔的 ID，{since} 传上次查看的日期。返回每个模型需要处理的事和记录到的变化，{attention} 为真表示有事要处理", models=code("models"), since=code("since"), attention=code("attention")) }}</td></tr>
+      <tr><th scope="row"><code>PUT /v1/watchlist</code></th><td>{{ t("保存在用的模型清单和通知方式（{webhook} 或 {email}）。每天检查一次，有新情况时推送一份简报；需要订阅密钥", webhook=code("webhook_url"), email=code("email")) }}</td></tr>
       <tr><th scope="row"><code>GET /v1/check</code></th><td>{{ t("检查一个模型 ID：{current}、{deprecated}、{retired}、{unverified} 或 {unknown}", current=code("current"), deprecated=code("deprecated"), retired=code("retired"), unverified=code("unverified"), unknown=code("unknown")) }}</td></tr>
       <tr><th scope="row"><code>GET /v1/lifecycle</code></th><td>{{ t("下线日历") }}</td></tr>
       <tr><th scope="row"><code>GET /v1/catalog</code></th><td>{% if subscription %}{{ t("整份目录：全部模型的长处与来源、独立实测、价格档位、生命周期和各渠道的 API ID") }}{% else %}{{ t("整份目录，和上面的数据文件相同") }}{% endif %}</td></tr>

@@ -15,11 +15,13 @@ const out = cases.map((item) => {
     case "task":
       return E.interpretTask(item.text, catalog.task_keywords);
     case "route":
-      return E.route(M, item.models, item.wanted, T, item.priority, item.constraints, item.workload, item.diversify);
+      return E.route(M, item.models, item.wanted, T, item.priority, item.constraints, item.workload, item.diversify, item.endpoints, item.observed);
     case "team":
       return E.planTeam(M, catalog.roles, T, item.constraints, null, item.priority);
     case "check":
       return E.check(M, item.model, T);
+    case "review":
+      return E.review(M, item.models, T, item.changes, item.since);
     case "lifecycle":
       return E.lifecycleCalendar(M, T);
     default:

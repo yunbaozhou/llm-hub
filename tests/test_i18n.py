@@ -32,6 +32,7 @@ PAGES = [
     "/cost",
     "/team",
     "/route",
+    "/watch",
     "/lifecycle",
     "/models",
     f"/models/{MODEL}",

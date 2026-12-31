@@ -350,7 +350,9 @@
 
   // Order the caller's own models: which to use first, which to fall back to.
   // Never looks outside the list and never drops a usable model. See engine.py.
-  function route(models, candidates, wanted, today, priority, constraints, workload, diversify) {
+  // endpoints: the caller's id -> the address (a label) it is called through. observed: the
+  // caller's id -> what the caller measured ({ ok: false } leaves the model out).
+  function route(models, candidates, wanted, today, priority, constraints, workload, diversify, endpoints, observed) {
     priority = PRIORITIES.includes(priority) ? priority : "balanced";
     constraints = constraints || {};
     const load = workload || REFERENCE_WORKLOAD;
@@ -366,7 +368,11 @@
       reasons: [],
       warnings: [],
       suggestion: null,
+      orders: {},
     };
+    const byId = (table) => new Map(Object.entries(table || {}).map(([key, value]) => [String(key).toLowerCase(), value]));
+    const places = byId(endpoints);
+    const measured = byId(observed);
     const current = [];
     const leaving = [];
     const seen = new Set();
@@ -378,6 +384,11 @@
       }
       if (seen.has(model.slug)) continue;
       seen.add(model.slug);
+      const seenLive = measured.get(identifier.toLowerCase()) ?? null;
+      if (seenLive && seenLive.ok === false) {
+        result.excluded.push({ query: identifier, reason: "unreachable", model: brief(model), detail: seenLive.error ?? null });
+        continue;
+      }
       if (!CALLABLE.includes(model.status)) {
         result.excluded.push({ query: identifier, reason: "retired", model: brief(model), replaced_by: model.replaced_by ?? null });
         continue;
@@ -388,7 +399,7 @@
         continue;
       }
       const matched = match(model, wanted);
-      const entry = { model, matched, weight: weightOf(matched), cost: estimateCost(model, load, today), query: identifier };
+      const entry = { model, matched, weight: weightOf(matched), cost: estimateCost(model, load, today), query: identifier, endpoint: places.get(identifier.toLowerCase()) ?? null, observed: seenLive };
       const cap = constraints.max_monthly_usd;
       if (cap != null && (usd(entry) == null || usd(entry) > cap)) {
         result.excluded.push({ query: identifier, reason: "constraint", model: brief(model), unmet: ["max_monthly_usd"] });
@@ -397,35 +408,52 @@
       (SUGGESTABLE.includes(model.status) ? current : leaving).push(entry);
     }
 
-    let chain = [];
-    if (current.length) {
-      const [ordered, lower] = order(current, wanted, priority, result);
-      chain = ordered.concat(lower);
-      if (diversify !== false) chain = alternateProviders(chain);
-    } else if (leaving.length) {
-      result.reasons.push({ code: "only_deprecated" });
-    }
-    chain = chain.concat(leaving.sort(byQuality));
+    const spreading = diversify !== false;
+    const { chain, ruled, lower, spread } = chainOf(current, leaving, wanted, priority, spreading, result);
     if (!chain.length) {
       result.reasons = [{ code: "no_candidates" }];
       return result;
     }
+    // The same models under each priority, so a caller can see what the choice changes.
+    for (const other of PRIORITIES) {
+      const list = other === priority ? chain : chainOf(current, leaving, wanted, other, spreading, { reasons: [] }).chain;
+      result.orders[other] = list.map((entry) => entry.query);
+    }
 
+    const rank = new Map(ruled.map((entry, place) => [entry, place + 1]));
+    const best = current.reduce((most, entry) => Math.max(most, entry.matched.length), 0);
     const steps = chain.map((entry, position) => {
       const model = entry.model;
+      const before = position ? chain[position - 1] : null;
       const flags = [];
       if (wanted.length && !entry.matched.length) flags.push("no_evidence");
       if (!SUGGESTABLE.includes(model.status)) flags.push("deprecated");
       else if (model.fresh === "stale") flags.push("unverified");
-      if (position && chain[position - 1].model.provider === model.provider) flags.push("same_provider");
-      return { ...toEntry(entry), query: entry.query, flags, retires: model.retires ?? null };
+      if (before && before.model.provider === model.provider) flags.push("same_provider");
+      if (before && entry.endpoint && before.endpoint === entry.endpoint) flags.push("same_endpoint");
+
+      // Where the rule alone puts it, and what moved it from there.
+      const place = rank.get(entry);
+      const why = [];
+      // The flags already say "no evidence" and "deprecated, so last": only partial
+      // coverage needs its own sentence.
+      if (entry.matched.length && lower.includes(entry)) why.push({ code: "less_coverage", matched: entry.matched.length, best });
+      if (place === position + 1) why.push({ code: position === 0 ? "rule_first" : "rule_order", rank: place });
+      else if (place > position + 1) {
+        const past = chain.slice(position + 1).filter((item) => rank.get(item) < place).map((item) => item.query);
+        why.push({ code: "moved_up", rank: place, for: spread.get(entry) || "provider", past });
+      } else why.push({ code: "moved_back", rank: place });
+      return { ...toEntry(entry), query: entry.query, flags, retires: model.retires ?? null, endpoint: entry.endpoint, observed: entry.observed, rank: place, why };
     });
     result.primary = steps[0];
     result.fallbacks = steps.slice(1);
 
     const providers = new Set(chain.map((entry) => entry.model.provider));
+    const shared = new Set(chain.map((entry) => entry.endpoint));
     if (chain.length === 1) result.warnings.push({ code: "no_fallback" });
     else if (providers.size === 1) result.warnings.push({ code: "single_provider" });
+    // Changing provider behind one gateway does not survive the gateway failing.
+    if (chain.length > 1 && shared.size === 1 && !shared.has(null)) result.warnings.push({ code: "single_endpoint", endpoint: chain[0].endpoint });
     if (providers.size === 1) {
       // Name the best model from another provider, so the gap is actionable.
       const others = models.filter((item) => providers.has(item.provider)).map((item) => item.slug);
@@ -435,17 +463,47 @@
     return result;
   }
 
-  // Keep the order, but make each step change provider while another one is left.
+  // The fallback chain, the same models in rule order, those with less coverage, and for
+  // each model that was moved forward what it was moved for.
+  function chainOf(current, leaving, wanted, priority, diversify, result) {
+    let ruled = [];
+    let lower = [];
+    let chain = [];
+    let spread = new Map();
+    if (current.length) {
+      const [ordered, less] = order(current, wanted, priority, result);
+      lower = less;
+      chain = ruled = ordered.concat(lower);
+      if (diversify) [chain, spread] = alternateProviders(ruled);
+    } else if (leaving.length) {
+      result.reasons.push({ code: "only_deprecated" });
+    }
+    const last = leaving.slice().sort(byQuality);
+    return { chain: chain.concat(last), ruled: ruled.concat(last), lower, spread };
+  }
+
+  // Keep the order, but make each step change its failure domain while one is left:
+  // another endpoint and provider if possible, else another endpoint, else another
+  // provider. Without endpoints this is a change of provider.
   function alternateProviders(chain) {
     const result = chain.slice(0, 1);
     let rest = chain.slice(1);
+    const moved = new Map();
     while (rest.length) {
-      const last = result[result.length - 1].model.provider;
-      const following = rest.find((entry) => entry.model.provider !== last) || rest[0];
+      const last = result[result.length - 1];
+      const elsewhere = (entry) => entry.endpoint !== last.endpoint;
+      const another = (entry) => entry.model.provider !== last.model.provider;
+      let following = rest[0];
+      let spread = null;
+      for (const [test, name] of [[(entry) => elsewhere(entry) && another(entry), "endpoint"], [elsewhere, "endpoint"], [another, "provider"]]) {
+        const found = rest.find(test);
+        if (found) { following = found; spread = name; break; }
+      }
+      if (following !== rest[0] && spread) moved.set(following, spread);
       result.push(following);
       rest = rest.filter((entry) => entry !== following);
     }
-    return result;
+    return [result, moved];
   }
 
   // Catalog slugs for the ids that resolve; unknown ids are skipped.
@@ -622,7 +680,104 @@
     );
   }
 
+  // A cheaper model is worth naming when it saves at least this share of the bill; a
+  // successor may cost this much more than the model it follows and still be named.
+  const CHEAPER_SHARE = 0.8;
+  const SUCCESSOR_PRICE = 1.1;
+  const REVIEW_WARNINGS = ["status_changed", "retirement_set", "model_removed"];
+
+  // What a caller should know about the models it uses: whether each still works, what
+  // changed on its record since `since`, and whether something clearly better exists.
+  // See review() in catalog/engine.py.
+  function review(models, identifiers, today, changes, since) {
+    const start = String(since || "").slice(0, 10);
+    const recent = (changes || []).filter((event) => !start || String(event.date) >= start);
+    const key = (event) => `${event.date}\u0000${event.id}`;
+    recent.sort((a, b) => (key(a) < key(b) ? 1 : key(a) > key(b) ? -1 : 0));
+    const items = [];
+    const seen = new Set();
+    const providers = new Set();
+    for (const identifier of identifiers) {
+      const result = check(models, identifier, today);
+      if (!result.found) {
+        items.push({ query: identifier, found: false, verdict: "unknown", model: null, findings: [{ code: "unknown", tone: "warn" }] });
+        continue;
+      }
+      const model = resolve(models, identifier);
+      if (seen.has(model.slug)) continue;
+      seen.add(model.slug);
+      providers.add(model.provider);
+      const verdict = result.verdict;
+      const move = result.migration;
+      const target = move ? { replacement: move.to, basis: move.basis } : {};
+      const findings = [];
+      if (verdict === "retired") findings.push({ code: "retired", tone: "warn", ...target });
+      else if (verdict === "deprecated") findings.push({ code: "deprecated", tone: "warn", retires: result.retires, days_left: result.days_left, ...target });
+      else if (verdict === "legacy") findings.push({ code: "legacy", tone: "info", ...target });
+      else if (verdict !== "current") findings.push({ code: verdict, tone: "info", verified: model.verified ?? null });
+      if (result.matched_by === "alias") findings.push({ code: "alias", tone: "info" });
+      for (const event of recent) {
+        if (event.model.slug === model.slug && event.type !== "model_added") {
+          findings.push({ code: "changed", tone: REVIEW_WARNINGS.includes(event.type) ? "warn" : "info", date: event.date, type: event.type, summary: event.summary });
+        }
+      }
+      if (SUGGESTABLE.includes(model.status)) findings.push(...betterOptions(models, model, today));
+      items.push({ query: identifier, found: true, verdict, model: brief(model), retires: result.retires, days_left: result.days_left, findings });
+    }
+
+    const bySlug = new Map(models.map((model) => [model.slug, model]));
+    const newModels = [];
+    for (const event of recent) {
+      const added = bySlug.get(event.model.slug);
+      if (event.type === "model_added" && added && providers.has(added.provider) && !seen.has(added.slug)) {
+        newModels.push({ date: event.date, model: brief(added), summary: event.summary });
+      }
+    }
+    const warned = items.filter((item) => item.findings.some((finding) => finding.tone === "warn"));
+    return {
+      today,
+      since: start || null,
+      items,
+      new_models: newModels,
+      summary: { models: items.length, need_attention: warned.length, unknown: items.filter((item) => !item.found).length },
+      attention: warned.length > 0,
+    };
+  }
+
+  // A later, stronger model from the same provider, and a clearly cheaper equal.
+  function betterOptions(models, model, today) {
+    const ownCost = estimateCost(model, REFERENCE_WORKLOAD, today);
+    if (model.index == null || !ownCost || !ownCost.monthly_usd) return [];
+    const bill = ownCost.monthly_usd;
+    const priced = [];
+    for (const other of models) {
+      if (other.slug === model.slug || !SUGGESTABLE.includes(other.status)) continue;
+      // Never a model that cannot take a kind of input this one takes.
+      if (!(model.inputs || []).every((kind) => (other.inputs || []).includes(kind))) continue;
+      const cost = estimateCost(other, REFERENCE_WORKLOAD, today);
+      if (other.index != null && cost) priced.push([other, cost.monthly_usd]);
+    }
+    const finding = (code, [other, cost]) => ({
+      code,
+      tone: "info",
+      model: brief(other),
+      index: { from: model.index, to: other.index },
+      saving_percent: cost < bill ? Math.trunc((1 - cost / bill) * 100) : 0,
+    });
+    const least = (pairs, order) => pairs.slice().sort(order)[0] || null;
+    const bySlugName = (a, b) => (a[0].slug < b[0].slug ? -1 : a[0].slug > b[0].slug ? 1 : 0);
+    const found = [];
+    const later = priced.filter(([other, cost]) => other.provider === model.provider && other.released && model.released && other.released > model.released && other.index > model.index && cost <= bill * SUCCESSOR_PRICE);
+    const successor = least(later, (a, b) => b[0].index - a[0].index || a[1] - b[1] || bySlugName(a, b));
+    if (successor) found.push(finding("successor", successor));
+    const cheaper = priced.filter(([other, cost]) => other.index >= model.index && cost <= bill * CHEAPER_SHARE && !(successor && other.slug === successor[0].slug));
+    const peer = least(cheaper, (a, b) => a[1] - b[1] || b[0].index - a[0].index || bySlugName(a, b));
+    if (peer) found.push(finding("cheaper_peer", peer));
+    return found;
+  }
+
   return {
+    review,
     BASIS_WEIGHT,
     REFERENCE_WORKLOAD,
     REFERENCE_RATES,
@@ -633,6 +788,7 @@
     rank,
     pickTier,
     estimateCost,
+    match,
     costTable,
     interpretTask,
     decide,

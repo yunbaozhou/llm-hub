@@ -21,10 +21,13 @@ const TOOLS = [
   "check_model",
   "decide_model",
   "estimate_cost",
+  "estimate_savings",
   "get_model",
+  "list_changes",
   "list_lifecycle",
   "list_strengths",
   "plan_agent_team",
+  "review_models",
   "route_models",
   "search_models",
 ];
@@ -61,7 +64,7 @@ test("the server introduces itself and says when to use which tool", () => {
   }
 });
 
-test("it lists the nine read-only tools, each described and with a lang parameter", async () => {
+test("it lists the twelve read-only tools, each described and with a lang parameter", async () => {
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map((tool) => tool.name).sort(), TOOLS);
   for (const tool of tools) {
@@ -180,6 +183,9 @@ test("every tool answers with compact JSON", async () => {
     get_model: { model: ids.first },
     search_models: { query: ids.first.slice(0, 3) },
     list_strengths: {},
+    review_models: { models: [ids.first, "not-a-model"] },
+    list_changes: {},
+    estimate_savings: { usage: [{ model: ids.first, input_tokens: 1000000, output_tokens: 200000, requests: 100 }] },
   };
   assert.deepEqual(Object.keys(calls).sort(), TOOLS);
   for (const [name, args] of Object.entries(calls)) {
