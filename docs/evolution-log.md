@@ -925,3 +925,84 @@ Arena 网站的条款不允许抓取，只读它在 Hugging Face 上按 CC BY 4.
 - 节省测算认不出的列名需要用参数指定；没有针对某一家网关的导出格式做过核对。
 - 订阅到期提醒、在线支付、维护后台里的订阅和清单界面。
 - 是否对基础查询保留免费的 API 和 MCP 额度，仍然等所有者决定。
+
+## 数据维护 2027-01-01
+
+清单来源：本地 `llm-hub watch`（实测缺口、临近下线两部分正常；本次执行环境不能访问 `openrouter.ai`，「新模型」一节读不到）和 12-31 07:58 UTC 更新的巡检 Issue #1（CI 今天的运行还没有更新它）。本地 `collect` 仍然一页都读不到（162 页全部是 `network`）。「到期复核」为空。清单和昨天相比只少了一项：MiMo-V2.6 Pro 已经不在实测缺口里。其余各项前几次都查过，结论没有变，所以名额用在此前记下的待跟进项上。本次处理 3 个模型，都是给已有记录补字段：Gemini 3.8 Flash、Gemini 4 Carbon、Kimi K3.1 Pro Highspeed。没有新增模型，没有新的下线登记。
+
+**新增。** 无。
+
+**下线登记。** 无。
+
+**更新（3 个）。**
+
+| 模型 | API ID | 补上的字段 | 官方来源 |
+| --- | --- | --- | --- |
+| Gemini 3.8 Flash | `gemini-3.8-flash` | 上下文、最大输出、输入和输出模态、思考、工具调用、结构化输出 | [模型页](https://aistudio.google.com/docs/models/gemini-3.8-flash)、[What's new in Gemini 3.8 Flash](https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.8) |
+| Gemini 4 Carbon | `gemini-4-carbon` | 上下文、输出模态、工具调用、结构化输出 | [模型页](https://aistudio.google.com/docs/models/gemini-4-carbon)、[开发者指南](https://aistudio.google.com/learn/gemini-4-carbon-developer-guide) |
+| Kimi K3.1 Pro Highspeed | `kimi-k3.1-pro-highspeed` | 输入模态、思考 | Kimi 帮助中心的[选型页](https://www.kimi.com/en/help/kimi-api/api-model-selection) |
+
+- Gemini 3.8 Flash：
+  - 模型页（10-26 的存档副本）逐字写「Input token limit 1,048,576」「Output token limit 65,536」，输入类型「Text, Image, Video, Audio, and PDF」，输出「Text」；能力表里 Function calling、Structured outputs、Batch API、Caching 都是 Supported，Thinking 是「Supported (low, medium, high)」。
+  - What's new 页（11-02 的存档副本，页面标注更新于 10-13）写「supports a 1M token context window, 64k max output tokens, tunable thinking levels」，与模型页一致。
+  - 登记：上下文 1,048,576、最大输出 65,536、输入文本 / 图片 / 音频 / 视频 / 文件（PDF，沿用其他 Gemini 记录的写法）、输出文本、`reasoning`、`tool_calling`、`structured_output`（`batch`、`prompt_caching` 原来就从默认值继承）。
+- Gemini 4 Carbon：
+  - 模型页（存档副本，抓取日期不明，页面写「Latest update: November 2026」）逐字写「Context window (unified input and output token limit) 1,048,576」「Max output 65,536 (default synchronous) / up to 1,048,576 (with long decode)」，输入类型「Text, Image, Video, Audio, and PDF」，输出「Text」；Function calling、Structured outputs、Batch API 是 Supported，缓存是「Supported (Implicit only)」。
+  - 开发者指南（当天读到，没有副本标记）写「Carbon supports a unified 1M token context window via the Gemini API for input and output tokens」，默认输出上限 65,536，长解码可到「1M tokens minus your input」。
+  - 登记：上下文 1,048,576、输出文本、`tool_calling`、`structured_output`。已有的输入模态改为引用模型页。最大输出保持 1,000,000（见取舍）。
+- Kimi K3.1 Pro Highspeed：
+  - 选型页（当天读到，页脚是「© 2027 Moonshot AI」）的表格里 `kimi-k3.1-pro-highspeed` 一行是「High-speed variant of K3.1 Pro with the same intelligence at about 2–3× the speed」、上下文「1M tokens」、思考「Always on; low / high / max (default max)」；视觉一节写「`kimi-k3.1-pro`, `kimi-k3.1-pro-highspeed`, and `kimi-k3` natively support image and video inputs」。
+  - 登记：输入文本 / 图片 / 视频、`reasoning`；摘要相应补了一句。选型页登记为新的来源 `model_selection`。
+
+**复核（没有改数字）。**
+
+- Google [价格页](https://aistudio.google.com/docs/pricing)当天读到（全页 12.8 万字符，逐字读了前 8 万，覆盖下面七个型号的 Standard 表）。七个型号的输入 / 缓存 / 输出价都与记录一致：Carbon $4.00 / $0.20 / $20.00，Neon $3.00 / $0.15 / $15.00，Helium 和 Hydrogen $1.50 / $0.075 / $7.50，3.5 Flash-Lite $0.30 / $0.03 / $2.50；3.8 Flash 和 3.6 Flash 两行都印着「$0.75 through December 31, 2026. $1.50 starting January 1, 2027.」（输出 $3.75 → $7.50，缓存 $0.075 → $0.15），与记录的两档一致。今天起生效的是第二档，程序按日期自动取，不需要操作。
+- 价格页对 Neon、Helium、Hydrogen 写「unified 1M-token context window」，对 Carbon 写「long-decode generation up to 1M tokens」，与记录的 1,000,000 对得上。
+- `google.json` 的 `verified_at` 保持 2026-12-25：Gemini 3.1 Pro Preview、3 Flash Preview、3.1 Flash-Lite 三节在没有逐字读到的后半页，各型号的模型页今天读到的也多是旧副本，只核对了一部分。
+
+**留空的字段。**
+
+- Kimi K3.1 Pro Highspeed 的最大输出、输出模态、工具调用、结构化输出、缓存、批量推理：今天读到的三个页面（选型页、[K3.1 Pro 快速开始页](https://platform.kimi.com/docs/guide/kimi-k3-1-pro-quickstart)、[模型列表](https://platform.kimi.com/docs/models)）里，这些都只针对 `kimi-k3.1-pro` 写或者没有点名型号，仍然留空。
+- Gemini 3.8 Flash 的发布日期：更新记录（10-27 的副本）只在 9 月 2 日写它「generally available (GA)」，不是首次发布日期，不登记。
+- Gemini 4 Carbon 的默认输出上限 65,536：一条记录只有一个最大输出，没有对应字段。
+- Google 价格页的新提示「Starting January 12, 2027, cache writes on all Gemini 4 models cost 1.25x your service tier's base input rate」：缓存写入价没有对应字段，记录里的缓存价是读取价，不受影响。
+
+**本次的取舍。**
+
+- 清单没有新项时做什么：清单非空，但每一项都有前几次的结论，今天只重新查了排第一的 MAI-Code-2.1。剩下的时间用在能读到页面的待跟进项上，用了 3 个名额；读不到足够页面的不为凑数而改。
+- Gemini 3.8 Flash 用 10 月底、11 月初的存档副本录入：两个官方页面的说法一致，这类规格发布后很少改动，此前 12-26、12-27 的维护也用过 11 月初的 Google 模型页副本。`google.json` 的核对日期没有因此改动。
+- Gemini 4 Carbon 的上下文取模型页的 1,048,576：副本日期不明，但今天读到的开发者指南也写「unified 1M token context window」，两处一致，取更具体的那个数。
+- Gemini 4 Carbon 的最大输出保持 1,000,000：这个数来自价格页的「up to 1M tokens」，今天还在页面上；模型页写的是默认 65,536、长解码最高 1,048,576。沿用 Kimi 记录的做法（登记可设置的上限而不是默认值），两个上限的差别只是「1M」的写法，不改。
+- 两个 Gemini 型号没有写 `doc_url`，而是把模型页登记为来源（`carbon_model`、`flash38_model`）并用 `evidence` 指过去：写了 `doc_url` 之后，原有的长处会改为引用模型页，而那几句定位出自价格页。
+- 「Thinking: Supported」登记为 `reasoning`，与 Gemini 3.6 Flash 的记录一致。
+- Kimi K3.1 Pro Highspeed 只登记点名了它的内容。输入里的「文本」页面没有单独写，按对话模型处理；输出模态没有任何一页点名，不写。
+- `moonshot-ai.json` 的 `verified_at` 保持 2026-12-30：今天没有读到价格页。
+- `xiaomi.json` 的 `verified_at` 保持 2026-12-14：今天读到的小米页面仍是存档副本，而且比昨天的不新（见抓取情况）。
+- Google 现在的显示名是「Gemini Carbon」（今天读到的开发者指南和价格页都不带「4」），记录里的名称仍是 Gemini 4 Carbon，API ID 没有变。这一项早就记在 `docs/flagship-data.md` 的已知缺口里，四个型号要一起改，今天没有动。
+
+**没有新增的清单项。**
+
+- MAI-Code-2.1（Microsoft）：在 microsoft.ai、microsoft.com、azure.microsoft.com、learn.microsoft.com、devblogs.microsoft.com 范围内搜索，结果只有 [MAI Code 2 的数据卡](https://microsoft.ai/pdf/MAI-Code-2-Data-Card.pdf)，没有任何「2.1」的官方页面。不收录。
+- 其余清单项（Muse Wonder Full、Muse Spark、Gemini 3.7 / 3.5 Flash、Amazon-Web-Search-Agent、Gemini 3.1 Pro / 3 Pro / 3 Flash、Grok 4.20 Beta 1、GPT-Ada、Muse Glimmer 1.5 INT4、Mistral Large 4 Preview，以及 Issue 里的 Cyber、Mythos、Omni、Lyria、Nano Banana、Sol Pro / Astra Pro、Amazon Ergo）：结论同 12-27 到 12-31，今天没有重新读。更新记录的副本里 Gemini 3.7 Flash 仍写作「deprecated and has been replaced by `gemini-3.8-flash`」。
+- 临近下线的 5 个型号（4 个 OpenAI、Claude Opus 4.5）都已登记，到期自动转为已下线，不需要操作。
+- Kimi 的旧型号：[模型列表](https://platform.kimi.com/docs/models)把 `kimi-k2.7-code`、`kimi-k2.7-code-highspeed`、`kimi-k2.6` 写作「已停止向新注册用户提供……预计于 2026 年 12 月底全面下线」，`kimi-k2.5`、moonshot-v1 全系列等写作「已下线」；选型页只点名了 `kimi-k2.6` 和 `kimi-k2.7-code`。目录里只有 `moonshot-v1-128k`，它的下线已经登记；其余型号不在目录里，不登记。
+- 小米 `mimo-v2.6-pro-ultraspeed`：模型列表（12-17 的副本）里它的限流一格仍是「定制服务，请联系我们」，能力一格是空的。仍按访问受限处理，不收录。
+- CI 报告的 8 个不一致和未登记下线措辞：Issue 的内容与昨天读到的相同（只是重新生成），结论见 12-31，今天没有重新读。
+
+**抓取情况。**
+
+- 抓取工具不允许直接打开仓库里登记的地址（Google 2 个、小米 4 个、Kimi 3 个都被拒绝）。按手册先搜索，再打开搜索结果里同一厂商的官方地址；下面列的都是实际读取的地址。
+- 当天读到、没有副本标记的：Google 价格页（`aistudio.google.com/docs/pricing`，前 8 万字符逐字，其余只有工具给的摘要，摘要里的内容没有采用）、Gemini Carbon 开发者指南、Kimi 的 K3.1 Pro 快速开始页、模型列表和帮助中心选型页。
+- 存档副本：Gemini 3.8 Flash 模型页（10-26）、Gemini 4 Carbon 模型页（日期不明）、Google 更新记录 `aistudio.google.com/docs/changelog`（10-27，最新一条是 10-26，看不到 12 月的内容）、`ai.google.dev` 的 What's new in Gemini 3.8 Flash（11-02）；小米的模型列表（12-17）、[MiMo-V2.6-Pro 模型页](https://mimo.mi.com/models/zh-CN/mimo-v2.6-pro)（11-25，价格 3 / 0.025 / 6 元，与记录一致）、V2.6 发布文章（12-20）。
+- 没读到的：Google 模型总表（`ai.google.dev/gemini-api/docs/models`）、小米的价格页、更新日志和下线说明页、Kimi 的 K3.1 Pro 价格页和更新记录（直接打开被拒绝，之后没有再读）；`aistudio.google.com/docs/whats-new-gemini-3.8` 读到的是一个没有正文的空壳。
+- 写给程序的提示：Google 的页面开头有一段「AI Agent Context」，让智能体去读 llms.txt、接入文档 MCP 服务、读 `coding-agents.md` 和 `agent-setup-prompt.md`；What's new 页和开发者指南里有让编码智能体安装技能并迁移代码的命令（`npx skills add …`、`/gemini-api-dev migrate …`）。Kimi 开放平台两页的开头让程序改用站内搜索接口、先读 llms.txt。都没有跟随。其他页面没有发现针对执行者的指令。
+
+**下次跟进。**
+
+1. Google：读到完整的价格页后半页和各型号当天的模型页之后，复核并更新 `google.json` 的核对日期；四个通用模型的显示名（Gemini Carbon、Neon、Hydrogen）；Neon、Helium、Hydrogen、3.5 Flash-Lite 的模型页（最大输出、模态、接口能力）；1 月 12 日起 Gemini 4 缓存写入价的变化有没有需要登记的地方。
+2. 小米：读到当天的页面后复核并更新 `xiaomi.json` 的核对日期；`mimo-v2.6-pro-ultraspeed` 是否可以直接调用。MiMo-V2.6 Pro 已不在实测缺口里，这一项结束。
+3. Moonshot：K3.1 Pro Highspeed 的最大输出和接口能力（等官方逐项写明）；K3.1 Pro 的许可证（Hugging Face 仓库 `moonshotai/Kimi-K3.1-Pro`）；K3、K3.2 Flash 的权重是否开放；`kimi-k2.6`、`kimi-k2.7-code` 是否已经全面下线（不在目录里，只影响「这个 ID 还能不能用」的回答）。
+4. OpenAI：`openai.json` 的核对日期。CI 的 `collect` 给 OpenAI 报了 144 个确认、16 个没看到，不算全部确认；没看到的是哪 16 个在 Issue 里看不到。
+5. CI 报告里没显示出来的未登记下线措辞（约 8 行，Anthropic 之后的厂商）：Issue 每节只放 8 行，仍然看不到。
+6. xAI：多智能体版的名称和状态（见 12-29）。CI 的 `collect` 在 12-31 仍把 xAI、腾讯、Perplexity、Reflection 标为全部数字确认，但不是当天的运行，这四家也不在到期复核里，没有据此改日期。
+7. 仍未处理的旧项：Mistral 四个型号的 API ID 写法；GLM-5.4 的价格（需要先改测试）；阿里云 Qwen3.8-2.4T-A95B 规格复核、Qwen3.8-27B 权重、Qwen4-Max 的发布日期和输入模态以及各型号的缓存价；Meta 的 `sources` 地址和其余字段复核；百度 ERNIE 5.1 的规格复核和 `ernie-5.5-flash-preview`；MiniMax M3 被定价页列为旧版。

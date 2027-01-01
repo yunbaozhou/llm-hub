@@ -5,14 +5,18 @@
     "docs": {"name": "Gemini API pricing", "url": "https://aistudio.google.com/docs/pricing", "kind": "official"},
     "epoch": {"name": "Epoch AI Benchmarking Hub", "url": "https://epoch.ai/benchmarks", "kind": "independent"},
     "models": {"name": "Gemini API models", "url": "https://ai.google.dev/gemini-api/docs/models", "kind": "official"},
-    "deprecations": {"name": "Gemini API deprecations", "url": "https://aistudio.google.com/docs/deprecations", "kind": "official"}
+    "deprecations": {"name": "Gemini API deprecations", "url": "https://aistudio.google.com/docs/deprecations", "kind": "official"},
+    "carbon_model": {"name": "Gemini 4 Carbon model page", "url": "https://aistudio.google.com/docs/models/gemini-4-carbon", "kind": "official"},
+    "flash38_model": {"name": "Gemini 3.8 Flash model page", "url": "https://aistudio.google.com/docs/models/gemini-3.8-flash", "kind": "official"}
   },
   "defaults": {"weight_access": "closed", "features": ["batch", "prompt_caching"]},
   "models": [
     {
       "id": "gemini-4-carbon", "name": "Gemini 4 Carbon", "family": "Gemini 4",
-      "max_output_tokens": 1000000, "release_date": "2026-11-10", "release_source": "epoch",
-      "input_modalities": ["text", "image", "audio", "video", "file"],
+      "context_window": 1048576, "max_output_tokens": 1000000, "release_date": "2026-11-10", "release_source": "epoch",
+      "input_modalities": ["text", "image", "audio", "video", "file"], "output_modalities": ["text"],
+      "evidence": {"context_window": "carbon_model", "input_modalities": "carbon_model", "output_modalities": "carbon_model"},
+      "features": ["tool_calling", "structured_output", "batch", "prompt_caching"],
       "summary": {
         "en": "Google's most capable reasoning model, built for complex software engineering.",
         "zh": "Google 能力最强的推理模型，为复杂软件工程而设计。"
@@ -68,6 +72,11 @@
     },
     {
       "id": "gemini-3.8-flash", "name": "Gemini 3.8 Flash", "family": "Gemini 3 Flash",
+      "context_window": 1048576, "max_output_tokens": 65536,
+      "input_modalities": ["text", "image", "audio", "video", "file"], "output_modalities": ["text"],
+      "evidence": {"context_window": "flash38_model", "max_output_tokens": "flash38_model", "input_modalities": "flash38_model", "output_modalities": "flash38_model"},
+      "capabilities": ["reasoning"],
+      "features": ["tool_calling", "structured_output", "batch", "prompt_caching"],
       "summary": {
         "en": "Google's most intelligent Flash model, engineered for long-horizon software engineering, autonomous agents and enterprise workflows.",
         "zh": "Google 最智能的 Flash 模型，面向长程软件工程、自主智能体与企业工作流。"

@@ -11,6 +11,7 @@
     "k31_pro_quickstart": {"name": "Kimi K3.1 Pro quickstart", "url": "https://platform.kimi.com/docs/guide/kimi-k3-1-pro-quickstart", "kind": "official"},
     "k31_pro_pricing": {"name": "Kimi K3.1 Pro pricing guide", "url": "https://www.kimi.com/resources/kimi-k3-1-pro-pricing", "kind": "official"},
     "k31_pro_model": {"name": "Kimi K3.1 Pro model page", "url": "https://www.kimi.com/ai-models/kimi-k3-1-pro", "kind": "official"},
+    "model_selection": {"name": "Kimi Help Center: how to choose a Kimi API model", "url": "https://www.kimi.com/en/help/kimi-api/api-model-selection", "kind": "official"},
     "epoch": {"name": "Epoch AI Benchmarking Hub", "url": "https://epoch.ai/benchmarks", "kind": "independent"}
   },
   "models": [
@@ -58,10 +59,12 @@
       "id": "kimi-k3.1-pro-highspeed", "name": "Kimi K3.1 Pro Highspeed", "family": "Kimi K3",
       "doc_url": "https://www.kimi.com/resources/kimi-k3-1-pro-pricing",
       "context_window": 1048576,
-      "evidence": {"context_window": "k31_pro_pricing"},
+      "input_modalities": ["text", "image", "video"],
+      "evidence": {"context_window": "k31_pro_pricing", "input_modalities": "model_selection"},
+      "capabilities": ["reasoning"],
       "summary": {
-        "en": "The high-speed version of Kimi K3.1 Pro: Moonshot says it offers the same intelligence at roughly two to three times the output speed, at about twice the standard price, with a 1M-token context.",
-        "zh": "Kimi K3.1 Pro 的高速版：官方称智能水平相同、输出速度约为 2 到 3 倍，价格约为标准版的两倍，上下文 100 万 token。"
+        "en": "The high-speed version of Kimi K3.1 Pro: Moonshot says it offers the same intelligence at roughly two to three times the output speed, at about twice the standard price; it always reasons and takes text, images and video in a 1M-token context.",
+        "zh": "Kimi K3.1 Pro 的高速版：官方称智能水平相同、输出速度约为 2 到 3 倍，价格约为标准版的两倍；始终开启思考，支持文本、图片和视频输入，上下文 100 万 token。"
       },
       "pricing": {"currency": "CNY", "source": "k31_pro_pricing", "tiers": [{"name": "standard", "input": 26, "cached_input": 1.3, "output": 136}]},
       "strengths": [
