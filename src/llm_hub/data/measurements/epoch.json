@@ -15,7 +15,7 @@
    "via": "Epoch AI Benchmarking Hub"
   }
  },
- "retrieved_at": "2026-12-31",
+ "retrieved_at": "2027-01-02",
  "coverage": {
   "epoch-capabilities-index": {
    "rows": 292,
@@ -23,9 +23,9 @@
    "models": 105
   },
   "mirrorcode": {
-   "rows": 59,
-   "matched_rows": 51,
-   "models": 42
+   "rows": 61,
+   "matched_rows": 52,
+   "models": 43
   },
   "frontiermath": {
    "rows": 146,
@@ -2171,6 +2171,14 @@
    "setting": "max",
    "epoch_model": "muse-wonder-1.0_max",
    "released": "2026-10-12"
+  },
+  {
+   "model": "mistral-ai-mistral-5-flash",
+   "benchmark": "mirrorcode",
+   "score": 43.3,
+   "setting": "max",
+   "epoch_model": "mistral-5-0-flash_max",
+   "released": "2026-12-17"
   },
   {
    "model": "anthropic-claude-opus-4-7",
