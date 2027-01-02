@@ -1006,3 +1006,86 @@ Arena 网站的条款不允许抓取，只读它在 Hugging Face 上按 CC BY 4.
 5. CI 报告里没显示出来的未登记下线措辞（约 8 行，Anthropic 之后的厂商）：Issue 每节只放 8 行，仍然看不到。
 6. xAI：多智能体版的名称和状态（见 12-29）。CI 的 `collect` 在 12-31 仍把 xAI、腾讯、Perplexity、Reflection 标为全部数字确认，但不是当天的运行，这四家也不在到期复核里，没有据此改日期。
 7. 仍未处理的旧项：Mistral 四个型号的 API ID 写法；GLM-5.4 的价格（需要先改测试）；阿里云 Qwen3.8-2.4T-A95B 规格复核、Qwen3.8-27B 权重、Qwen4-Max 的发布日期和输入模态以及各型号的缓存价；Meta 的 `sources` 地址和其余字段复核；百度 ERNIE 5.1 的规格复核和 `ernie-5.5-flash-preview`；MiniMax M3 被定价页列为旧版。
+
+## 数据维护 2027-01-02
+
+清单来源：本地 `llm-hub watch`（实测缺口、临近下线两部分正常；本次执行环境不能访问 `openrouter.ai`，「新模型」一节读不到）和 01-01 08:22 UTC 更新的巡检 Issue #1。本地 `collect` 仍然一页都读不到（165 页全部是 `network`）。「到期复核」为空。清单和昨天完全相同，每一项都有前几次的结论，今天只重新查了排第一的 MAI-Code-2.1。读 Google 弃用页时发现一个目录里有、官方已列为下线而没有登记的旧型号，这属于清单的第 3 部分，先处理；其余名额用在昨天记下的 Google 待跟进项上。本次处理 5 个模型：登记 1 条下线（`gemini-2.5-pro-preview-03-25`），给 4 条已有记录补规格（Gemini 4 Neon、Gemini 4 Hydrogen、Gemini Helium、Gemini 3.5 Flash-Lite）。没有新增模型。
+
+**新增。** 无。
+
+**下线登记（1 个）。**
+
+- `gemini-2.5-pro-preview-03-25`（目录旧记录里的 Gemini 2.5 Pro，状态一直是预览）：[Gemini 弃用页](https://aistudio.google.com/docs/deprecations)（当天读到，全文 2.9 万字符）的「Gemini 2.5 Pro models」下「Deprecated models」表里这一行是：发布 March 3, 2025、关停 December 2, 2025、建议替代 `gemini-3.8-flash`。登记为 `deprecated`、`retirement_at` 2025-12-02、`replaced_by` `gemini-3.8-flash`；日期已过，系统转为已下线（`llm-hub lifecycle` 打印 `preview -> retired`）。定价页不再列它，不写 `price`。
+- `lifecycle/google.json` 的来源从模型总表改为弃用页（三条公告的依据都在这一页），`verified_at` 改为 2027-01-02：`gemini-2.0-flash`（关停 June 1, 2026，替代 `gemini-3.6-flash`）和 `gemini-2.0-flash-lite`（关停 June 1, 2026，替代 `gemini-3.1-flash-lite`）两行今天都在「Deprecated models」表里，与已登记的「已下线」一致。
+
+**更新（4 个）。**
+
+| 模型 | API ID | 补上或改动的字段 | 官方来源 |
+| --- | --- | --- | --- |
+| Gemini 4 Neon | `gemini-4-neon` | 上下文（1,000,000 → 1,048,576）、输出模态、思考、工具调用、结构化输出、发布日期的出处 | [模型页](https://aistudio.google.com/docs/models/gemini-4-neon)、弃用页 |
+| Gemini 4 Hydrogen | `gemini-4-hydrogen` | 上下文（同上）、最大输出、输入和输出模态、思考、工具调用、结构化输出、发布日期的出处 | [模型页](https://aistudio.google.com/docs/models/gemini-4-hydrogen)、弃用页 |
+| Gemini Helium | `gemini-helium` | 上下文（同上）、最大输出、输出模态、思考、工具调用、结构化输出、发布日期的出处 | [模型页](https://aistudio.google.com/docs/models/gemini-helium)、弃用页 |
+| Gemini 3.5 Flash-Lite | `gemini-3.5-flash-lite` | 上下文、最大输出、输入和输出模态、思考、工具调用、结构化输出、发布日期 | [模型页](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite)、弃用页 |
+
+- 三个 Gemini 4 系列型号的模型页写法相同：「Context window (unified input and output token limit) 1,048,576」；输出一格是文本；Function calling、Structured outputs、Batch API 都是 supported，缓存是「Supported (Implicit only)」。
+  - Neon（存档副本，抓取日期不明，页面写「Latest update: November 2026」）：最大输出「65,536 (default synchronous) / up to 1,048,576 (with long decode)」，输入「Text, Image, Video, Audio, and PDF」，Thinking「Supported (low, medium, high, xhigh)」。
+  - Hydrogen（当天读到，没有副本标记，「Latest update: November 2026」）：最大输出同 Neon，输入「Text, Image, Video, Audio, and Documents (PDF, Office, OpenDocument)」，Thinking 同 Neon。
+  - Helium（当天读到，没有副本标记，「Latest update: December 2026」）：最大输出「65,536 (default per request) / up to 1,048,576 (shared across the unified 1M-token context window)」，输入同 Hydrogen，Thinking「Supported (minimal, low, medium, high, xhigh)」。
+- Gemini 3.5 Flash-Lite（`ai.google.dev` 上的模型页，11-02 的存档副本，页脚「Last updated 2026-10-30 UTC」）：「Input token limit 1,048,576」「Output token limit 65,536」，输入「Text, Image, Video, Audio, and PDF」，输出「Text」；Function calling、Structured outputs、Thinking、Caching、Batch API 都是 Supported。
+- 登记：四个型号的输入都是文本 / 图片 / 音频 / 视频 / 文件，输出文本，`reasoning`、`tool_calling`、`structured_output`、`batch`、`prompt_caching`。四个模型页分别登记为来源 `neon_model`、`hydrogen_model`、`helium_model`、`flash_lite35_model`，规格字段用 `evidence` 指过去。
+- 发布日期：弃用页的「Release date」一列写 `gemini-4-neon` November 18, 2026、`gemini-helium` December 18, 2026、`gemini-4-hydrogen` November 12, 2026，与记录里原来取自 Epoch 的日期相同，出处改为官方的弃用页；`gemini-3.5-flash-lite` 是 July 21, 2026，新登记。
+
+**复核（没有改数字）。**
+
+- [价格页](https://aistudio.google.com/docs/pricing)当天读到（12.8 万字符，逐字读了前 12 万，目录里 10 个有价格的型号各节全部在逐字读到的部分）。十个型号的输入 / 缓存 / 输出价都与记录一致：Carbon $4.00 / $0.20 / $20.00，Neon $3.00 / $0.15 / $15.00，Helium 和 Hydrogen $1.50 / $0.075 / $7.50，3.8 Flash 和 3.6 Flash 两档（到 2026-12-31 为 $0.75 / $0.075 / $3.75，2027-01-01 起 $1.50 / $0.15 / $7.50），3.5 Flash-Lite $0.30 / $0.03 / $2.50，3.1 Pro Preview 以 20 万 tokens 分档（$2.00 / $0.20 / $12.00 和 $4.00 / $0.40 / $18.00），3 Flash Preview $0.50 / $0.05 / $3.00，3.1 Flash-Lite $0.25 / $0.025 / $1.50。昨天没读到的后半页（后三个型号）今天读到了。
+- 弃用页上 11 个型号的状态与记录一致：Carbon、Neon、Helium、Hydrogen、3.8 Flash、3.6 Flash、3.5 Flash-Lite、3.1 Pro Preview 都是「No shutdown date announced」；`gemini-3-flash-preview` 没有关停日期、建议替代 `gemini-3.6-flash`；`gemini-3.1-flash-lite` 发布 May 7, 2026、关停 May 7, 2027、替代 `gemini-3.5-flash-lite`；`gemini-4-argon` 发布 Oct 13, 2026、关停 Dec 15, 2026、替代 `gemini-4-carbon`。
+- 模型页：Gemini 3.1 Pro Preview（`ai.google.dev`，11-02 的副本）和 Gemini 3 Flash Preview（当天读到）都写输入上限 1,048,576、输出上限 65,536，与记录一致。
+- `google.json` 的 `verified_at` 保持 2026-12-25（见取舍）。
+
+**留空的字段。**
+
+- 四个型号的默认输出上限 65,536（三个 Gemini 4 系列型号）：一条记录只有一个最大输出，没有对应字段。
+- 价格页上没有对应字段的内容：3 Flash Preview 和 3.1 Flash-Lite 的音频输入价（$1.00、$0.50）、缓存存储价、1 月 12 日起 Gemini 4 缓存写入按基础输入价 1.25 倍计费。
+- 四个型号的知识截止日期：模型页上没有。代码执行、搜索接地、Computer use 等能力没有对应的功能字段。
+
+**本次的取舍。**
+
+- 先登记下线再补字段：`gemini-2.5-pro-preview-03-25` 不在清单的「临近下线」里（清单只列已登记的），是读弃用页时对照目录旧记录发现的。官方已列为下线的型号在目录里仍显示为预览，比缺几个规格字段更影响答案，按清单第 3 部分的顺序先处理。
+- 关停日期照表格登记：弃用页开头写表里的关停日期是「earliest possible dates」。这一行在「Deprecated models」表里，日期已过去 13 个月，它之后的正式版 `gemini-2.5-pro` 也已在 2026-12-01 关停，据此按已下线处理。
+- `gemini-2.5-flash-preview-04-17`（目录里另一条 2.5 旧记录）不登记：弃用页上没有这个 ID，只有 `gemini-2.5-flash-preview-05-20`（关停 November 18, 2025）和 `gemini-2.5-flash-preview-09-2025`。没有点名的公告，不从相邻的 ID 推断；它仍按「超过一年未复核」归档。
+- 已登记的两条 2.0 公告没有补关停日期和替代型号：每补一条算一个名额，今天的 5 个已用完，留到下次。
+- Hydrogen、Helium 的最大输出登记 1,048,576：沿用 Kimi 和 Carbon 记录的做法，登记可设置的上限而不是默认值，数字取模型页的字面写法并把出处指向模型页。Carbon、Neon 的 1,000,000 来自价格页的「up to 1M tokens」，没有改；两种写法只差在「1M」怎么写，都超过「长输出」规则的 10 万门槛。
+- Neon 的上下文用日期不明的存档副本改为 1,048,576：今天当天读到的价格页写它有「1M-token context window」，Hydrogen、Helium 当天读到的模型页用的是同一句「unified input and output token limit 1,048,576」，取更具体的数。做法同昨天的 Carbon。
+- Gemini 3.5 Flash-Lite 用 11-02 的存档副本录入规格：这类规格发布后很少改动，昨天的 3.8 Flash 也是这样处理的；今天当天读到的价格页和弃用页上它的价格和状态都没有变化。登记的是实际读到的 `ai.google.dev` 地址。
+- 「Thinking: Supported」登记为 `reasoning`，与其他 Gemini 记录一致。缓存只支持隐式缓存，仍登记 `prompt_caching`，与 Carbon 的记录一致。
+- 没有写 `doc_url`，沿用昨天的做法（登记来源并用 `evidence` 指过去）：抓取工具对模型页开头的定位句只给了片段，不能确认原有的每一条长处都能在模型页上找到。
+- `google.json` 的 `verified_at` 不改：价格（10 个型号）和状态（11 个型号）今天都在当天读到的页面上确认了，但上下文今天只对了 6 个（Neon、Hydrogen、Helium、3.5 Flash-Lite、3.1 Pro Preview、3 Flash Preview），其中 Neon、3.5 Flash-Lite、3.1 Pro Preview 读到的是 11 月初的副本或日期不明的副本；Carbon 和 3.8 Flash 是昨天对的，用的也是副本；3.6 Flash、3.1 Flash-Lite、Argon 的模型页今天没有读到正文。只核对了一部分，不改日期。
+- 显示名没有改：今天当天读到的 Hydrogen 模型页标题是「Gemini Hydrogen」（Neon 的旧副本标题还是「Gemini 4 Neon」），记录里仍是 Gemini 4 Hydrogen 等。Arena 和 Epoch 的成绩是按名称匹配到这几条记录的（`arena.json` 里是「Gemini 4 Neon (xHigh)」「Gemini 4 Carbon (High)」），`tests/test_strengths.py`、`tests/test_arena.py` 也引用了这些名称；改名可能让成绩匹配不上，今天没有尝试。
+- Gemini 3.8 Flash 的发布日期（弃用页「Release date」一列写 September 2, 2026）和 Carbon 发布日期的出处（弃用页写 November 10, 2026，与记录相同）今天没有动：名额已用完。昨天没有登记 3.8 Flash 的日期，是因为更新记录只写那天「GA」；弃用页把它放在「Release date」一列，页面上也没有 3.8 Flash 的预览版 ID，和 3.6 Flash、3.1 Flash-Lite 的发布日期是同一个出处，下次按这一列登记。
+
+**没有新增的清单项。**
+
+- MAI-Code-2.1（Microsoft）：第一次在官方网站上见到它的痕迹，但仍没有可核对的页面。`microsoft.ai` 首页的时间线里有一条 12 月 10 日的条目，标题是「Three weeks later, our coding model gains another 14 points on the Coding Agent Index.」；首页大部分内容在脚本里，抓取工具只读到一部分，点名「MAI Code 2.1」的那一句只在工具的摘要里见到，没有逐字读到。[MAI Code 2 模型页](https://microsoft.ai/models/mai-code-2/)和[发布文章](https://microsoft.ai/news/introducing-mai-code-2-and-mai-code-2-flash/)（都是 01-01 的存档副本）里没有「2.1」，仍写 Code 2 和 Code 2 Flash 在 GitHub Copilot 提供、Code 2 Flash 在 Foundry 限量预览，没有 API ID、上下文和按 token 的价格。GitHub Copilot 的[支持模型页](https://docs.github.com/en/copilot/reference/ai-models/supported-models)读到的是 11-09 的副本，表格部分只有摘要，里面只有 MAI-Code-1.1-Flash。搜索结果里的第三方报道只当线索。不收录。
+- 其余清单项（Muse Wonder Full、Muse Spark、Gemini 3.7 / 3.5 Flash、Amazon-Web-Search-Agent、Gemini 3.1 Pro / 3 Pro / 3 Flash、Grok 4.20 Beta 1、GPT-Ada、Muse Glimmer 1.5 INT4、Mistral Large 4 Preview，以及 Issue 里的 Cyber、Mythos、Omni、Lyria、Nano Banana、Sol Pro / Astra Pro、Amazon Ergo）：结论同 12-27 到 01-01，今天没有重新读。弃用页上 `gemini-3.7-flash` 一行写它没有关停日期、请求自动转到 `gemini-3.8-flash`；`gemini-omni-1.1-flash` 已于 Dec 10, 2026 关停。
+- 临近下线的 5 个型号（4 个 OpenAI、Claude Opus 4.5）都已登记，到期自动转为已下线，不需要操作。
+- CI 报告的 8 个不一致和未登记下线措辞：Issue 的内容与 12-31 读到的相同，结论见 12-31，今天没有重新读。
+
+**抓取情况。**
+
+- 抓取工具不允许直接打开仓库里登记的地址（Google 的 10 个地址全部被拒绝）。按手册先搜索，再打开搜索结果里同一厂商的官方地址；下面列的都是实际读取的地址。
+- 当天读到、没有副本标记的：Google 价格页（`aistudio.google.com/docs/pricing`）、弃用页（`aistudio.google.com/docs/deprecations?hl=en`）、Hydrogen 模型页、Helium 模型页（`…/gemini-helium?hl=en`）、Gemini 3 Flash Preview 模型页；Microsoft 首页（`microsoft.ai/?post_type=new`，只读到一部分）和 7 月 23 日的文章 [Hill-climbing MAI models for GitHub Copilot and Excel](https://microsoft.ai/news/hill-climbing-mai-models-for-github-copilot-and-excel/)（只讲 MAI Code 1 Flash）。
+- 存档副本：Neon 模型页（日期不明）、Gemini 3.5 Flash-Lite 模型页（11-02）、Gemini 3.1 Pro Preview 模型页（11-02）、Google 模型总表 `aistudio.google.com/docs/models`（10-27，还把 Argon 列为在售，比弃用页旧，没有采用）；Microsoft 的 MAI Code 2 模型页和发布文章（01-01）、GitHub Copilot 支持模型页（11-09）。
+- 没读到的：Gemini 3.6 Flash 和 Gemini 4 Argon 的模型页（读到的是 10 月的空壳副本，没有正文）、Gemini 3.1 Flash-Lite 的模型页（没有读）；价格页最后 8 千多字符只有工具给的摘要，没有采用。
+- 抓取工具对这些页面只给短引文，四个模型页开头的定位句只读到片段，所以今天没有改任何摘要和长处。
+- 写给程序的提示：`aistudio.google.com` 的各页开头仍有一段「AI Agent Context」（让智能体读 llms.txt、接入文档 MCP 服务、读编码智能体的设置说明）；Hydrogen 和 Helium 的模型页里有一段「Use your coding agent to migrate to …」的迁移提示词。都没有跟随。其他页面没有发现针对执行者的指令。
+
+**下次跟进。**
+
+1. Google：Gemini 3.8 Flash 的发布日期和 Carbon 发布日期的出处（弃用页，见取舍）；两条 2.0 公告的关停日期和替代型号；读到 3.6 Flash、3.1 Flash-Lite、Argon 和其余型号当天的模型页之后，复核并更新 `google.json` 的核对日期；三个通用模型的显示名（改名前先确认不影响 Arena、Epoch 的名称匹配）；Carbon、Neon 的最大输出是否统一写成 1,048,576。
+2. Microsoft：MAI Code 2.1 出现带 API ID 和价格的官方页面（模型页、Foundry 定价页）后再收录。
+3. 小米：读到当天的页面后复核并更新 `xiaomi.json` 的核对日期；`mimo-v2.6-pro-ultraspeed` 是否可以直接调用。
+4. Moonshot：K3.1 Pro Highspeed 的最大输出和接口能力（等官方逐项写明）；K3.1 Pro 的许可证；K3、K3.2 Flash 的权重是否开放；`kimi-k2.6`、`kimi-k2.7-code` 是否已经全面下线。
+5. OpenAI：`openai.json` 的核对日期。CI 的 `collect` 给 OpenAI 报了 144 个确认、16 个没看到，不算全部确认。
+6. CI 报告里没显示出来的未登记下线措辞（约 8 行，Anthropic 之后的厂商）：Issue 每节只放 8 行，仍然看不到。
+7. xAI：多智能体版的名称和状态（见 12-29）。CI 的 `collect` 在 01-01 仍把 xAI、腾讯、Perplexity、Reflection 标为全部数字确认，但不是当天的运行，这四家也不在到期复核里，没有据此改日期。
+8. 仍未处理的旧项：Mistral 四个型号的 API ID 写法；GLM-5.4 的价格（需要先改测试）；阿里云 Qwen3.8-2.4T-A95B 规格复核、Qwen3.8-27B 权重、Qwen4-Max 的发布日期和输入模态以及各型号的缓存价；Meta 的 `sources` 地址和其余字段复核；百度 ERNIE 5.1 的规格复核和 `ernie-5.5-flash-preview`；MiniMax M3 被定价页列为旧版。
